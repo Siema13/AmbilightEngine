@@ -19,8 +19,14 @@
 
 		<PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
 		<PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
-		<PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
-		<PublishTrimmed Condition="'$(Configuration)' != 'Debug'">True</PublishTrimmed>
+		<PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
+		<PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
+		<!-- ZMIANA: PublishTrimmed wyłączony na stałe. Trimming w kombinacji z WinUI 3
+     unpackaged (EnableMsixTooling=false) powodował brak wygenerowania pliku
+     resources.pri z zasobami własnymi aplikacji (np. Resources\ThemeResources.xaml),
+     co kończyło się XamlParseException przy MainWindow.InitializeComponent()
+     natychmiast po starcie. Koszt: nieco większy rozmiar publikowanego folderu. -->
+		<PublishTrimmed>False</PublishTrimmed>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -33,7 +39,6 @@
 		<Content Include="Assets\Square150x150Logo.scale-200.png" />
 		<Content Include="Assets\Square44x44Logo.scale-200.png" />
 		<Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
-		<Content Include="Assets\StoreLogo.png" />
 		<Content Include="Assets\Wide310x150Logo.scale-200.png" />
 	</ItemGroup>
 

@@ -47,12 +47,11 @@ namespace AmbilightEngine
         {
             InitializeComponent();
 
-            // Domyślny rozmiar WinUI 3 (bez żadnego Resize) jest zbyt duży dla zawartości
-            // stron aplikacji (najszersza strona ma MaxWidth=960 + panel nawigacji ~48-280px).
-            // Ustawiamy kompaktowy rozmiar startowy i minimalny, żeby okno nie zajmowało
-            // nadmiernej części ekranu, a użytkownik nie mógł go zmniejszyć poniżej
-            // użytecznego minimum (kontrolki zaczynają się przycinać/nakładać poniżej tego).
-            SetInitialWindowSize();
+            // NOWO: H.NotifyIcon w aplikacjach unpackaged (bez MSIX) wymaga jawnego
+            // wywołania ForceCreate() - bez tego natywna ikona w zasobniku nigdy nie
+            // powstaje. Wywołane zaraz po InitializeComponent, przed resztą
+            // inicjalizacji, żeby ikona była gotowa możliwie najwcześniej.
+            TrayIcon.ForceCreate();
 
             ShowCommand = new RelayCommand(() => RestoreWindow());
             ToggleWindowVisibilityCommand = new RelayCommand(() => ToggleWindowVisibility());

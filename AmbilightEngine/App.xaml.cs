@@ -22,14 +22,62 @@ namespace AmbilightEngine
 
         public App()
         {
+            Log("App() konstruktor: start");
             ProcessPowerThrottling.DisableThrottling();
+            Log("App() konstruktor: ProcessPowerThrottling.DisableThrottling() OK");
             InitializeComponent();
+            Log("App() konstruktor: InitializeComponent() OK");
+        }
+
+        // NOWO: logger diagnostyczny do pliku - przetrwa nawet cichą śmierć procesu,
+        // bo File.AppendAllText jest synchroniczne i nie wymaga żadnego zewnętrznego
+        // systemu logowania. Jedyny sposób, żeby zobaczyć na której linii proces
+        // faktycznie umiera, gdy exe kończy się bez żadnego komunikatu w konsoli.
+        private static void Log(string message)
+        {
+            try
+            {
+                string logPath = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "AmbilightEngine", "startup_debug.log");
+
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(logPath)!);
+                System.IO.File.AppendAllText(logPath, $"{DateTime.Now:HH:mm:ss.fff} {message}\n");
+            }
+            catch
+            {
+                // Logowanie nie może wywrócić startu aplikacji.
+            }
         }
 
         protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
-            if (!singleInstanceManager.TryAcquire())
+            Log("=== OnLaunched: START ===");
+
+            bool acquired;
+            try
             {
+                acquired = singleInstanceManager.TryAcquire();
+                Log($"TryAcquire() -> {acquired}");
+            }
+            catch (Exception ex)
+            {
+                Log($"TryAcquire() WYJATEK: {ex}");
+
+                MessageBox(
+                    IntPtr.Zero,
+                    $"Nie udało się zainicjalizować blokady jednej instancji.\n\n{ex}",
+                    "AmbilightEngine - Błąd startu",
+                    MbOk | MbIconInformation);
+
+                Environment.Exit(1);
+                return;
+            }
+
+            if (!acquired)
+            {
+                Log("Inna instancja już działa - kończę proces.");
+
                 MessageBox(
                     IntPtr.Zero,
                     "AmbilightEngine jest już uruchomiony.\n\nSprawdź ikonę w zasobniku systemowym.",
@@ -40,42 +88,75 @@ namespace AmbilightEngine
                 return;
             }
 
-            var mainWindow = new MainWindow();
-            MainAppWindow = mainWindow;
-            m_window = mainWindow;
-
-            string[] launchArgs = Environment.GetCommandLineArgs();
-            bool startHidden = mainWindow.ShouldStartMinimizedToTray(launchArgs);
-
-            m_window.Activate();
-
-            if (startHidden)
-            {
-                mainWindow.StartHiddenToTray();
-            }
-
             try
             {
-                settingsStorageService = new SettingsStorageService();
-                GlobalHotkeyService = new GlobalHotkeyService(mainWindow);
-                GlobalHotkeyService.HotkeyPressed += OnGlobalHotkeyPressed;
+                Log("Tworzę MainWindow...");
+                var mainWindow = new MainWindow();
+                Log("MainWindow utworzone OK.");
 
-                var hotkeySettings = settingsStorageService.LoadHotkeySettings();
-                GlobalHotkeyService.LoadFromSettings(hotkeySettings);
+                MainAppWindow = mainWindow;
+                m_window = mainWindow;
+
+                string[] launchArgs = Environment.GetCommandLineArgs();
+                bool startHidden = mainWindow.ShouldStartMinimizedToTray(launchArgs);
+                Log($"ShouldStartMinimizedToTray -> {startHidden}");
+
+                m_window.Activate();
+                Log("Activate() OK.");
+
+                if (startHidden)
+                {
+                    mainWindow.StartHiddenToTray();
+                    Log("StartHiddenToTray() OK.");
+                }
+
+                try
+                {
+                    Log("Inicjalizuję SettingsStorageService i GlobalHotkeyService...");
+                    settingsStorageService = new SettingsStorageService();
+                    Log("SettingsStorageService OK.");
+
+                    GlobalHotkeyService = new GlobalHotkeyService(mainWindow);
+                    Log("GlobalHotkeyService utworzony OK.");
+
+                    GlobalHotkeyService.HotkeyPressed += OnGlobalHotkeyPressed;
+
+                    var hotkeySettings = settingsStorageService.LoadHotkeySettings();
+                    Log("LoadHotkeySettings OK.");
+
+                    GlobalHotkeyService.LoadFromSettings(hotkeySettings);
+                    Log("LoadFromSettings OK.");
+                }
+                catch (Exception ex)
+                {
+                    Log($"GlobalHotkeyService BŁĄD (złapany, nie przerywa startu): {ex}");
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Nie udało się zainicjalizować GlobalHotkeyService: {ex.Message}");
+                }
+
+                m_window.Closed += OnMainWindowClosed;
+                Log("=== OnLaunched: KONIEC OK, aplikacja powinna być widoczna ===");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine(
-                    $"Nie udało się zainicjalizować GlobalHotkeyService: {ex.Message}");
-            }
+                Log($"!!! NIEZŁAPANY WYJĄTEK W OnLaunched: {ex}");
 
-            m_window.Closed += OnMainWindowClosed;
+                MessageBox(
+                    IntPtr.Zero,
+                    $"Krytyczny błąd startu aplikacji.\n\n{ex}",
+                    "AmbilightEngine - Błąd krytyczny",
+                    MbOk | MbIconInformation);
+
+                Environment.Exit(1);
+            }
         }
 
         private void OnMainWindowClosed(object sender, WindowEventArgs args)
         {
             GlobalHotkeyService?.Dispose();
             GlobalHotkeyService = null;
+
+            singleInstanceManager.Dispose();
         }
 
         private void OnGlobalHotkeyPressed(string actionId)
@@ -95,9 +176,6 @@ namespace AmbilightEngine
                     _ = MainAppWindow.EngineHost.ActivateStaticColorAsync(0, 0, 0);
                     break;
 
-                // CycleMode, BrightnessUp/Down i CycleWhitePreset wymagają dodatkowych
-                // metod w AppEngineHost/AmbilightSettings, których jeszcze nie mamy —
-                // patrz sekcja "Do doprecyzowania" w odpowiedzi.
                 case HotkeyActionIds.CycleMode:
                 case HotkeyActionIds.BrightnessUp:
                 case HotkeyActionIds.BrightnessDown:
