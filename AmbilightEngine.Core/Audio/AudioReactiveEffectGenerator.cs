@@ -78,22 +78,243 @@ namespace AmbilightEngine.Core.Audio
             // (Scroll/Wavelength) mogłyby wykonać jeden gigantyczny "skok" w pierwszej klatce.
             deltaSeconds = Math.Min(deltaSeconds, 0.25);
 
-            return mode switch
+            // Wejście przechodzi najpierw przez wzmocnienie poziomu i wygładzanie attack/release
+            // (ConditionFrame), a gotowa klatka LED przez segmenty, kierunek i limity jasności
+            // (PostProcessFrame). Przy ustawieniach domyślnych oba kroki nic nie zmieniają.
+            AudioSpectrumFrame conditioned = ConditionFrame(audioFrame, settings, deltaSeconds);
+
+            RgbColor[] rawFrame = mode switch
             {
-                AudioReactiveMode.VuMeter => GenerateVuMeterFrame(audioFrame, settings),
-                AudioReactiveMode.SpectrumBar => GenerateSpectrumBarFrame(audioFrame),
-                AudioReactiveMode.BeatPulse => GenerateBeatPulseFrame(audioFrame, settings),
-                AudioReactiveMode.Energy => GenerateEnergyFrame(audioFrame, settings),
-                AudioReactiveMode.Wave => GenerateWaveFrame(audioFrame, settings),
-                AudioReactiveMode.BassStrobe => GenerateBassStrobeFrame(audioFrame, settings),
-                AudioReactiveMode.MultiColorSpectrum => GenerateMultiColorSpectrumFrame(audioFrame, settings),
-                AudioReactiveMode.Bar => GenerateBarFrame(audioFrame, settings, deltaSeconds),
-                AudioReactiveMode.Scroll => GenerateScrollFrame(audioFrame, settings, deltaSeconds),
-                AudioReactiveMode.Fade => GenerateFadeFrame(audioFrame, settings),
-                AudioReactiveMode.Blocks => GenerateBlocksFrame(audioFrame, settings),
-                AudioReactiveMode.Wavelength => GenerateWavelengthFrame(audioFrame, settings, deltaSeconds),
-                _ => GenerateVuMeterFrame(audioFrame, settings)
+                AudioReactiveMode.VuMeter => GenerateVuMeterFrame(conditioned, settings),
+                AudioReactiveMode.SpectrumBar => GenerateSpectrumBarFrame(conditioned, settings),
+                AudioReactiveMode.BeatPulse => GenerateBeatPulseFrame(conditioned, settings),
+                AudioReactiveMode.Energy => GenerateEnergyFrame(conditioned, settings),
+                AudioReactiveMode.Wave => GenerateWaveFrame(conditioned, settings),
+                AudioReactiveMode.BassStrobe => GenerateBassStrobeFrame(conditioned, settings),
+                AudioReactiveMode.MultiColorSpectrum => GenerateMultiColorSpectrumFrame(conditioned, settings),
+                AudioReactiveMode.Bar => GenerateBarFrame(conditioned, settings, deltaSeconds),
+                AudioReactiveMode.Scroll => GenerateScrollFrame(conditioned, settings, deltaSeconds),
+                AudioReactiveMode.Fade => GenerateFadeFrame(conditioned, settings),
+                AudioReactiveMode.Blocks => GenerateBlocksFrame(conditioned, settings),
+                AudioReactiveMode.Wavelength => GenerateWavelengthFrame(conditioned, settings, deltaSeconds),
+                _ => GenerateVuMeterFrame(conditioned, settings)
             };
+
+            return PostProcessFrame(rawFrame, settings);
+        }
+
+        // --- Kondycjonowanie wejścia: wzmocnienie poziomu i wygładzanie attack/release ---
+
+        // Stan wygładzania (EMA z osobnymi stałymi czasowymi narastania i opadania).
+        private float smoothedRms;
+        private float smoothedBass;
+        private float smoothedMid;
+        private float smoothedTreble;
+        private float[]? smoothedSpectrum;
+
+        private AudioSpectrumFrame ConditionFrame(
+            AudioSpectrumFrame frame,
+            AudioReactiveSettings settings,
+            double deltaSeconds)
+        {
+            float levelGain = Math.Clamp(settings.LevelGain, 0.1f, 4f);
+            int attackMs = Math.Max(0, settings.AttackMs);
+            int releaseMs = Math.Max(0, settings.ReleaseMs);
+            bool smoothingEnabled = attackMs > 0 || releaseMs > 0;
+
+            if (!smoothingEnabled && Math.Abs(levelGain - 1f) < 0.001f)
+            {
+                // Ustawienia domyślne: oryginalna klatka bez żadnych kosztów.
+                smoothedRms = frame.Rms;
+                smoothedBass = frame.Bass;
+                smoothedMid = frame.Mid;
+                smoothedTreble = frame.Treble;
+                smoothedSpectrum = null;
+                return frame;
+            }
+
+            float rms = Math.Max(0f, frame.Rms * levelGain);
+
+            if (!smoothingEnabled)
+            {
+                return new AudioSpectrumFrame(rms, frame.Bass, frame.Mid, frame.Treble, frame.Spectrum, frame.BeatDetected);
+            }
+
+            smoothedRms = SmoothValue(smoothedRms, rms, attackMs, releaseMs, deltaSeconds);
+            smoothedBass = SmoothValue(smoothedBass, frame.Bass, attackMs, releaseMs, deltaSeconds);
+            smoothedMid = SmoothValue(smoothedMid, frame.Mid, attackMs, releaseMs, deltaSeconds);
+            smoothedTreble = SmoothValue(smoothedTreble, frame.Treble, attackMs, releaseMs, deltaSeconds);
+
+            float[] sourceSpectrum = frame.Spectrum ?? Array.Empty<float>();
+
+            if (smoothedSpectrum is null || smoothedSpectrum.Length != sourceSpectrum.Length)
+            {
+                smoothedSpectrum = new float[sourceSpectrum.Length];
+            }
+
+            for (int bin = 0; bin < sourceSpectrum.Length; bin++)
+            {
+                smoothedSpectrum[bin] = SmoothValue(
+                    smoothedSpectrum[bin], sourceSpectrum[bin], attackMs, releaseMs, deltaSeconds);
+            }
+
+            // Kopia widma, bo generator może trzymać wynik dłużej niż jedna klatka, a bufor
+            // wygładzania jest nadpisywany w następnej.
+            return new AudioSpectrumFrame(
+                smoothedRms,
+                smoothedBass,
+                smoothedMid,
+                smoothedTreble,
+                (float[])smoothedSpectrum.Clone(),
+                frame.BeatDetected);
+        }
+
+        // Filtr jednobiegunowy z różnymi stałymi czasowymi dla wzrostu (attack) i spadku (release).
+        private static float SmoothValue(float previous, float target, int attackMs, int releaseMs, double deltaSeconds)
+        {
+            int timeConstantMs = target > previous ? attackMs : releaseMs;
+
+            if (timeConstantMs <= 0)
+            {
+                return target;
+            }
+
+            double alpha = 1.0 - Math.Exp(-(deltaSeconds * 1000.0) / timeConstantMs);
+
+            return previous + (float)((target - previous) * alpha);
+        }
+
+        // --- Układ gotowej klatki: segmenty, kierunek, limity jasności ---
+
+        private RgbColor[] PostProcessFrame(RgbColor[] frame, AudioReactiveSettings settings)
+        {
+            if (frame.Length == 0)
+            {
+                return frame;
+            }
+
+            RgbColor[] result = frame;
+
+            int segments = Math.Clamp(settings.SegmentCount, 1, Math.Max(1, frame.Length));
+
+            if (segments > 1)
+            {
+                result = ApplySegments(result, segments);
+            }
+
+            if (settings.Direction != AudioEffectDirection.Normal)
+            {
+                result = ApplyDirection(result, settings.Direction);
+            }
+
+            ApplyBrightnessLimits(result, settings);
+
+            return result;
+        }
+
+        // Efekt (wygenerowany na całej długości paska) jest próbkowany do długości jednego
+        // segmentu i powielany tak, żeby wypełnić cały pasek.
+        private static RgbColor[] ApplySegments(RgbColor[] source, int segments)
+        {
+            int length = source.Length;
+            int segmentLength = (int)Math.Ceiling(length / (double)segments);
+            var result = new RgbColor[length];
+
+            for (int led = 0; led < length; led++)
+            {
+                int positionInSegment = led % segmentLength;
+
+                double ratio = segmentLength > 1
+                    ? positionInSegment / (double)(segmentLength - 1)
+                    : 0.0;
+
+                int sourceIndex = Math.Clamp((int)Math.Round(ratio * (length - 1)), 0, length - 1);
+                result[led] = source[sourceIndex];
+            }
+
+            return result;
+        }
+
+        private static RgbColor[] ApplyDirection(RgbColor[] source, AudioEffectDirection direction)
+        {
+            int length = source.Length;
+            var result = new RgbColor[length];
+
+            double half = (length - 1) / 2.0;
+
+            for (int led = 0; led < length; led++)
+            {
+                int sourceIndex;
+
+                switch (direction)
+                {
+                    case AudioEffectDirection.Reverse:
+                        sourceIndex = length - 1 - led;
+                        break;
+
+                    case AudioEffectDirection.MirrorEdges:
+                        // Początek efektu na obu końcach paska, koniec na środku.
+                        sourceIndex = half > 0
+                            ? (int)Math.Round(Math.Min(led, length - 1 - led) / half * (length - 1))
+                            : 0;
+                        break;
+
+                    case AudioEffectDirection.MirrorCenter:
+                        // Początek efektu na środku paska, koniec na obu końcach.
+                        sourceIndex = half > 0
+                            ? (int)Math.Round(Math.Abs(led - half) / half * (length - 1))
+                            : 0;
+                        break;
+
+                    default:
+                        sourceIndex = led;
+                        break;
+                }
+
+                result[led] = source[Math.Clamp(sourceIndex, 0, length - 1)];
+            }
+
+            return result;
+        }
+
+        // Minimum jasności tworzy delikatne podświetlenie kolorem podstawowym tam, gdzie efekt
+        // jest czarny; maksimum skaluje szczytową jasność. Modyfikuje tablicę w miejscu (każda
+        // klatka z generatora jest nową tablicą, więc nie psuje to stanu efektów).
+        private static void ApplyBrightnessLimits(RgbColor[] frame, AudioReactiveSettings settings)
+        {
+            float minBrightness = Math.Clamp(settings.MinBrightnessPercent, 0, 100) / 100f;
+            float maxBrightness = Math.Clamp(settings.MaxBrightnessPercent, 0, 100) / 100f;
+
+            if (maxBrightness < minBrightness)
+            {
+                maxBrightness = minBrightness;
+            }
+
+            if (minBrightness <= 0f && maxBrightness >= 1f)
+            {
+                return;
+            }
+
+            RgbColor floorColor = ScaleColor(PrimaryColor(settings), minBrightness);
+
+            for (int led = 0; led < frame.Length; led++)
+            {
+                RgbColor color = frame[led];
+                float peak = Math.Max(color.R, Math.Max(color.G, color.B)) / 255f;
+
+                if (peak <= 0f)
+                {
+                    if (minBrightness > 0f)
+                    {
+                        frame[led] = floorColor;
+                    }
+
+                    continue;
+                }
+
+                float targetPeak = minBrightness + (peak * (maxBrightness - minBrightness));
+                frame[led] = ScaleColor(color, targetPeak / peak);
+            }
         }
 
         private RgbColor[] GenerateVuMeterFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings)
@@ -109,7 +330,7 @@ namespace AmbilightEngine.Core.Audio
             return frame;
         }
 
-        private RgbColor[] GenerateSpectrumBarFrame(AudioSpectrumFrame audioFrame)
+        private RgbColor[] GenerateSpectrumBarFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings)
         {
             var frame = new RgbColor[ledCount];
 
@@ -135,7 +356,7 @@ namespace AmbilightEngine.Core.Audio
                 // Skala logarytmiczna - ucho ludzkie i typowa muzyka mają znacznie więcej
                 // istotnej informacji w niskich/średnich częstotliwościach niż w wysokich;
                 // mapowanie liniowe "spłaszczałoby" cały ruch do pierwszych kilku diod.
-                double logPosition = Math.Pow(spectrumPosition, 2.0);
+                double logPosition = Math.Pow(spectrumPosition, Math.Clamp(settings.SpectrumCurve, 1.0f, 3.0f));
                 int bin = Math.Min(spectrumLength - 1, (int)(logPosition * spectrumLength));
 
                 float magnitude = audioFrame.Spectrum[bin];
@@ -173,7 +394,7 @@ namespace AmbilightEngine.Core.Audio
 
             float rms = Math.Clamp(audioFrame.Rms * 1.6f, 0f, 1f);
             var gradientColor = LerpColor(SecondaryColor(settings), PrimaryColor(settings), rms);
-            var color = ScaleColor(gradientColor, Math.Max(0.15f, rms));
+            var color = ScaleColor(gradientColor, Math.Max(Math.Clamp(settings.EnergyMinBrightness, 0f, 0.6f), rms));
 
             Array.Fill(frame, color);
             return frame;
@@ -188,13 +409,13 @@ namespace AmbilightEngine.Core.Audio
 
             if (audioFrame.BeatDetected)
             {
-                const float StepPerBeat = 0.12f;
+                float StepPerBeat = Math.Clamp(settings.WaveStepPerBeat, 0.01f, 0.5f);
                 wavePosition = (wavePosition + StepPerBeat) % 1.0f;
             }
 
             // Szerokość "bloku" fali proporcjonalna do liczby diod, minimum 2 diody, żeby
             // efekt był widoczny nawet na bardzo krótkich paskach.
-            int waveWidth = Math.Max(2, ledCount / 6);
+            int waveWidth = Math.Max(2, (int)(ledCount * Math.Clamp(settings.WaveWidthPercent, 0.05f, 1f)));
             int headPosition = (int)(wavePosition * ledCount);
 
             var backgroundColor = ScaleColor(SecondaryColor(settings), 0.25f);
@@ -245,9 +466,9 @@ namespace AmbilightEngine.Core.Audio
         {
             var frame = new RgbColor[ledCount];
 
-            var bassColor = ScaleColor(BassColor(settings), Math.Clamp(audioFrame.Bass * 1.4f, 0.05f, 1f));
-            var midColor = ScaleColor(MidColor(settings), Math.Clamp(audioFrame.Mid * 1.4f, 0.05f, 1f));
-            var trebleColor = ScaleColor(TrebleColor(settings), Math.Clamp(audioFrame.Treble * 1.4f, 0.05f, 1f));
+            var bassColor = ScaleColor(BassColor(settings), Math.Clamp(audioFrame.Bass * Math.Clamp(settings.MultiColorBoost, 0.5f, 3f), 0.05f, 1f));
+            var midColor = ScaleColor(MidColor(settings), Math.Clamp(audioFrame.Mid * Math.Clamp(settings.MultiColorBoost, 0.5f, 3f), 0.05f, 1f));
+            var trebleColor = ScaleColor(TrebleColor(settings), Math.Clamp(audioFrame.Treble * Math.Clamp(settings.MultiColorBoost, 0.5f, 3f), 0.05f, 1f));
 
             int segmentSize = Math.Max(1, ledCount / 3);
 
@@ -277,7 +498,7 @@ namespace AmbilightEngine.Core.Audio
             // Peak narasta natychmiast do nowego szczytu, opada z prędkością niezależną od
             // FPS (proporcjonalnie do deltaSeconds), żeby zachowanie było identyczne przy
             // różnych częstotliwościach odświeżania pipeline'u.
-            const float PeakFallPerSecond = 0.6f;
+            float PeakFallPerSecond = Math.Clamp(settings.BarPeakFallPerSecond, 0.05f, 3f);
             if (level > barPeakLevel)
             {
                 barPeakLevel = level;
@@ -323,7 +544,7 @@ namespace AmbilightEngine.Core.Audio
             // Prędkość przewijania w diodach/sekundę - wystarczająco szybka, żeby impulsy
             // zdążyły przejść cały pasek w ciągu kilku sekund, ale nie tak szybka, że oko
             // nie zdąży ich śledzić.
-            const float ScrollSpeedLedsPerSecond = 18f;
+            float ScrollSpeedLedsPerSecond = Math.Clamp(settings.ScrollSpeed, 2f, 80f);
             float advance = (float)(ScrollSpeedLedsPerSecond * deltaSeconds);
 
             for (int i = scrollPulses.Count - 1; i >= 0; i--)
@@ -349,12 +570,14 @@ namespace AmbilightEngine.Core.Audio
 
                 // Krótki "ogon" za impulsem - dwie diody z zanikającą jasnością, żeby ruch
                 // był bardziej widoczny niż pojedynczy punkt.
-                for (int tail = 1; tail <= 2; tail++)
+                int tailLength = Math.Clamp(settings.ScrollTailLength, 0, 12);
+
+                for (int tail = 1; tail <= tailLength; tail++)
                 {
                     int tailLed = led - tail;
                     if (tailLed < 0) break;
 
-                    float tailFade = 1f - (tail / 3f);
+                    float tailFade = 1f - (tail / (tailLength + 1f));
                     frame[tailLed] = ScaleColor(pulse.Color, tailFade);
                 }
             }
@@ -376,7 +599,7 @@ namespace AmbilightEngine.Core.Audio
             fadeSmoothedRms = (fadeSmoothedRms * smoothing) + (rawRms * (1f - smoothing));
 
             var gradientColor = LerpColor(SecondaryColor(settings), PrimaryColor(settings), fadeSmoothedRms);
-            var color = ScaleColor(gradientColor, Math.Max(0.2f, fadeSmoothedRms));
+            var color = ScaleColor(gradientColor, Math.Max(Math.Clamp(settings.FadeMinBrightness, 0f, 0.6f), fadeSmoothedRms));
 
             Array.Fill(frame, color);
             return frame;
@@ -462,7 +685,8 @@ namespace AmbilightEngine.Core.Audio
                 // Jasność lekko modulowana głośnością (nigdy poniżej 0.35, żeby gradient był
                 // zawsze widoczny nawet w ciszy) - subtelny dodatek "oddychania" na wierzchu
                 // ruchu głównego.
-                double value = Math.Clamp(0.35 + rms * 0.65, 0.0, 1.0);
+                double minValue = Math.Clamp(settings.WavelengthMinValue, 0f, 0.9f);
+                double value = Math.Clamp(minValue + rms * (1.0 - minValue), 0.0, 1.0);
                 frame[led] = HsvToRgb(hue, 1.0, value);
             }
 

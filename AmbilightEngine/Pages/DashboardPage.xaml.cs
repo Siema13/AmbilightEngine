@@ -61,7 +61,12 @@ public sealed partial class DashboardPage : Page
                 ? order
                 : null;
 
-        DashboardCardHost.ApplyInitialLayout(savedOrder);
+        IReadOnlyDictionary<string, string>? savedSizes =
+            mainWindow.Settings.CardLayout.PageCardSizes.TryGetValue(CardLayoutPageKey, out Dictionary<string, string>? sizes)
+                ? sizes
+                : null;
+
+        DashboardCardHost.ApplyInitialLayout(savedOrder, savedSizes);
 
         DashboardCardHost.LayoutChanged -= DashboardCardHost_LayoutChanged;
         DashboardCardHost.LayoutChanged += DashboardCardHost_LayoutChanged;
@@ -70,7 +75,11 @@ public sealed partial class DashboardPage : Page
     // Zapisuje nową kolejność kart natychmiast po każdym przeciągnięciu - podobnie jak
     // wszystkie inne ustawienia Dashboardu (slidery, kolory), żeby układ przetrwał ponowne
     // uruchomienie aplikacji bez wymagania osobnego przycisku "Zapisz".
-    private void DashboardCardHost_LayoutChanged(IReadOnlyList<string> newOrder)
+    // Zapisuje razem kolejność kart i ich rozmiary (np. "2x3" = 2 kolumny, 3 jednostki wysokości;
+    // "1x0" = domyślny rozmiar, pomijany w zapisie).
+    private void DashboardCardHost_LayoutChanged(
+        IReadOnlyList<string> newOrder,
+        IReadOnlyDictionary<string, string> newSizes)
     {
         if (mainWindow is null)
         {
@@ -78,6 +87,8 @@ public sealed partial class DashboardPage : Page
         }
 
         mainWindow.Settings.CardLayout.PageCardOrders[CardLayoutPageKey] = newOrder.ToList();
+        mainWindow.Settings.CardLayout.PageCardSizes[CardLayoutPageKey] =
+            new Dictionary<string, string>(newSizes);
         mainWindow.SettingsService.Save(mainWindow.Settings);
     }
 
@@ -94,6 +105,11 @@ public sealed partial class DashboardPage : Page
     private readonly DispatcherQueue uiDispatcherQueue;
 
     private bool isLoadingUi;
+
+    // Pierwsze załadowanie strony: rejestrację kart, wczytanie efektów i presetów robimy raz,
+    // bo przy NavigationCacheMode="Required" zdarzenie Loaded odpala się po każdym powrocie
+    // na stronę, a ponowne wysłanie efektu do WLED nadpisywałoby aktywny preset.
+    private bool hasInitializedCardsAndEffects;
     private bool isApplyingDisplayMode;
     private bool isApplyingMasterBrightness;
 
@@ -105,6 +121,8 @@ public sealed partial class DashboardPage : Page
     public DashboardPage()
     {
         InitializeComponent();
+
+        BuildAudioAdvancedControls();
 
         uiDispatcherQueue = DispatcherQueue.GetForCurrentThread();
 
@@ -130,7 +148,12 @@ public sealed partial class DashboardPage : Page
 
         ApplyStatus(mainWindow.EngineHost.CurrentStatus);
 
-        InitializeDashboardCardLayout();
+        bool firstLoad = !hasInitializedCardsAndEffects;
+
+        if (firstLoad)
+        {
+            InitializeDashboardCardLayout();
+        }
 
         WledPreviewControl.Configure(mainWindow.Settings);
 
@@ -162,18 +185,28 @@ public sealed partial class DashboardPage : Page
 
             ApplyAudioReactiveEffectToUi(mainWindow.Settings.AudioReactiveMode);
             ApplyAudioReactiveSettingsToUi(mainWindow.Settings.AudioReactiveSettings);
+            RefreshAudioPresetList();
 
             RefreshScenesList();
-            if (mainWindow.Settings.ActiveDisplayMode == DisplayMode.WledEffects)
+            // Efekty wczytujemy raz albo ponownie, gdy poprzednia próba się nie udała
+            // (np. WLED był offline). Przy samym wejściu na stronę NIE wysyłamy efektu
+            // do urządzenia (applyRestoredEffect: false), żeby nie nadpisać aktywnego presetu.
+            if (mainWindow.Settings.ActiveDisplayMode == DisplayMode.WledEffects
+                && (firstLoad || loadedWledEffects.Count == 0))
             {
-                await LoadWledEffectsAsync();
+                await LoadWledEffectsAsync(applyRestoredEffect: false);
             }
             // NOWOŚĆ: presety wczytują się automatycznie przy otwarciu Dashboardu,
             // niezależnie od aktywnego trybu wyświetlania - użytkownik nie musi już
             // klikać "Wczytaj presety" przy każdej wizycie na stronie. Przycisk
             // LoadPresetsButton zostaje jako opcja ręcznego odświeżenia (np. po
             // dodaniu nowego presetu w aplikacji webowej WLED).
-            await LoadPresetsAutomaticallyAsync();
+            if (firstLoad || loadedPresets.Count == 0)
+            {
+                await LoadPresetsAutomaticallyAsync();
+            }
+
+            hasInitializedCardsAndEffects = true;
         }
         finally
         {
@@ -201,8 +234,18 @@ public sealed partial class DashboardPage : Page
         effectApplyCts = null;
     }
 
+    // Opis Video Sync pokazujemy tylko wtedy, gdy ten tryb jest aktywny.
+    private void UpdateVideoSyncPanelVisibility(DisplayMode mode)
+    {
+        VideoSyncPanel.Visibility = mode == DisplayMode.VideoSync
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
     private void ApplyDisplayModeToUi(DisplayMode displayMode)
     {
+        UpdateVideoSyncPanelVisibility(displayMode);
+
         switch (displayMode)
         {
             case DisplayMode.StaticColor:
@@ -238,63 +281,16 @@ public sealed partial class DashboardPage : Page
 
     private void ApplyAudioReactiveEffectToUi(AudioReactiveMode mode)
     {
-        switch (mode)
-        {
-            case AudioReactiveMode.SpectrumBar:
-                AudioSpectrumBarRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.BeatPulse:
-                AudioBeatPulseRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.Energy:
-                AudioEnergyRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.Wave:
-                AudioWaveRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.BassStrobe:
-                AudioBassStrobeRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.MultiColorSpectrum:
-                AudioMultiColorSpectrumRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.Bar:
-                AudioBarRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.Scroll:
-                AudioScrollRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.Fade:
-                AudioFadeRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.Blocks:
-                AudioBlocksRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.Wavelength:
-                AudioWavelengthRadio.IsChecked = true;
-                break;
-
-            case AudioReactiveMode.VuMeter:
-            default:
-                AudioVuMeterRadio.IsChecked = true;
-                break;
-        }
+        SelectAudioEffectInComboBox(mode);
 
         // Panel kolorów per-pasmo (Bass/Mid/Treble) ma sens tylko dla Multi Color Spectrum -
         // dla pozostałych trybów tylko zajmowałby miejsce bez żadnego efektu. Analogicznie
-        // panele Fade Smoothing/Blocks Count/Wavelength Speed są widoczne tylko przy swoim trybie.
+        // panele Fade Smoothing/Blocks Count/Wavelength Speed i parametry efektu (suwaki z
+        // DashboardPage.Audio.cs) są widoczne tylko przy swoim trybie.
         UpdateAudioBandColorsPanelVisibility(mode);
         UpdateAudioEffectSpecificPanelsVisibility(mode);
+        UpdateAudioAdvancedParamsVisibility(mode);
+        UpdateAudioEffectDescription(mode);
     }
 
     // Ładuje wszystkie kontrolki rozwijanego panelu konfiguracji (slidery + kolory) z zapisanego
@@ -340,6 +336,8 @@ public sealed partial class DashboardPage : Page
         AudioTrebleColorPicker.Color = Windows.UI.Color.FromArgb(
             255, audioSettings.TrebleColorR, audioSettings.TrebleColorG, audioSettings.TrebleColorB);
         SyncColorSwatchButton(AudioTrebleColorSwatchButton, AudioTrebleColorPicker.Color);
+
+        SyncAudioAdvancedControls(audioSettings);
     }
 
     private void UpdateAudioBandColorsPanelVisibility(AudioReactiveMode mode)
@@ -373,45 +371,46 @@ public sealed partial class DashboardPage : Page
     // nie duplikowały tej samej konstrukcji obiektu.
     private AudioReactiveSettings ReadAudioReactiveSettingsFromUi()
     {
-        return new AudioReactiveSettings
-        {
-            Sensitivity = (float)AudioSensitivitySlider.Value,
-            Decay = (float)AudioDecaySlider.Value,
-            BeatThreshold = (float)AudioBeatThresholdSlider.Value,
-            PrimaryColorR = AudioPrimaryColorPicker.Color.R,
-            PrimaryColorG = AudioPrimaryColorPicker.Color.G,
-            PrimaryColorB = AudioPrimaryColorPicker.Color.B,
-            SecondaryColorR = AudioSecondaryColorPicker.Color.R,
-            SecondaryColorG = AudioSecondaryColorPicker.Color.G,
-            SecondaryColorB = AudioSecondaryColorPicker.Color.B,
-            BassColorR = AudioBassColorPicker.Color.R,
-            BassColorG = AudioBassColorPicker.Color.G,
-            BassColorB = AudioBassColorPicker.Color.B,
-            MidColorR = AudioMidColorPicker.Color.R,
-            MidColorG = AudioMidColorPicker.Color.G,
-            MidColorB = AudioMidColorPicker.Color.B,
-            TrebleColorR = AudioTrebleColorPicker.Color.R,
-            TrebleColorG = AudioTrebleColorPicker.Color.G,
-            TrebleColorB = AudioTrebleColorPicker.Color.B,
-            FadeSmoothing = (float)AudioFadeSmoothingSlider.Value,
-            BlocksCount = (int)AudioBlocksCountSlider.Value,
-            WavelengthSpeed = (float)AudioWavelengthSpeedSlider.Value
-        };
+        // Zaczynamy od kopii aktualnych ustawień, żeby pola ustawiane innymi kontrolkami
+        // (suwaki zaawansowane z DashboardPage.Audio.cs) nie były zerowane przy każdej zmianie
+        // czułości lub koloru.
+        AudioReactiveSettings result =
+            (mainWindow?.Settings.AudioReactiveSettings ?? new AudioReactiveSettings()).Clone();
+
+        result.Sensitivity = (float)AudioSensitivitySlider.Value;
+        result.Decay = (float)AudioDecaySlider.Value;
+        result.BeatThreshold = (float)AudioBeatThresholdSlider.Value;
+        result.PrimaryColorR = AudioPrimaryColorPicker.Color.R;
+        result.PrimaryColorG = AudioPrimaryColorPicker.Color.G;
+        result.PrimaryColorB = AudioPrimaryColorPicker.Color.B;
+        result.SecondaryColorR = AudioSecondaryColorPicker.Color.R;
+        result.SecondaryColorG = AudioSecondaryColorPicker.Color.G;
+        result.SecondaryColorB = AudioSecondaryColorPicker.Color.B;
+        result.BassColorR = AudioBassColorPicker.Color.R;
+        result.BassColorG = AudioBassColorPicker.Color.G;
+        result.BassColorB = AudioBassColorPicker.Color.B;
+        result.MidColorR = AudioMidColorPicker.Color.R;
+        result.MidColorG = AudioMidColorPicker.Color.G;
+        result.MidColorB = AudioMidColorPicker.Color.B;
+        result.TrebleColorR = AudioTrebleColorPicker.Color.R;
+        result.TrebleColorG = AudioTrebleColorPicker.Color.G;
+        result.TrebleColorB = AudioTrebleColorPicker.Color.B;
+        result.FadeSmoothing = (float)AudioFadeSmoothingSlider.Value;
+        result.BlocksCount = (int)AudioBlocksCountSlider.Value;
+        result.WavelengthSpeed = (float)AudioWavelengthSpeedSlider.Value;
+
+        return result;
     }
 
     private AudioReactiveMode ReadSelectedAudioReactiveModeFromUi()
     {
-        if (AudioSpectrumBarRadio.IsChecked == true) return AudioReactiveMode.SpectrumBar;
-        if (AudioBeatPulseRadio.IsChecked == true) return AudioReactiveMode.BeatPulse;
-        if (AudioEnergyRadio.IsChecked == true) return AudioReactiveMode.Energy;
-        if (AudioWaveRadio.IsChecked == true) return AudioReactiveMode.Wave;
-        if (AudioBassStrobeRadio.IsChecked == true) return AudioReactiveMode.BassStrobe;
-        if (AudioMultiColorSpectrumRadio.IsChecked == true) return AudioReactiveMode.MultiColorSpectrum;
-        if (AudioBarRadio.IsChecked == true) return AudioReactiveMode.Bar;
-        if (AudioScrollRadio.IsChecked == true) return AudioReactiveMode.Scroll;
-        if (AudioFadeRadio.IsChecked == true) return AudioReactiveMode.Fade;
-        if (AudioBlocksRadio.IsChecked == true) return AudioReactiveMode.Blocks;
-        if (AudioWavelengthRadio.IsChecked == true) return AudioReactiveMode.Wavelength;
+        if (AudioEffectComboBox.SelectedItem is ComboBoxItem item
+            && item.Tag is string tag
+            && Enum.TryParse(tag, out AudioReactiveMode mode))
+        {
+            return mode;
+        }
+
         return AudioReactiveMode.VuMeter;
     }
 
@@ -440,7 +439,34 @@ public sealed partial class DashboardPage : Page
         {
             ApplyStatus(status);
             UpdateFps();
+            SyncDisplayModeFromSettings();
         });
+    }
+
+    // Dopasowuje przełącznik trybu do ustawień, gdy silnik zmienił tryb poza Dashboardem
+    // (np. autostart po załadowaniu strony).
+    private void SyncDisplayModeFromSettings()
+    {
+        if (mainWindow is null || isLoadingUi || isApplyingDisplayMode)
+        {
+            return;
+        }
+
+        isLoadingUi = true;
+
+        try
+        {
+            ApplyDisplayModeToUi(mainWindow.Settings.ActiveDisplayMode);
+        }
+        finally
+        {
+            isLoadingUi = false;
+        }
+
+        if (mainWindow.Settings.ActiveDisplayMode == DisplayMode.WledEffects && loadedWledEffects.Count == 0)
+        {
+            _ = LoadWledEffectsAsync(applyRestoredEffect: false);
+        }
     }
 
     private void ApplyStatus(EngineStatusInfo status)
@@ -550,6 +576,8 @@ public sealed partial class DashboardPage : Page
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
+            UpdateVideoSyncPanelVisibility(selectedMode);
+
             switch (selectedMode)
             {
                 case DisplayMode.StaticColor:
@@ -564,7 +592,8 @@ public sealed partial class DashboardPage : Page
                     mainWindow.Settings.ActiveDisplayMode = DisplayMode.WledEffects;
                     mainWindow.EngineHost.NotifyDisplayModeChanged();
 
-                    await LoadWledEffectsAsync();
+                    // Świadome przełączenie na WLED Effects: przywracamy i wysyłamy ostatni efekt.
+                    await LoadWledEffectsAsync(applyRestoredEffect: true);
                     break;
 
                 case DisplayMode.AudioReactive:
@@ -630,35 +659,6 @@ public sealed partial class DashboardPage : Page
     // już aktywny, aktualizujemy parametry "na żywo" bez restartu przechwytywania dźwięku
     // (patrz PipelineManager.UpdateAudioReactiveParameters); w przeciwnym razie tylko
     // zapisujemy wybór do ustawień na później.
-    private void AudioReactiveEffectRadio_Checked(object sender, RoutedEventArgs e)
-    {
-        if (isLoadingUi || mainWindow is null)
-        {
-            return;
-        }
-
-        if (sender is not RadioButton)
-        {
-            return;
-        }
-
-        AudioReactiveMode selectedMode = ReadSelectedAudioReactiveModeFromUi();
-
-        UpdateAudioBandColorsPanelVisibility(selectedMode);
-
-        mainWindow.Settings.AudioReactiveMode = selectedMode;
-        mainWindow.SettingsService.Save(mainWindow.Settings);
-
-        if (mainWindow.Settings.ActiveDisplayMode != DisplayMode.AudioReactive)
-        {
-            return;
-        }
-
-        mainWindow.EngineHost.UpdateAudioReactiveParameters(
-            selectedMode,
-            mainWindow.Settings.AudioReactiveSettings);
-    }
-
     // Wspólny handler dla wszystkich sliderów konfiguracji Audio Reactive (Sensitivity/Decay/
     // BeatThreshold) - każdy slider ma osobny handler XAML (żaden wspólny "tag routing" jak
     // przy radio buttonach, bo Slider nie ma własnego pola Tag używanego gdzie indziej), ale
@@ -790,6 +790,7 @@ public sealed partial class DashboardPage : Page
             loadedPresets = await presetService.GetPresetsAsync(mainWindow.Settings.EspIpAddress);
 
             WledPresetComboBox.ItemsSource = loadedPresets;
+            SelectActiveWledPresetInComboBox();
 
             if (loadedPresets.Count > 0)
             {
@@ -824,6 +825,7 @@ public sealed partial class DashboardPage : Page
             loadedPresets = await presetService.GetPresetsAsync(mainWindow.Settings.EspIpAddress);
 
             WledPresetComboBox.ItemsSource = loadedPresets;
+            SelectActiveWledPresetInComboBox();
 
             if (loadedPresets.Count == 0)
             {
@@ -875,14 +877,17 @@ public sealed partial class DashboardPage : Page
 
         try
         {
-            bool success = await presetService.ActivatePresetAsync(
-                mainWindow.Settings.EspIpAddress,
-                selected.PresetId);
+            // Aktywacja przez silnik zapamiętuje aktywny preset w ustawieniach
+            // (ActiveWledPresetId), żeby restart, wybudzenie i powrót z trybu ambient
+            // przywracały preset, a nie ostatni surowy efekt FX.
+            bool success = await mainWindow.EngineHost.ActivateWledPresetAsync(selected.PresetId);
 
             PresetsInfoBar.IsOpen = true;
 
             if (success)
             {
+                mainWindow.SettingsService.Save(mainWindow.Settings);
+
                 PresetsInfoBar.Severity = InfoBarSeverity.Success;
                 PresetsInfoBar.Message = $"Aktywowano „{selected.DisplayName}”.";
             }
@@ -897,6 +902,23 @@ public sealed partial class DashboardPage : Page
             ActivatePresetButton.IsEnabled = true;
         }
     }
+    // Zaznacza w liście aktywny preset zapamiętany w ustawieniach (bez aktywowania go ponownie -
+    // sama zmiana zaznaczenia tylko odblokowuje przycisk "Aktywuj").
+    private void SelectActiveWledPresetInComboBox()
+    {
+        if (mainWindow?.Settings.ActiveWledPresetId is not int activePresetId)
+        {
+            return;
+        }
+
+        WledPresetInfo? activePreset = loadedPresets.FirstOrDefault(p => p.PresetId == activePresetId);
+
+        if (activePreset is not null)
+        {
+            WledPresetComboBox.SelectedItem = activePreset;
+        }
+    }
+
     private void SetUiBusy(bool isBusy)
     {
         WledEffectComboBox.IsEnabled = !isBusy;
@@ -906,7 +928,10 @@ public sealed partial class DashboardPage : Page
         RefreshEffectsButton.IsEnabled = !isBusy;
     }
 
-    private async Task LoadWledEffectsAsync()
+    // applyRestoredEffect = true: po wczytaniu list przywrócony ostatni efekt jest wysyłany do WLED
+    // (przełączenie trybu). false: tylko odświeżamy listy i UI, nie ruszając stanu urządzenia
+    // (wejście na stronę, ręczne odświeżenie), dzięki czemu aktywny preset zostaje nietknięty.
+    private async Task LoadWledEffectsAsync(bool applyRestoredEffect = false)
     {
         if (mainWindow is null)
         {
@@ -967,7 +992,17 @@ public sealed partial class DashboardPage : Page
             SetUiBusy(false);
         }
 
-        if (effectRestored)
+        // Jeśli ostatnio aktywowano preset/playlistę WLED, przy świadomym przełączeniu na tryb
+        // WLED Effects odtwarzamy preset zamiast surowego efektu FX.
+        if (applyRestoredEffect
+            && mainWindow is not null
+            && mainWindow.Settings.ActiveWledPresetId is int restoredPresetId)
+        {
+            await mainWindow.EngineHost.ActivateWledPresetAsync(restoredPresetId, setDisplayMode: true);
+            return;
+        }
+
+        if (effectRestored && applyRestoredEffect)
         {
             effectApplyCts?.Cancel();
             effectApplyCts?.Dispose();
@@ -1131,6 +1166,7 @@ public sealed partial class DashboardPage : Page
             var settings = mainWindow.Settings;
 
             settings.SelectedWledEffectId = fxId.ToString();
+            settings.ActiveWledPresetId = null;
             settings.LastWledEffectId = fxId;
             settings.LastWledPaletteId = paletteId;
             settings.LastWledSpeed = speed;

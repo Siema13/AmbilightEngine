@@ -20,6 +20,12 @@ namespace AmbilightEngine.Controls
     //
     // WAŻNE: Configure() startuje subskrypcję bezpośrednio, NIE z Loaded - elementy
     // wewnątrz paneli z Visibility="Collapsed" nie odpalają zdarzenia Loaded w WinUI 3.
+    //
+    // Cykl życia subskrypcji: Unloaded zwalnia subskrypcję (żeby nie trzymać połączenia dla
+    // kontrolki, której nie widać), a Loaded odtwarza ją dla zapamiętanego adresu IP. Wcześniej
+    // Unloaded tylko zwalniał subskrypcję, a Configure nie wznawiał jej przy tym samym IP, więc
+    // po każdym odpięciu kontrolki z drzewa (powrót na zbuforowaną stronę, przeniesienie karty,
+    // zmiana jej rozmiaru) podgląd zamierał na ostatnich kolorach.
     public sealed partial class LedStripPreviewControl : UserControl
     {
         private const int NominalScreenWidth = 1920;
@@ -44,11 +50,8 @@ namespace AmbilightEngine.Controls
             InitializeComponent();
             dispatcherQueue = DispatcherQueue.GetForCurrentThread();
 
-            Unloaded += (_, _) =>
-            {
-                hubSubscription?.Dispose();
-                hubSubscription = null;
-            };
+            Loaded += (_, _) => EnsureSubscribed();
+            Unloaded += (_, _) => ReleaseSubscription();
         }
 
         // Przebudowuje geometrię wizualizacji i (re)łączy podgląd na żywo z aktualnym
@@ -63,11 +66,39 @@ namespace AmbilightEngine.Controls
 
             if (!string.Equals(lastConfiguredIp, settings.EspIpAddress, StringComparison.OrdinalIgnoreCase))
             {
-                hubSubscription?.Dispose();
+                ReleaseSubscription();
                 lastConfiguredIp = settings.EspIpAddress;
-                hubSubscription = WledLivePreviewHub.Instance.Subscribe(
-                    settings.EspIpAddress, OnLiveColorsReceived, OnConnectionStateChanged);
             }
+
+            EnsureSubscribed();
+        }
+
+        // Tworzy subskrypcję huba dla zapamiętanego adresu IP, jeśli jeszcze jej nie ma.
+        private void EnsureSubscribed()
+        {
+            if (hubSubscription is not null || string.IsNullOrWhiteSpace(lastConfiguredIp))
+            {
+                return;
+            }
+
+            System.Diagnostics.Debug.WriteLine(
+                $"[DIAG] LedStripPreviewControl: subskrybuję podgląd na żywo, IP={lastConfiguredIp}");
+
+            hubSubscription = WledLivePreviewHub.Instance.Subscribe(
+                lastConfiguredIp, OnLiveColorsReceived, OnConnectionStateChanged);
+        }
+
+        private void ReleaseSubscription()
+        {
+            if (hubSubscription is null)
+            {
+                return;
+            }
+
+            System.Diagnostics.Debug.WriteLine("[DIAG] LedStripPreviewControl: zwalniam subskrypcję podglądu.");
+
+            hubSubscription.Dispose();
+            hubSubscription = null;
         }
 
         private void RebuildGeometry(AmbilightSettings settings)

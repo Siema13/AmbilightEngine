@@ -190,7 +190,15 @@ namespace AmbilightEngine
         {
             try
             {
-                switch (Settings.AutoStartDisplayMode)
+                // Tryb startowy: domyślnie ostatnio używany (ActiveDisplayMode zapisany przy
+                // zamknięciu aplikacji), albo tryb wybrany jawnie w Ustawieniach > Start.
+                // Wcześniej zawsze liczył się tylko AutoStartDisplayMode (domyślnie Video Sync),
+                // więc po restarcie startował Video Sync, a Dashboard pokazywał zapisany tryb WLED.
+                DisplayMode startMode = Settings.AutoStartUseLastMode
+                    ? Settings.ActiveDisplayMode
+                    : Settings.AutoStartDisplayMode;
+
+                switch (startMode)
                 {
                     case DisplayMode.StaticColor:
                         return await EngineHost.ActivateStaticColorAsync(
@@ -199,6 +207,13 @@ namespace AmbilightEngine
                             Settings.StaticColorB);
 
                     case DisplayMode.WledEffects:
+                        // Jeśli ostatnio aktywny był preset/playlista WLED, przywracamy go
+                        // zamiast surowego efektu FX (inaczej po restarcie preset znikał).
+                        if (Settings.ActiveWledPresetId is int activePresetId)
+                        {
+                            return await EngineHost.ActivateWledPresetAsync(activePresetId, setDisplayMode: true);
+                        }
+
                         var primaryColor = (
                             Settings.LastWledPrimaryColorR,
                             Settings.LastWledPrimaryColorG,
@@ -224,8 +239,24 @@ namespace AmbilightEngine
                             Settings.LastWledCheck2,
                             Settings.LastWledCheck3);
 
+                    case DisplayMode.AudioReactive:
+                        // Audio Reactive działa w potoku przechwytywania, więc najpierw startujemy
+                        // przechwytywanie, a dopiero potem włączamy ostatni efekt audio.
+                        if (!await EngineHost.StartCaptureAsync(hwnd))
+                        {
+                            return false;
+                        }
+
+                        return await EngineHost.ApplyAudioReactiveModeAsync(
+                            Settings.AudioReactiveMode,
+                            Settings.AudioReactiveSettings);
+
                     case DisplayMode.VideoSync:
                     default:
+                        // Potok czyta ActiveDisplayMode na bieżąco, więc przy jawnie wybranym
+                        // Video Sync ustawiamy tryb przed startem - inaczej przechwytywanie
+                        // ruszyłoby z trybem zapisanym wcześniej (np. WLED Effects).
+                        Settings.ActiveDisplayMode = DisplayMode.VideoSync;
                         return await EngineHost.StartCaptureAsync(hwnd);
                 }
             }

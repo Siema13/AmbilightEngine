@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -11,66 +15,114 @@ using Windows.Foundation;
 
 namespace AmbilightEngine.Controls
 {
-    // Reużywalny kontener kart z obsługą przenoszenia metodą "drag&drop" w trybie edycji.
-    // Karty są rejestrowane przez stronę-właściciela jako już zbudowane elementy Border
-    // (ze stylem CardStyle) - kontener TYLKO zarządza ich rozmieszczeniem w dwóch kolumnach
-    // typu "masonry" (różne wysokości, nowa karta trafia do aktualnie krótszej kolumny) oraz
-    // dodaje/usuwa nakładkę z uchwytem przeciągania. Ponieważ Border jest przenoszony między
-    // kontenerami metodą Children.Remove/Insert (nie tworzony na nowo), wszystkie referencje
-    // x:Name do kontrolek WEWNĄTRZ karty (np. StatusText, ToggleButton na Dashboardzie)
-    // pozostają w pełni działające - x:Name wiąże pole klasy strony z obiektem w pamięci,
-    // niezależnie od miejsca obiektu w drzewie wizualnym.
+    // Wielokrotnego użytku kontener kart z obsługą przenoszenia (drag&drop) i zmiany rozmiaru
+    // w trybie edycji. Karty są rejestrowane przez stronę-właściciela jako już zbudowane elementy
+    // Border ze stylem CardStyle - kontener zarządza TYLKO ich rozmieszczeniem w siatce
+    // (CardGridPanel) oraz nakładką z uchwytami.
+    //
+    // Każda karta jest opakowywana: Border -> Grid -> [oryginalna zawartość, uchwyt przeciągania,
+    // uchwyt zmiany rozmiaru]. Oryginalna zawartość zostaje tym samym obiektem, więc wszystkie
+    // referencje x:Name kontrolek WEWNĄTRZ kart (np. StatusText, ToggleButton na Dashboardzie)
+    // pozostają w pełni działające. Dopiero karta o STAŁEJ wysokości dostaje ScrollViewer wokół
+    // zawartości (żeby przewijać zamiast obcinać) - karty o wysokości automatycznej nie mają
+    // dodatkowej warstwy, więc zachowują się dokładnie jak przed wprowadzeniem rozmiarów.
     public sealed partial class RearrangeableCardHost : UserControl
     {
-        // Margines "martwej strefy" (px) - jeśli przeciągana karta nie przekroczyła tej
-        // odległości od punktu startowego, traktujemy to jako kliknięcie, nie przesunięcie
-        // (zapobiega przypadkowej zmianie kolejności przy drobnym drgnięciu myszki/dotyku).
+        // Margines martwej strefy (px) - jeśli gest nie przekroczył tej odległości od punktu
+        // startowego, traktujemy go jako kliknięcie, nie przesunięcie.
         private const double DragThreshold = 6.0;
 
-        // Czas trwania animacji "rozsuwania się" kart sąsiadujących podczas live-reorder.
-        private const int NeighborShiftAnimationMs = 150;
+        // Znacznik kolumn ze starszego formatu zapisu ("A","C","|","B","D") - wczytywany
+        // wyłącznie dla zgodności wstecznej, nowy zapis jest zwykłą listą w kolejności układu.
+        private const string LegacyColumnSeparatorToken = "|";
+        // Szerokość (px) zarezerwowana po prawej stronie karty o stałej wysokości na pasek przewijania.
+        private const double ScrollBarReservedWidth = 16.0;
+        private const int NeighborAnimationMs = 220;
+        private const int SnapBackAnimationMs = 160;
+
+        // Animacja przesuwania sąsiednich kart (Composition) jest wyłączona domyślnie, dopóki
+        // nie potwierdzimy testami, że nie wpływa na obsługę myszy. Zmień na true, aby włączyć.
+        private static readonly bool NeighborAnimationsEnabled = false;
+
+        private enum GestureMode
+        {
+            None,
+            Move,
+            Resize
+        }
 
         private sealed class CardEntry
         {
             public required string CardId { get; init; }
+
             public required Border CardBorder { get; init; }
 
-            // Uchwyt przeciągania to teraz Border (nie Button) - unika kolizji z wewnętrzną
-            // maszyną stanów ButtonBase, która w WinUI 3 potrafi "podkradać" capture wskaźnika
-            // dla lewego przycisku myszy, blokując dalsze zdarzenia PointerMoved.
-            public Border? DragHandle { get; set; }
+            public required Grid Root { get; init; }
+
+            public required ScrollViewer ScrollHost { get; init; }
+
+            public required Border DragHandle { get; init; }
+
+            public required Border ResizeGrip { get; init; }
+
+            public UIElement? Content { get; init; }
+
+            // Czy zawartość jest aktualnie opakowana w ScrollViewer (karta o stałej wysokości).
+            public bool IsScrolling { get; set; }
+
+            // Liczba zajmowanych kolumn (1..3) i wysokość w jednostkach siatki (0 = automatyczna).
+            public int ColumnSpan { get; set; } = 1;
+
+            public int HeightUnits { get; set; }
         }
 
-        // Kolejność odzwierciedla AKTUALNE rozmieszczenie: LeftColumnPanel.Children i
-        // RightColumnPanel.Children są zawsze zsynchronizowane z tymi dwoma listami.
-        private readonly List<CardEntry> leftColumnCards = new();
-        private readonly List<CardEntry> rightColumnCards = new();
+        private readonly Dictionary<string, CardEntry> registeredCards = new();
+        private readonly List<string> registrationOrder = new();
         private readonly List<CardEntry> pendingCards = new();
+        private readonly List<CardEntry> orderedCards = new();
 
         private bool isEditModeActive;
-        private CardEntry? draggedCard;
-        private Point dragStartPointerPosition;
-        private bool dragThresholdExceeded;
+        private bool animationsEnabled;
 
-        // Migawka kolumny docelowej w trakcie przeciągania, używana do wizualnego
-        // "rozsuwania" sąsiadów (live-reorder preview) - patrz UpdateLiveReorderPreview.
-        private List<CardEntry>? liveReorderColumn;
-        private int liveReorderPreviewIndex = -1;
+        private GestureMode gestureMode = GestureMode.None;
+        private CardEntry? activeEntry;
+        private Point gestureStartPosition;
+        private Point grabOffset;
+        private bool gestureThresholdExceeded;
+        private bool layoutChangedDuringGesture;
 
-        // Wywoływane po KAŻDEJ zmianie układu (przestawienie karty) - strona-właściciel
-        // zapisuje wynikową listę CardId (w kolejności: najpierw lewa kolumna top->bottom,
-        // potem prawa) do AmbilightSettings.CardLayout i wywołuje SettingsService.Save.
-        public event Action<IReadOnlyList<string>>? LayoutChanged;
+        // Wywoływane po KAŻDEJ zmianie układu (przestawienie, zmiana rozmiaru, reset) - strona-
+        // właściciel zapisuje kolejność kart oraz mapę rozmiarów (CardId -> "kolumnyxwysokość")
+        // do AmbilightSettings.CardLayout i wywołuje SettingsService.Save.
+        public event Action<IReadOnlyList<string>, IReadOnlyDictionary<string, string>>? LayoutChanged;
 
         public RearrangeableCardHost()
         {
             InitializeComponent();
+
+            // Diagnostyka (tymczasowa): loguje każde naciśnięcie wskaźnika, które dotrze do
+            // kontrolki, razem z elementem, który je odebrał. handledEventsToo = true, żeby
+            // widzieć także zdarzenia obsłużone wcześniej (np. przez przycisk).
+            AddHandler(
+                UIElement.PointerPressedEvent,
+                new PointerEventHandler(OnHostPointerPressedForDiagnostics),
+                true);
         }
 
-        // Rejestruje kartę w kontenerze. Musi być wywołane dla WSZYSTKICH kart PRZED
-        // wywołaniem ApplyInitialLayout - kolejność rejestracji jest używana jako domyślny
-        // układ, gdy zapisane ustawienia nie zawierają jeszcze danego CardId (np. nowa karta
-        // dodana w aktualizacji aplikacji, której poprzednia wersja settings.json nie znała).
+        private void OnHostPointerPressedForDiagnostics(object sender, PointerRoutedEventArgs args)
+        {
+            string sourceType = args.OriginalSource?.GetType().Name ?? "null";
+            string sourceName = (args.OriginalSource as FrameworkElement)?.Name ?? string.Empty;
+            Point position = args.GetCurrentPoint(CardsPanel).Position;
+
+            Debug.WriteLine(
+                $"[DIAG] RearrangeableCardHost PointerPressed: źródło={sourceType} '{sourceName}', " +
+                $"pozycja w panelu=({position.X:F0}, {position.Y:F0}), " +
+                $"panel={CardsPanel.ActualWidth:F0}x{CardsPanel.ActualHeight:F0}, kolumny={CardsPanel.ColumnCount}.");
+        }
+
+        // Rejestruje kartę w kontenerze. Musi być wywołane dla WSZYSTKICH kart PRZED wywołaniem
+        // ApplyInitialLayout - kolejność rejestracji jest używana jako układ domyślny.
         public void RegisterCard(string cardId, Border cardBorder)
         {
             if (string.IsNullOrWhiteSpace(cardId))
@@ -78,153 +130,348 @@ namespace AmbilightEngine.Controls
                 throw new ArgumentException("cardId nie może być pusty.", nameof(cardId));
             }
 
-            // Karta pochodzi z niewidocznego kontenera-źrodła zdefiniowanego w XAML strony
-            // (np. HiddenCardSourcePanel) i wciąż ma tam rodzica. Panel.Children.Add w innym
-            // miejscu (ApplyInitialLayout) wymaga, aby element nie miał aktualnie rodzica -
-            // usuwamy go tutaj z oryginalnego kontenera, zanim trafi do bufora pendingCards.
+            ArgumentNullException.ThrowIfNull(cardBorder);
+
+            if (registeredCards.TryGetValue(cardId, out CardEntry? existing)
+                && ReferenceEquals(existing.CardBorder, cardBorder))
+            {
+                if (!pendingCards.Contains(existing))
+                {
+                    pendingCards.Add(existing);
+                }
+
+                return;
+            }
+
+            // Karta pochodzi z niewidocznego kontenera-źródła zdefiniowanego w XAML strony
+            // i wciąż ma tam rodzica - odpinamy ją, zanim trafi do siatki.
             if (cardBorder.Parent is Panel currentParent)
             {
                 currentParent.Children.Remove(cardBorder);
             }
 
-            pendingCards.Add(new CardEntry { CardId = cardId, CardBorder = cardBorder });
+            UIElement? originalContent = cardBorder.Child;
+            cardBorder.Child = null;
+
+            // Padding po prawej rezerwuje miejsce na pasek przewijania (w WinUI 3 pasek nakłada się
+            // na zawartość), dzięki czemu nie zasłania tekstów, suwaków i przycisków karty.
+            var scrollHost = new ScrollViewer
+            {
+                Padding = new Thickness(0, 0, ScrollBarReservedWidth, 0),
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                VerticalScrollMode = ScrollMode.Auto,
+                HorizontalScrollMode = ScrollMode.Disabled,
+                ZoomMode = ZoomMode.Disabled
+            };
+
+            Border dragHandle = CreateDragHandle();
+            Border resizeGrip = CreateResizeGrip();
+
+            var root = new Grid();
+
+            if (originalContent is not null)
+            {
+                root.Children.Add(originalContent);
+            }
+
+            root.Children.Add(dragHandle);
+            root.Children.Add(resizeGrip);
+
+            cardBorder.Child = root;
+
+            var entry = new CardEntry
+            {
+                CardId = cardId,
+                CardBorder = cardBorder,
+                Root = root,
+                ScrollHost = scrollHost,
+                DragHandle = dragHandle,
+                ResizeGrip = resizeGrip,
+                Content = originalContent
+            };
+
+            AttachGestureHandlers(entry);
+
+            registeredCards[cardId] = entry;
+
+            if (!registrationOrder.Contains(cardId))
+            {
+                registrationOrder.Add(cardId);
+            }
+
+            pendingCards.Add(entry);
         }
 
-        // Rozmieszcza zarejestrowane karty w dwóch kolumnach zgodnie z savedOrder (lista
-        // CardId w zapisanej kolejności). Karty spoza savedOrder (nowe, nieznane wcześniej)
-        // są dopisywane na koniec w kolejności rejestracji. Musi być wywołane raz, po
-        // zarejestrowaniu wszystkich kart strony.
-        public void ApplyInitialLayout(IReadOnlyList<string>? savedOrder)
+        // Rozmieszcza zarejestrowane karty zgodnie z savedOrder (lista CardId w zapisanej
+        // kolejności) i savedSizes (CardId -> "kolumnyxwysokość"). Karty spoza savedOrder
+        // (nowe, nieznane wcześniej) są dopisywane na koniec w kolejności rejestracji.
+        // Starszy zapis ze znacznikiem "|" jest wczytywany przez przeplecenie obu kolumn.
+        // Musi być wywołane raz, po zarejestrowaniu wszystkich kart strony.
+        public void ApplyInitialLayout(
+            IReadOnlyList<string>? savedOrder,
+            IReadOnlyDictionary<string, string>? savedSizes = null)
         {
-            leftColumnCards.Clear();
-            rightColumnCards.Clear();
-            LeftColumnPanel.Children.Clear();
-            RightColumnPanel.Children.Clear();
+            DisableAllOffsetAnimations();
 
-            List<CardEntry> orderedCards = ResolveEffectiveOrder(savedOrder);
+            List<CardEntry> pool = pendingCards.Count > 0
+                ? pendingCards.ToList()
+                : orderedCards.ToList();
 
-            // Algorytm masonry uproszczony: karty trafiają na przemian do lewej/prawej
-            // kolumny w kolejności z listy - to nie mierzy realnej wysokości px (WinUI 3
-            // nie daje tej informacji przed pierwszym layout passem), ale zachowuje
-            // przewidywalność: użytkownik widzi kartę "po lewej" i "po prawej" zgodnie
-            // z tym, jak sam je poprzednio poukładał (co jest zapisywane jako sekwencja
-            // przeplotu przy każdym przeniesieniu - patrz CompleteDrag).
-            for (int i = 0; i < orderedCards.Count; i++)
+            var byId = pool.ToDictionary(card => card.CardId, card => card);
+            var resolved = new List<CardEntry>();
+
+            foreach (string cardId in ExpandSavedOrder(savedOrder))
             {
-                CardEntry entry = orderedCards[i];
-                bool goesLeft = i % 2 == 0;
-
-                if (goesLeft)
+                if (byId.Remove(cardId, out CardEntry? found))
                 {
-                    leftColumnCards.Add(entry);
-                    LeftColumnPanel.Children.Add(entry.CardBorder);
-                }
-                else
-                {
-                    rightColumnCards.Add(entry);
-                    RightColumnPanel.Children.Add(entry.CardBorder);
-                }
-            }
-
-            pendingCards.Clear();
-
-            if (isEditModeActive)
-            {
-                foreach (CardEntry entry in leftColumnCards.Concat(rightColumnCards))
-                {
-                    AttachDragHandle(entry);
-                }
-            }
-        }
-
-        private List<CardEntry> ResolveEffectiveOrder(IReadOnlyList<string>? savedOrder)
-        {
-            if (savedOrder is null || savedOrder.Count == 0)
-            {
-                return new List<CardEntry>(pendingCards);
-            }
-
-            var byId = pendingCards.ToDictionary(c => c.CardId, c => c);
-            var ordered = new List<CardEntry>();
-
-            foreach (string cardId in savedOrder)
-            {
-                if (byId.TryGetValue(cardId, out CardEntry? entry))
-                {
-                    ordered.Add(entry);
-                    byId.Remove(cardId);
+                    resolved.Add(found);
                 }
             }
 
             // Karty nieobecne w zapisanej kolejności (nowe od czasu ostatniego zapisu) -
             // dopisywane na koniec w kolejności rejestracji, żeby nigdy nie zniknęły z widoku.
-            foreach (CardEntry remaining in pendingCards.Where(c => byId.ContainsKey(c.CardId)))
+            foreach (CardEntry remaining in pool.Where(card => byId.ContainsKey(card.CardId)))
             {
-                ordered.Add(remaining);
+                resolved.Add(remaining);
             }
 
-            return ordered;
+            foreach (CardEntry entry in resolved)
+            {
+                ApplySavedSize(entry, savedSizes);
+
+                if (!CardsPanel.Children.Contains(entry.CardBorder))
+                {
+                    CardsPanel.Children.Add(entry.CardBorder);
+                }
+            }
+
+            orderedCards.Clear();
+            orderedCards.AddRange(resolved);
+            pendingCards.Clear();
+
+            ApplyOrderIndices();
+            ApplyAllSizes();
+            UpdateEditModeVisuals();
+            ScheduleAfterFirstLayout();
         }
 
-        // Zwraca aktualną kolejność CardId (lewa kolumna, potem prawa) - wywoływane przez
-        // stronę-właściciela z LayoutChanged, ale też dostępne do odczytu na żądanie
-        // (np. przy zamykaniu strony, jako dodatkowe zabezpieczenie zapisu).
+        // Zwraca aktualną kolejność CardId w układzie.
         public IReadOnlyList<string> GetCurrentOrder()
         {
-            return leftColumnCards.Concat(rightColumnCards).Select(c => c.CardId).ToList();
+            return orderedCards.Select(card => card.CardId).ToList();
         }
+
+        // Zwraca rozmiary kart inne niż domyślny (1 kolumna, wysokość automatyczna).
+        public IReadOnlyDictionary<string, string> GetCurrentSizes()
+        {
+            return orderedCards
+                .Where(card => card.ColumnSpan != 1 || card.HeightUnits != 0)
+                .ToDictionary(card => card.CardId, card => FormatSize(card.ColumnSpan, card.HeightUnits));
+        }
+
+        private static IEnumerable<string> ExpandSavedOrder(IReadOnlyList<string>? savedOrder)
+        {
+            if (savedOrder is null || savedOrder.Count == 0)
+            {
+                return Array.Empty<string>();
+            }
+
+            int separatorIndex = -1;
+
+            for (int i = 0; i < savedOrder.Count; i++)
+            {
+                if (savedOrder[i] == LegacyColumnSeparatorToken)
+                {
+                    separatorIndex = i;
+                    break;
+                }
+            }
+
+            if (separatorIndex < 0)
+            {
+                return savedOrder.Distinct().ToList();
+            }
+
+            List<string> left = savedOrder.Take(separatorIndex).ToList();
+            List<string> right = savedOrder
+                .Skip(separatorIndex + 1)
+                .Where(id => id != LegacyColumnSeparatorToken)
+                .ToList();
+
+            var interleaved = new List<string>();
+
+            for (int i = 0; i < Math.Max(left.Count, right.Count); i++)
+            {
+                if (i < left.Count)
+                {
+                    interleaved.Add(left[i]);
+                }
+
+                if (i < right.Count)
+                {
+                    interleaved.Add(right[i]);
+                }
+            }
+
+            return interleaved.Distinct().ToList();
+        }
+
+        private static string FormatSize(int columnSpan, int heightUnits)
+        {
+            return $"{columnSpan}x{heightUnits}";
+        }
+
+        private static bool TryParseSize(string? text, out int columnSpan, out int heightUnits)
+        {
+            columnSpan = 1;
+            heightUnits = 0;
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
+            string[] parts = text.Split('x');
+
+            if (parts.Length != 2
+                || !int.TryParse(parts[0], out int parsedSpan)
+                || !int.TryParse(parts[1], out int parsedUnits))
+            {
+                return false;
+            }
+
+            columnSpan = Math.Clamp(parsedSpan, 1, 3);
+            heightUnits = Math.Clamp(parsedUnits, 0, CardGridPanel.MaxHeightUnits);
+            return true;
+        }
+
+        private static void ApplySavedSize(CardEntry entry, IReadOnlyDictionary<string, string>? savedSizes)
+        {
+            entry.ColumnSpan = 1;
+            entry.HeightUnits = 0;
+
+            if (savedSizes is not null
+                && savedSizes.TryGetValue(entry.CardId, out string? sizeText)
+                && TryParseSize(sizeText, out int columnSpan, out int heightUnits))
+            {
+                entry.ColumnSpan = columnSpan;
+                entry.HeightUnits = heightUnits;
+            }
+        }
+
+        private void ApplyOrderIndices()
+        {
+            for (int i = 0; i < orderedCards.Count; i++)
+            {
+                CardGridPanel.SetOrderIndex(orderedCards[i].CardBorder, i);
+            }
+        }
+
+        // Przełącza zawartość karty między trybem "bez przewijania" (wysokość automatyczna)
+        // a trybem z ScrollViewer (wysokość stała).
+        private static void UpdateScrollHost(CardEntry entry)
+        {
+            bool needsScrolling = entry.HeightUnits > 0;
+
+            if (needsScrolling == entry.IsScrolling)
+            {
+                return;
+            }
+
+            UIElement? content = entry.Content;
+
+            if (needsScrolling)
+            {
+                if (content is not null)
+                {
+                    entry.Root.Children.Remove(content);
+                }
+
+                entry.ScrollHost.Content = content;
+                entry.Root.Children.Insert(0, entry.ScrollHost);
+            }
+            else
+            {
+                entry.Root.Children.Remove(entry.ScrollHost);
+                entry.ScrollHost.Content = null;
+
+                if (content is not null)
+                {
+                    entry.Root.Children.Insert(0, content);
+                }
+            }
+
+            entry.IsScrolling = needsScrolling;
+        }
+
+        private static void ApplyEntrySize(CardEntry entry)
+        {
+            UpdateScrollHost(entry);
+
+            CardGridPanel.SetColumnSpan(entry.CardBorder, entry.ColumnSpan);
+            CardGridPanel.SetHeightUnits(entry.CardBorder, entry.HeightUnits);
+        }
+
+        private void ApplyAllSizes()
+        {
+            foreach (CardEntry entry in orderedCards)
+            {
+                ApplyEntrySize(entry);
+            }
+        }
+
+        private void RaiseLayoutChanged()
+        {
+            LayoutChanged?.Invoke(GetCurrentOrder(), GetCurrentSizes());
+        }
+
+        // --- Tryb edycji ---
 
         private void ToggleEditModeButton_Click(object sender, RoutedEventArgs e)
         {
             isEditModeActive = !isEditModeActive;
+            UpdateEditModeVisuals();
+        }
 
-            ToggleEditModeButton.Content = isEditModeActive ? "✅ Zakończ edycję" : "🔧 Dostosuj układ";
-            EditModeHintText.Visibility = isEditModeActive ? Visibility.Visible : Visibility.Collapsed;
+        private void ResetLayoutButton_Click(object sender, RoutedEventArgs e)
+        {
+            orderedCards.Sort((left, right) =>
+                registrationOrder.IndexOf(left.CardId).CompareTo(registrationOrder.IndexOf(right.CardId)));
 
-            foreach (CardEntry entry in leftColumnCards.Concat(rightColumnCards))
+            foreach (CardEntry entry in orderedCards)
             {
-                if (isEditModeActive)
-                {
-                    AttachDragHandle(entry);
-                }
-                else
-                {
-                    DetachDragHandle(entry);
-                }
+                entry.ColumnSpan = 1;
+                entry.HeightUnits = 0;
+            }
+
+            ApplyOrderIndices();
+            ApplyAllSizes();
+            RaiseLayoutChanged();
+        }
+
+        private void UpdateEditModeVisuals()
+        {
+            ToggleEditModeButton.Content = isEditModeActive ? "Zakończ edycję" : "🔧 Dostosuj układ";
+            EditModeHintText.Visibility = isEditModeActive ? Visibility.Visible : Visibility.Collapsed;
+            ResetLayoutButton.Visibility = isEditModeActive ? Visibility.Visible : Visibility.Collapsed;
+
+            Visibility handleVisibility = isEditModeActive ? Visibility.Visible : Visibility.Collapsed;
+
+            foreach (CardEntry entry in registeredCards.Values)
+            {
+                entry.DragHandle.Visibility = handleVisibility;
+                entry.ResizeGrip.Visibility = handleVisibility;
             }
         }
 
-        // Wstawia uchwyt przeciągania jako PIERWSZY element wewnątrz karty. Zakładamy, że
-        // bezpośrednim dzieckiem Border jest Panel (StackPanel/Grid) z co najmniej jednym
-        // dzieckiem - wzorzec konsekwentnie używany we wszystkich kartach aplikacji. Jeśli
-        // struktura się nie zgadza, po prostu nie dodajemy uchwytu (karta zachowuje się jak
-        // w trybie normalnym) - błąd defensywnie ignorowany, nie wywala UI.
-        //
-        // WAŻNE: uchwyt to Border, nie Button. ButtonBase w WinUI 3 ma własną wewnętrzną
-        // maszynę stanów wizualnych (Normal/PointerOver/Pressed), która dla LEWEGO przycisku
-        // myszy przejmuje kontrolę nad wskaźnikiem przed naszym kodem - PointerPressed owszem
-        // odpala się, ale kolejne PointerMoved bywają "zjadane" przez logikę Buttona, więc
-        // CapturePointer w praktyce nie daje ciągłego strumienia zdarzeń. Środkowy/prawy
-        // przycisk nie aktywują tej maszyny stanów, więc tam capture działał poprawnie - stąd
-        // zgłoszona asymetria (lewy nie reaguje, środkowy/prawy przeciągają).
-        //
-        // Border (w odróżnieniu od Control) nie eksponuje właściwości Foreground - kolor
-        // ikony "⠿" jest więc ustawiany bezpośrednio na wewnętrznym TextBlock.
-        private void AttachDragHandle(CardEntry entry)
+        // --- Tworzenie uchwytów ---
+
+        private Border CreateDragHandle()
         {
-            if (entry.DragHandle is not null)
+            var icon = new TextBlock
             {
-                return;
-            }
-
-            if (entry.CardBorder.Child is not Panel contentPanel)
-            {
-                return;
-            }
-
-            var handleIcon = new TextBlock
-            {
-                Text = "⠿",
+                Text = "\u283F",
                 FontSize = 16,
                 FontWeight = Microsoft.UI.Text.FontWeights.Bold,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -232,352 +479,424 @@ namespace AmbilightEngine.Controls
                 Foreground = (Brush)Application.Current.Resources["M3OnSecondaryContainerBrush"]
             };
 
-            var handle = new Border
+            return new Border
             {
                 Style = (Style)Resources["DragHandleBorderStyle"],
-                Child = handleIcon
+                Child = icon,
+                Visibility = Visibility.Collapsed
+            };
+        }
+
+        private Border CreateResizeGrip()
+        {
+            var icon = new TextBlock
+            {
+                Text = "\u25E2",
+                FontSize = 14,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = (Brush)Application.Current.Resources["M3OnSecondaryContainerBrush"]
             };
 
-            handle.PointerPressed += (s, args) => DragHandle_PointerPressed(entry, args);
-            handle.PointerMoved += (s, args) => DragHandle_PointerMoved(entry, args);
-            handle.PointerReleased += (s, args) => DragHandle_PointerReleased(entry, args);
-            handle.PointerCaptureLost += (s, args) => CancelDrag(entry);
-
-            contentPanel.Children.Insert(0, handle);
-            entry.DragHandle = handle;
+            return new Border
+            {
+                Style = (Style)Resources["ResizeGripBorderStyle"],
+                Child = icon,
+                Visibility = Visibility.Collapsed
+            };
         }
 
-        private void DetachDragHandle(CardEntry entry)
+        private void AttachGestureHandlers(CardEntry entry)
         {
-            if (entry.DragHandle is null)
+            entry.DragHandle.PointerPressed += (s, e) => OnGesturePressed(entry, GestureMode.Move, entry.DragHandle, e);
+            entry.DragHandle.PointerMoved += (s, e) => OnGestureMoved(entry, e);
+            entry.DragHandle.PointerReleased += (s, e) => OnGestureReleased(entry, entry.DragHandle, e);
+            entry.DragHandle.PointerCaptureLost += (s, e) => OnGestureCancelled(entry);
+
+            entry.ResizeGrip.PointerPressed += (s, e) => OnGesturePressed(entry, GestureMode.Resize, entry.ResizeGrip, e);
+            entry.ResizeGrip.PointerMoved += (s, e) => OnGestureMoved(entry, e);
+            entry.ResizeGrip.PointerReleased += (s, e) => OnGestureReleased(entry, entry.ResizeGrip, e);
+            entry.ResizeGrip.PointerCaptureLost += (s, e) => OnGestureCancelled(entry);
+
+            // Dwuklik w uchwyt zmiany rozmiaru przywraca automatyczną wysokość karty.
+            entry.ResizeGrip.DoubleTapped += (s, e) =>
+            {
+                if (!isEditModeActive)
+                {
+                    return;
+                }
+
+                entry.HeightUnits = 0;
+                ApplyEntrySize(entry);
+                RaiseLayoutChanged();
+                e.Handled = true;
+            };
+        }
+
+        // --- Obsługa gestów (przenoszenie i zmiana rozmiaru) ---
+
+        private void OnGesturePressed(CardEntry entry, GestureMode mode, Border source, PointerRoutedEventArgs args)
+        {
+            if (!isEditModeActive || activeEntry is not null)
             {
                 return;
             }
 
-            if (entry.CardBorder.Child is Panel contentPanel)
-            {
-                contentPanel.Children.Remove(entry.DragHandle);
-            }
+            // Filtrowanie przycisku myszy: reagujemy WYŁĄCZNIE na lewy przycisk.
+            // PointerPoint w WinUI 3 (nie UWP) żyje w Microsoft.UI.Input.
+            PointerPoint point = args.GetCurrentPoint(source);
 
-            entry.DragHandle = null;
-        }
-
-        private void DragHandle_PointerPressed(CardEntry entry, PointerRoutedEventArgs args)
-        {
-            if (entry.DragHandle is null)
-            {
-                return;
-            }
-
-            // Filtrowanie przycisku myszy: drag&drop reaguje WYŁĄCZNIE na lewy przycisk,
-            // zgodnie ze standardowym zachowaniem systemowym Windows. Środkowy i prawy
-            // przycisk są tutaj świadomie ignorowane (args.Handled pozostaje false, żeby
-            // np. menu kontekstowe pod prawym przyciskiem wciąż mogło zadziałać gdzie indziej).
-            //
-            // PointerPoint w WinUI 3 (nie UWP) żyje w przestrzeni nazw Microsoft.UI.Input,
-            // nie Windows.UI.Input/Windows.UI.Core - stąd using na początku pliku.
-            PointerPoint point = args.GetCurrentPoint(entry.DragHandle);
             if (!point.Properties.IsLeftButtonPressed)
             {
                 return;
             }
 
-            draggedCard = entry;
-            dragThresholdExceeded = false;
-            dragStartPointerPosition = args.GetCurrentPoint(this).Position;
-            liveReorderColumn = null;
-            liveReorderPreviewIndex = -1;
-
-            bool captured = entry.DragHandle.CapturePointer(args.Pointer);
-            if (!captured)
+            if (!CardsPanel.TryGetPlacement(entry.CardBorder, out Rect placement))
             {
-                // Capture się nie powiodło (np. pointer już przechwycony przez inny element) -
-                // wychodzimy z trybu drag, żeby nie zostać w niekonsystentnym stanie.
-                draggedCard = null;
                 return;
             }
 
-            // Podnosimy kartę na wierch Z-order w obrębie własnego panelu, żeby podczas
-            // przeciągania wizualnie przechodziła NAD sąsiadującymi kartami, a nie pod nimi.
-            entry.CardBorder.Translation = new System.Numerics.Vector3(0, 0, 32);
+            gestureStartPosition = args.GetCurrentPoint(CardsPanel).Position;
+            grabOffset = new Point(
+                gestureStartPosition.X - placement.X,
+                gestureStartPosition.Y - placement.Y);
+
+            activeEntry = entry;
+            gestureMode = mode;
+            gestureThresholdExceeded = false;
+            layoutChangedDuringGesture = false;
+
+            if (!source.CapturePointer(args.Pointer))
+            {
+                // Capture się nie powiodło (np. wskaźnik przechwycony przez inny element) -
+                // wychodzimy z gestu, żeby nie zostać w niekonsystentnym stanie.
+                activeEntry = null;
+                gestureMode = GestureMode.None;
+                return;
+            }
 
             args.Handled = true;
         }
 
-        private void DragHandle_PointerMoved(CardEntry entry, PointerRoutedEventArgs args)
+        private void OnGestureMoved(CardEntry entry, PointerRoutedEventArgs args)
         {
-            if (draggedCard != entry)
+            if (activeEntry != entry)
             {
                 return;
             }
 
-            Point currentPosition = args.GetCurrentPoint(this).Position;
-            double deltaX = currentPosition.X - dragStartPointerPosition.X;
-            double deltaY = currentPosition.Y - dragStartPointerPosition.Y;
+            Point position = args.GetCurrentPoint(CardsPanel).Position;
 
-            if (!dragThresholdExceeded)
+            if (!gestureThresholdExceeded)
             {
-                double distance = Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
-                if (distance < DragThreshold)
+                double deltaX = position.X - gestureStartPosition.X;
+                double deltaY = position.Y - gestureStartPosition.Y;
+
+                if (Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY)) < DragThreshold)
                 {
                     return;
                 }
 
-                dragThresholdExceeded = true;
+                gestureThresholdExceeded = true;
 
-                // Podniesienie karty wizualnie (cień + lekkie przezroczystość), żeby dać
-                // jasny sygnał, że przeciąganie faktycznie się zaczęło.
-                entry.CardBorder.Opacity = 0.85;
-                entry.CardBorder.RenderTransform = new TranslateTransform();
-
-                bool startsInLeftColumn = leftColumnCards.Contains(entry);
-                liveReorderColumn = startsInLeftColumn ? leftColumnCards : rightColumnCards;
-                liveReorderPreviewIndex = liveReorderColumn.IndexOf(entry);
+                if (gestureMode == GestureMode.Move)
+                {
+                    BeginMoveVisuals(entry);
+                }
             }
 
-            if (entry.CardBorder.RenderTransform is TranslateTransform transform)
+            if (gestureMode == GestureMode.Move)
             {
-                transform.X = deltaX;
-                transform.Y = deltaY;
+                UpdateMove(entry, position);
             }
-
-            UpdateLiveReorderPreview(entry, currentPosition);
+            else if (gestureMode == GestureMode.Resize)
+            {
+                UpdateResize(entry, position);
+            }
 
             args.Handled = true;
         }
 
-        // Rozsuwa wizualnie karty sąsiadujące w kolumnie docelowej, dając w czasie rzeczywistym
-        // podgląd, gdzie trafi przeciągana karta po puszczeniu przycisku (analogicznie do
-        // znanych bibliotek drag&drop typu masonry). Nie zmienia jeszcze faktycznej kolejności
-        // w drzewie XAML - to dzieje się dopiero w CompleteDrag po puszczeniu przycisku.
-        private void UpdateLiveReorderPreview(CardEntry draggedEntry, Point pointerPosition)
+        private void OnGestureReleased(CardEntry entry, Border source, PointerRoutedEventArgs args)
         {
-            bool overLeftColumn = IsPointOverColumn(LeftColumnPanel, pointerPosition);
-            bool overRightColumn = !overLeftColumn && IsPointOverColumn(RightColumnPanel, pointerPosition);
-
-            List<CardEntry> targetColumn;
-            Panel targetPanel;
-
-            if (overLeftColumn)
+            if (activeEntry != entry)
             {
-                targetColumn = leftColumnCards;
-                targetPanel = LeftColumnPanel;
-            }
-            else if (overRightColumn)
-            {
-                targetColumn = rightColumnCards;
-                targetPanel = RightColumnPanel;
-            }
-            else
-            {
-                // Wskaźnik jest poza obiema kolumnami - zerujemy podgląd, karty sąsiadów
-                // wracają na swoje neutralne pozycje.
-                ClearNeighborShiftPreview();
                 return;
             }
 
-            List<CardEntry> otherCards = targetColumn.Where(c => c != draggedEntry).ToList();
-            int previewIndex = FindInsertIndex(otherCards, pointerPosition);
+            GestureMode finishedMode = gestureMode;
+            bool moved = gestureThresholdExceeded;
+            bool changed = layoutChangedDuringGesture;
 
-            liveReorderColumn = targetColumn;
-            liveReorderPreviewIndex = previewIndex;
+            // Stan czyścimy PRZED zwolnieniem capture - zwolnienie wywołuje PointerCaptureLost,
+            // które nie może drugi raz kończyć tego samego gestu.
+            activeEntry = null;
+            gestureMode = GestureMode.None;
+            gestureThresholdExceeded = false;
+            layoutChangedDuringGesture = false;
 
-            for (int i = 0; i < otherCards.Count; i++)
+            source.ReleasePointerCapture(args.Pointer);
+
+            if (finishedMode == GestureMode.Move && moved)
             {
-                CardEntry candidate = otherCards[i];
-
-                // Karty PRZED miejscem wstawienia zostają na miejscu (offset 0), karty PO
-                // miejscu wstawienia przesuwają się o wysokość przeciąganej karty + odstęp,
-                // robiąc jej fizyczne miejsce w kolumnie.
-                double targetOffsetY = i >= previewIndex
-                    ? draggedEntry.CardBorder.ActualHeight + targetPanel.RowSpacingOrDefault()
-                    : 0;
-
-                AnimateNeighborOffset(candidate.CardBorder, targetOffsetY);
+                EndMoveVisuals(entry);
             }
 
-            // Sąsiadujące karty w KOLUMNIE, z której przeciągana karta odjeżdża (jeśli inna
-            // niż docelowa), wracają do neutralnej pozycji.
-            List<CardEntry> otherColumn = targetColumn == leftColumnCards ? rightColumnCards : leftColumnCards;
-            if (!ReferenceEquals(otherColumn, targetColumn))
+            if (changed)
             {
-                foreach (CardEntry candidate in otherColumn.Where(c => c != draggedEntry))
-                {
-                    AnimateNeighborOffset(candidate.CardBorder, 0);
-                }
+                RaiseLayoutChanged();
+            }
+
+            args.Handled = true;
+        }
+
+        private void OnGestureCancelled(CardEntry entry)
+        {
+            if (activeEntry != entry)
+            {
+                return;
+            }
+
+            GestureMode finishedMode = gestureMode;
+            bool moved = gestureThresholdExceeded;
+            bool changed = layoutChangedDuringGesture;
+
+            activeEntry = null;
+            gestureMode = GestureMode.None;
+            gestureThresholdExceeded = false;
+            layoutChangedDuringGesture = false;
+
+            if (finishedMode == GestureMode.Move && moved)
+            {
+                EndMoveVisuals(entry);
+            }
+
+            if (changed)
+            {
+                RaiseLayoutChanged();
             }
         }
 
-        private void ClearNeighborShiftPreview()
+        private void BeginMoveVisuals(CardEntry entry)
         {
-            foreach (CardEntry candidate in leftColumnCards.Concat(rightColumnCards))
+            Border border = entry.CardBorder;
+
+            DisableOffsetAnimation(border);
+
+            // Podnosimy kartę nad sąsiadów i lekko przezroczystość - wyraźny sygnał, że gest ruszył.
+            Canvas.SetZIndex(border, 100);
+            border.Opacity = 0.9;
+            border.RenderTransform = new TranslateTransform();
+        }
+
+        private void UpdateMove(CardEntry entry, Point position)
+        {
+            // 1. Jeśli wskaźnik jest nad inną kartą, przeciągana karta zajmuje jej miejsce w
+            //    kolejności. Elementy NIE są usuwane z drzewa (zmieniamy tylko OrderIndex),
+            //    więc przechwycenie wskaźnika nie jest przerywane.
+            CardEntry? target = FindCardAt(position, entry);
+
+            if (target is not null)
             {
-                if (candidate != draggedCard)
+                int fromIndex = orderedCards.IndexOf(entry);
+                int toIndex = orderedCards.IndexOf(target);
+
+                if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex)
                 {
-                    AnimateNeighborOffset(candidate.CardBorder, 0);
+                    orderedCards.RemoveAt(fromIndex);
+                    orderedCards.Insert(toIndex, entry);
+
+                    ApplyOrderIndices();
+                    CardsPanel.UpdateLayout();
+
+                    layoutChangedDuringGesture = true;
                 }
             }
 
-            liveReorderColumn = null;
-            liveReorderPreviewIndex = -1;
+            // 2. Karta podąża za wskaźnikiem: przesunięcie = pożądana pozycja - pozycja w układzie.
+            if (entry.CardBorder.RenderTransform is TranslateTransform transform
+                && CardsPanel.TryGetPlacement(entry.CardBorder, out Rect placement))
+            {
+                transform.X = position.X - grabOffset.X - placement.X;
+                transform.Y = position.Y - grabOffset.Y - placement.Y;
+            }
         }
 
-        private void AnimateNeighborOffset(Border cardBorder, double targetOffsetY)
+        private CardEntry? FindCardAt(Point position, CardEntry excluded)
         {
-            if (cardBorder.RenderTransform is not TranslateTransform transform)
+            foreach (CardEntry candidate in orderedCards)
             {
-                transform = new TranslateTransform();
-                cardBorder.RenderTransform = transform;
+                if (candidate == excluded)
+                {
+                    continue;
+                }
+
+                if (CardsPanel.TryGetPlacement(candidate.CardBorder, out Rect placement)
+                    && placement.Contains(position))
+                {
+                    return candidate;
+                }
             }
 
+            return null;
+        }
+
+        private void UpdateResize(CardEntry entry, Point position)
+        {
+            if (!CardsPanel.TryGetPlacement(entry.CardBorder, out Rect placement))
+            {
+                return;
+            }
+
+            double spacing = CardsPanel.Spacing;
+            double columnWidth = CardsPanel.ColumnWidth;
+
+            double desiredWidth = position.X - placement.X;
+            double desiredHeight = position.Y - placement.Y;
+
+            int columnSpan = Math.Clamp(
+                (int)Math.Round((desiredWidth + spacing) / (columnWidth + spacing)),
+                1,
+                CardsPanel.ColumnCount);
+
+            int heightUnits = Math.Clamp(
+                (int)Math.Round((desiredHeight + spacing) / (CardGridPanel.RowUnitHeight + spacing)),
+                1,
+                CardGridPanel.MaxHeightUnits);
+
+            if (columnSpan == entry.ColumnSpan && heightUnits == entry.HeightUnits)
+            {
+                return;
+            }
+
+            entry.ColumnSpan = columnSpan;
+            entry.HeightUnits = heightUnits;
+
+            ApplyEntrySize(entry);
+            CardsPanel.UpdateLayout();
+
+            layoutChangedDuringGesture = true;
+        }
+
+        private void EndMoveVisuals(CardEntry entry)
+        {
+            Border border = entry.CardBorder;
+
+            border.Opacity = 1.0;
+            Canvas.SetZIndex(border, 0);
+
+            // Płynne "zatrzaśnięcie" karty w jej nowym miejscu zamiast skoku.
+            if (border.RenderTransform is TranslateTransform transform)
+            {
+                var storyboard = new Storyboard();
+                storyboard.Children.Add(CreateSnapBackAnimation(transform, "X"));
+                storyboard.Children.Add(CreateSnapBackAnimation(transform, "Y"));
+                storyboard.Completed += (s, e) => border.RenderTransform = null;
+                storyboard.Begin();
+            }
+
+            if (animationsEnabled)
+            {
+                EnableOffsetAnimation(border);
+            }
+        }
+
+        private static DoubleAnimation CreateSnapBackAnimation(TranslateTransform transform, string axis)
+        {
             var animation = new DoubleAnimation
             {
-                To = targetOffsetY,
-                Duration = new Duration(TimeSpan.FromMilliseconds(NeighborShiftAnimationMs)),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                To = 0,
+                Duration = new Duration(TimeSpan.FromMilliseconds(SnapBackAnimationMs)),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                EnableDependentAnimation = true
             };
 
-            var storyboard = new Storyboard();
             Storyboard.SetTarget(animation, transform);
-            Storyboard.SetTargetProperty(animation, "Y");
-            storyboard.Children.Add(animation);
-            storyboard.Begin();
+            Storyboard.SetTargetProperty(animation, axis);
+
+            return animation;
         }
 
-        private void DragHandle_PointerReleased(CardEntry entry, PointerRoutedEventArgs args)
+        // --- Po pierwszym ułożeniu: diagnostyka położenia i (opcjonalnie) animacje ---
+
+        // Animacje włączamy dopiero po pierwszym ułożeniu kart - inaczej przy starcie strony
+        // karty "przylatywałyby" z lewego górnego rogu. Dodatkowo logujemy położenie kart.
+        private void ScheduleAfterFirstLayout()
         {
-            if (draggedCard != entry)
+            void OnLayoutUpdated(object? sender, object args)
             {
-                return;
-            }
+                CardsPanel.LayoutUpdated -= OnLayoutUpdated;
 
-            entry.DragHandle?.ReleasePointerCapture(args.Pointer);
-
-            if (dragThresholdExceeded)
-            {
-                Point dropPosition = args.GetCurrentPoint(this).Position;
-                CompleteDrag(entry, dropPosition);
-            }
-
-            ResetDragVisualState(entry);
-            ClearNeighborShiftPreview();
-            draggedCard = null;
-            args.Handled = true;
-        }
-
-        private void CancelDrag(CardEntry entry)
-        {
-            if (draggedCard != entry)
-            {
-                return;
-            }
-
-            ResetDragVisualState(entry);
-            ClearNeighborShiftPreview();
-            draggedCard = null;
-        }
-
-        private void ResetDragVisualState(CardEntry entry)
-        {
-            entry.CardBorder.Opacity = 1.0;
-            entry.CardBorder.RenderTransform = null;
-            entry.CardBorder.Translation = System.Numerics.Vector3.Zero;
-        }
-
-        // Ustala nową pozycję przeciąganej karty na podstawie tego, nad którą kolumną i
-        // nad którą sąsiadującą kartą znajdował się punkt puszczenia (dropPosition, we
-        // współrzędnych całego kontenera - stąd TransformToVisual(this) dla każdej kandydatki).
-        //
-        // Kolejność operacji jest tu kluczowa dla naprawy zgłoszonego bugu "kafel wraca na
-        // swoje miejsce": najpierw fizycznie przenosimy Border w drzewie XAML (Children.Insert),
-        // a DOPIERO w PointerReleased (po powrocie z tej metody) resetujemy RenderTransform.
-        // Dzięki temu w momencie zerowania transformacji karta już stoi na nowej, docelowej
-        // pozycji w layoucie - nie ma więc żadnego "skoku z powrotem" do starego miejsca.
-        private void CompleteDrag(CardEntry draggedEntry, Point dropPosition)
-        {
-            bool dropInLeftColumn = IsPointOverColumn(LeftColumnPanel, dropPosition);
-            bool dropInRightColumn = !dropInLeftColumn && IsPointOverColumn(RightColumnPanel, dropPosition);
-
-            if (!dropInLeftColumn && !dropInRightColumn)
-            {
-                // Puszczono poza obiema kolumnami (np. nad przyciskiem "Dostosuj układ") -
-                // brak zmiany, karta wraca na swoje miejsce.
-                return;
-            }
-
-            List<CardEntry> targetColumnList = dropInLeftColumn ? leftColumnCards : rightColumnCards;
-            Panel targetColumnPanel = dropInLeftColumn ? LeftColumnPanel : RightColumnPanel;
-
-            RemoveFromCurrentColumn(draggedEntry);
-
-            List<CardEntry> otherCards = targetColumnList.Where(c => c != draggedEntry).ToList();
-            int insertIndex = FindInsertIndex(otherCards, dropPosition);
-
-            targetColumnList.Insert(insertIndex, draggedEntry);
-            targetColumnPanel.Children.Insert(insertIndex, draggedEntry.CardBorder);
-
-            LayoutChanged?.Invoke(GetCurrentOrder());
-        }
-
-        private void RemoveFromCurrentColumn(CardEntry entry)
-        {
-            if (leftColumnCards.Remove(entry))
-            {
-                LeftColumnPanel.Children.Remove(entry.CardBorder);
-                return;
-            }
-
-            if (rightColumnCards.Remove(entry))
-            {
-                RightColumnPanel.Children.Remove(entry.CardBorder);
-            }
-        }
-
-        private bool IsPointOverColumn(Panel columnPanel, Point pointInHostCoordinates)
-        {
-            GeneralTransform transform = columnPanel.TransformToVisual(this);
-            Point topLeft = transform.TransformPoint(new Point(0, 0));
-            Point bottomRight = transform.TransformPoint(
-                new Point(columnPanel.ActualWidth, Math.Max(columnPanel.ActualHeight, 1)));
-
-            // Szerokość kolumny bywa 0 przy pustej kolumnie (brak dzieci) - dajemy minimalny
-            // obszar wykrywania (200px), żeby wciąż można było upuścić pierwszą kartę.
-            double effectiveRight = bottomRight.X > topLeft.X ? bottomRight.X : topLeft.X + 200;
-
-            return pointInHostCoordinates.X >= topLeft.X && pointInHostCoordinates.X <= effectiveRight;
-        }
-
-        // Znajduje indeks wstawienia w kolumnie docelowej na podstawie środków Y istniejących
-        // kart - przeciągana karta trafia PRZED pierwszą kartą, której środek jest niżej niż
-        // punkt upuszczenia (klasyczny algorytm "insert before nearest lower midpoint").
-        private int FindInsertIndex(List<CardEntry> targetColumnList, Point dropPosition)
-        {
-            for (int i = 0; i < targetColumnList.Count; i++)
-            {
-                Border candidate = targetColumnList[i].CardBorder;
-                GeneralTransform transform = candidate.TransformToVisual(this);
-                Point topLeft = transform.TransformPoint(new Point(0, 0));
-                double midpointY = topLeft.Y + (candidate.ActualHeight / 2.0);
-
-                if (dropPosition.Y < midpointY)
+                foreach (CardEntry entry in orderedCards)
                 {
-                    return i;
+                    if (CardsPanel.TryGetPlacement(entry.CardBorder, out Rect placement))
+                    {
+                        Debug.WriteLine(
+                            $"[DIAG] Karta {entry.CardId}: x={placement.X:F0}, y={placement.Y:F0}, " +
+                            $"{placement.Width:F0}x{placement.Height:F0}, rozmiar={FormatSize(entry.ColumnSpan, entry.HeightUnits)}.");
+                    }
                 }
+
+                if (!NeighborAnimationsEnabled)
+                {
+                    return;
+                }
+
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+                {
+                    animationsEnabled = true;
+
+                    foreach (CardEntry entry in orderedCards)
+                    {
+                        EnableOffsetAnimation(entry.CardBorder);
+                    }
+                });
             }
 
-            return targetColumnList.Count;
+            CardsPanel.LayoutUpdated += OnLayoutUpdated;
+            CardsPanel.InvalidateMeasure();
         }
-    }
 
-    // Drobny helper na potrzeby UpdateLiveReorderPreview - StackPanel nie eksponuje
-    // publicznie swojego Spacing w starszych wersjach WinUI jako prostej właściwości
-    // odczytywalnej z bazowego typu Panel, więc podajemy bezpieczną wartość domyślną
-    // zgodną z odstępem 24px zdefiniowanym w RearrangeableCardHost.xaml (Spacing="24").
-    internal static class PanelExtensions
-    {
-        public static double RowSpacingOrDefault(this Panel panel)
+        private void DisableAllOffsetAnimations()
         {
-            return panel is StackPanel stackPanel ? stackPanel.Spacing : 24.0;
+            animationsEnabled = false;
+
+            if (!NeighborAnimationsEnabled)
+            {
+                return;
+            }
+
+            foreach (CardEntry entry in registeredCards.Values)
+            {
+                DisableOffsetAnimation(entry.CardBorder);
+            }
+        }
+
+        private static void EnableOffsetAnimation(UIElement element)
+        {
+            Visual visual = ElementCompositionPreview.GetElementVisual(element);
+            Compositor compositor = visual.Compositor;
+
+            Vector3KeyFrameAnimation offsetAnimation = compositor.CreateVector3KeyFrameAnimation();
+            offsetAnimation.Target = "Offset";
+            offsetAnimation.InsertExpressionKeyFrame(1.0f, "this.FinalValue");
+            offsetAnimation.Duration = TimeSpan.FromMilliseconds(NeighborAnimationMs);
+
+            ImplicitAnimationCollection implicitAnimations = compositor.CreateImplicitAnimationCollection();
+            implicitAnimations["Offset"] = offsetAnimation;
+
+            visual.ImplicitAnimations = implicitAnimations;
+        }
+
+        private static void DisableOffsetAnimation(UIElement element)
+        {
+            if (!NeighborAnimationsEnabled)
+            {
+                return;
+            }
+
+            Visual visual = ElementCompositionPreview.GetElementVisual(element);
+            visual.ImplicitAnimations = null;
         }
     }
 }

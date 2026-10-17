@@ -4,31 +4,39 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:AmbilightEngine.Controls"
     mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- Uchwyt przeciągania (ikona ⠿) - widoczny tylko w trybie edycji, nakładany na
-             każdą kartę jako pierwszy element jej wewnętrznego StackPanel/Grid. Duży obszar
-             dotykowy (36x36) mimo małej ikony, żeby łatwo złapać uchwyt myszką/dotykiem.
+        <!-- Uchwyt przeciągania (ikona ⠿) - widoczny tylko w trybie edycji, nakładany w prawym
+             górnym rogu każdej karty (nie przesuwa zawartości karty).
 
              UWAGA: to Border, NIE Button. ButtonBase w WinUI 3 przechwytuje wewnętrznie
              stany PointerPressed/PointerMoved dla lewego przycisku myszy na potrzeby własnej
              maszyny stanów wizualnych (Normal/PointerOver/Pressed), co blokowało ciągły
-             strumień zdarzeń potrzebny do drag&drop (zgłoszony bug: lewy przycisk nie
-             reagował). Border nie ma takiej logiki, więc PointerPressed/Moved/Released
-             działają identycznie dla każdego przycisku myszy - filtrowanie tylko do lewego
-             przycisku jest teraz świadomą decyzją w code-behind (DragHandle_PointerPressed).
+             strumień zdarzeń potrzebny do drag&drop. Border nie ma takiej logiki.
 
              Border (w odróżnieniu od Control) nie eksponuje właściwości Foreground ani
-             Cursor - kolor ikony "⠿" jest więc ustawiany bezpośrednio na TextBlock w
-             code-behind (AttachDragHandle), a kursor pozostaje systemowym domyślnym. -->
+             Cursor - kolor ikony jest ustawiany bezpośrednio na TextBlock w code-behind. -->
         <Style x:Key="DragHandleBorderStyle" TargetType="Border">
             <Setter Property="Width" Value="36" />
             <Setter Property="Height" Value="36" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Background" Value="{ThemeResource M3SecondaryContainerBrush}" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+
+        <!-- Uchwyt zmiany rozmiaru (ikona ◢) - prawy dolny róg karty, widoczny tylko w trybie
+             edycji. Przeciągnięcie zmienia szerokość (liczbę kolumn) i wysokość (kroki co
+             jednostkę siatki); dwuklik przywraca automatyczną wysokość. -->
+        <Style x:Key="ResizeGripBorderStyle" TargetType="Border">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{ThemeResource M3SecondaryContainerBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
         </Style>
     </UserControl.Resources>
 
@@ -38,8 +46,8 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Przycisk trybu edycji - zawsze widoczny w prawym górnym rogu obszaru kart.
-             W trybie edycji zmienia treść/styl, żeby jasno sygnalizować aktywny stan. -->
+        <!-- Pasek trybu edycji - zawsze widoczny w prawym górnym rogu obszaru kart.
+             Podpowiedź i przycisk przywracania układu pojawiają się tylko w trybie edycji. -->
         <StackPanel
             Grid.Row="0"
             Orientation="Horizontal"
@@ -49,9 +57,18 @@
 
             <TextBlock
                 x:Name="EditModeHintText"
-                Text="Przeciągaj karty za uchwyt ⠿, aby zmienić układ."
+                Text="Przeciągaj karty za uchwyt ⠿, zmieniaj rozmiar rogiem ◢ (dwuklik = wysokość automatyczna)."
                 Style="{StaticResource SectionSubTextStyle}"
                 VerticalAlignment="Center"
+                TextWrapping="Wrap"
+                MaxWidth="520"
+                Visibility="Collapsed" />
+
+            <Button
+                x:Name="ResetLayoutButton"
+                Content="↺ Przywróć domyślny"
+                Click="ResetLayoutButton_Click"
+                Style="{StaticResource MaterialTonalButtonStyle}"
                 Visibility="Collapsed" />
 
             <Button
@@ -61,19 +78,11 @@
                 Style="{StaticResource MaterialTonalButtonStyle}" />
         </StackPanel>
 
-        <!-- Dwie kolumny "masonry" - każda to StackPanel, do którego karty (Border) są
-             przenoszone programowo (Children.Add/Remove/Insert) z zewnętrznej listy przekazanej
-             przez stronę-właściciela. Karty zachowują naturalną wysokość zawartości. -->
-        <!-- Proporcje kolumn (3*/2*) zgodne z pierwotnym układem Dashboardu - stałe, bo
-             zmiana proporcji kolumn nie jest częścią personalizacji (tylko kolejność/przypisanie kart). -->
-        <Grid Grid.Row="1" ColumnSpacing="20">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="3*" />
-                <ColumnDefinition Width="2*" />
-            </Grid.ColumnDefinitions>
-
-            <StackPanel x:Name="LeftColumnPanel" Grid.Column="0" Spacing="24" VerticalAlignment="Top" />
-            <StackPanel x:Name="RightColumnPanel" Grid.Column="1" Spacing="24" VerticalAlignment="Top" />
-        </Grid>
+        <!-- Siatka kart: kolumny zależne od szerokości okna, karty o rozmiarach 1-3 kolumn
+             i wysokości w jednostkach lub automatycznej. Karty (Border) są dodawane programowo. -->
+        <local:CardGridPanel
+            x:Name="CardsPanel"
+            Grid.Row="1"
+            Spacing="24" />
     </Grid>
 </UserControl>

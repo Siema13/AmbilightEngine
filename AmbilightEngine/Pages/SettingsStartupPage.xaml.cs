@@ -64,12 +64,15 @@ namespace AmbilightEngine.Pages
             CloseToTrayCheckBox.IsChecked = settings.CloseToTray;
             AutoMonitorCheckBox.IsChecked = settings.AutoStartWithDefaultMonitor;
             AutoStartAmbilightCheckBox.IsChecked = settings.AutoStartAmbilight;
-            AutoStartDisplayModeComboBox.SelectedIndex = settings.AutoStartDisplayMode switch
-            {
-                DisplayMode.StaticColor => 1,
-                DisplayMode.WledEffects => 2,
-                _ => 0
-            };
+            // Indeks 0 = "Ostatnio używany", dalej: Video Sync, Static Color, WLED Effects.
+            AutoStartDisplayModeComboBox.SelectedIndex = settings.AutoStartUseLastMode
+                ? 0
+                : settings.AutoStartDisplayMode switch
+                {
+                    DisplayMode.StaticColor => 2,
+                    DisplayMode.WledEffects => 3,
+                    _ => 1
+                };
 
             AutoStartDisplayModeComboBox.IsEnabled = settings.AutoStartAmbilight;
 
@@ -471,12 +474,21 @@ namespace AmbilightEngine.Pages
                 return;
             }
 
-            mainWindow.Settings.AutoStartDisplayMode = modeTag switch
+            if (modeTag == "LastUsed")
             {
-                "StaticColor" => DisplayMode.StaticColor,
-                "WledEffects" => DisplayMode.WledEffects,
-                _ => DisplayMode.VideoSync
-            };
+                // Przywracamy tryb sprzed zamknięcia aplikacji (AutoStartDisplayMode zostaje bez zmian).
+                mainWindow.Settings.AutoStartUseLastMode = true;
+            }
+            else
+            {
+                mainWindow.Settings.AutoStartUseLastMode = false;
+                mainWindow.Settings.AutoStartDisplayMode = modeTag switch
+                {
+                    "StaticColor" => DisplayMode.StaticColor,
+                    "WledEffects" => DisplayMode.WledEffects,
+                    _ => DisplayMode.VideoSync
+                };
+            }
 
             mainWindow.SettingsService.Save(mainWindow.Settings);
         }

@@ -474,7 +474,7 @@ namespace AmbilightEngine.Core.Pipeline
 
             Interlocked.Increment(ref framesCaptured);
 
-        
+
             byte[] rentedBuffer = ArrayPool<byte>.Shared.Rent(rawPixels.Length);
             try
             {
@@ -711,7 +711,7 @@ namespace AmbilightEngine.Core.Pipeline
             {
                 currentAudioSettings = audioSettings;
             }
-            audioAnalyzer.SetLiveParameters(audioSettings.Sensitivity, audioSettings.BeatThreshold);
+            audioAnalyzer.SetLiveParameters(audioSettings);
 
             isAudioReactiveModeActive = true;
             audioCaptureService.Start();
@@ -781,10 +781,11 @@ namespace AmbilightEngine.Core.Pipeline
                 currentAudioSettings = audioSettings;
             }
 
-            // Sensitivity/BeatThreshold żyją wewnątrz AudioAnalyzer (nie w PipelineManager),
-            // bo to on wykonuje analizę RMS/FFT/beat na własnym wątku NAudio - muszą być
-            // propagowane osobnym wywołaniem, nie tylko zapisane w currentAudioSettings.
-            audioAnalyzer?.SetLiveParameters(audioSettings.Sensitivity, audioSettings.BeatThreshold);
+            // Sensitivity/BeatThreshold oraz wzmocnienia i granice pasm żyją wewnątrz AudioAnalyzer
+            // (nie w PipelineManager), bo to on wykonuje analizę RMS/FFT/beat na własnym wątku
+            // NAudio - muszą być propagowane osobnym wywołaniem, nie tylko zapisane w
+            // currentAudioSettings.
+            audioAnalyzer?.SetLiveParameters(audioSettings);
         }
 
         // Publiczny getter aktualnego stanu Audio Reactive - używany przez UI (DashboardPage)
@@ -827,7 +828,7 @@ namespace AmbilightEngine.Core.Pipeline
         }
 
         private void StartVideoSyncFrameTransition(ReadOnlySpan<RgbColor> firstVideoSyncFrame)
-        
+
         {
             Debug.WriteLine(
     "[DIAG] PipelineManager: odebrano pierwszą klatkę Video Sync; uruchamiam fade.");

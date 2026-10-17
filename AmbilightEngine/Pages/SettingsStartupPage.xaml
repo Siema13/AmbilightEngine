@@ -79,6 +79,9 @@
                                       HorizontalAlignment="Stretch"
                                       Style="{StaticResource SettingsComboBoxStyle}"
                                       SelectionChanged="AutoStartDisplayModeComboBox_SelectionChanged">
+                                <ComboBoxItem Content="Ostatnio używany"
+                                              Tag="LastUsed" />
+
                                 <ComboBoxItem Content="Video Sync"
                                               Tag="VideoSync" />
 
@@ -89,7 +92,7 @@
                                               Tag="WledEffects" />
                             </ComboBox>
 
-                            <TextBlock Text="Video Sync uruchamia przechwytywanie ekranu. Static Color wysyła zapisany kolor. WLED Effects uruchamia ostatnio użyty efekt."
+                            <TextBlock Text="Ostatnio używany przywraca tryb sprzed zamknięcia aplikacji (także ostatni preset WLED). Video Sync uruchamia przechwytywanie ekranu. Static Color wysyła zapisany kolor. WLED Effects uruchamia ostatnio użyty efekt."
                                        Style="{StaticResource SectionSubTextStyle}" />
                         </StackPanel>
                         <CheckBox x:Name="AutoMonitorCheckBox"

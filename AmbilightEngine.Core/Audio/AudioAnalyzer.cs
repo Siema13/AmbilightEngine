@@ -41,6 +41,13 @@ namespace AmbilightEngine.Core.Audio
         // (co powodowałoby, że najmniejszy szum tła wygląda jak pełna głośność).
         private const float MinPeakFloor = 0.02f;
 
+        // Granice pasm (Hz): dolna granica basu i górna granica wysokich tonów są stałe,
+        // środkowe granice (bas/środek i środek/wysokie) konfiguruje użytkownik.
+        private const double BassLowerHz = 20;
+        private const double TrebleUpperHz = 16000;
+        private const int DefaultBassMaxHz = 250;
+        private const int DefaultMidMaxHz = 2000;
+
         // NAPRAWA "słabe/niestabilne wykrywanie beatu": poprzednia wersja porównywała energię
         // basu tylko z JEDNĄ poprzednią klatką (~42ms wcześniej) - to jest bardzo czułe na
         // zwykły szum FFT między sąsiednimi blokami (fałszywe wykrycia w ciszy/na szumie) i
@@ -74,6 +81,13 @@ namespace AmbilightEngine.Core.Audio
         private float sensitivity = 1.0f;
         private float beatThreshold = DefaultBeatThreshold;
 
+        // Wzmocnienia i granice pasm ustawiane na żywo z UI - chronione tym samym stateLock.
+        private float bassGain = 1.0f;
+        private float midGain = 1.0f;
+        private float trebleGain = 1.0f;
+        private int bassMaxHz = DefaultBassMaxHz;
+        private int midMaxHz = DefaultMidMaxHz;
+
         // Jedyny bezpieczny wątkowo sposób aktualizacji Sensitivity/BeatThreshold z zewnątrz -
         // wywoływane z PipelineManager.UpdateAudioReactiveParameters (wątek UI) równolegle do
         // OnSamplesAvailable (wątek NAudio), dlatego wymaga tego samego locka.
@@ -83,6 +97,27 @@ namespace AmbilightEngine.Core.Audio
             {
                 sensitivity = newSensitivity > 0f ? newSensitivity : 0.01f;
                 beatThreshold = Math.Clamp(newBeatThreshold, 0.01f, 1.0f);
+            }
+        }
+
+        // Pełna aktualizacja parametrów analizy z ustawień użytkownika: czułość, próg beatu,
+        // wzmocnienia pasm oraz granice pasm. Granice są normalizowane tak, żeby pasmo środkowe
+        // zawsze miało dodatnią szerokość.
+        public void SetLiveParameters(AudioReactiveSettings audioSettings)
+        {
+            ArgumentNullException.ThrowIfNull(audioSettings);
+
+            lock (stateLock)
+            {
+                sensitivity = audioSettings.Sensitivity > 0f ? audioSettings.Sensitivity : 0.01f;
+                beatThreshold = Math.Clamp(audioSettings.BeatThreshold, 0.01f, 1.0f);
+
+                bassGain = Math.Clamp(audioSettings.BassGain, 0f, 4f);
+                midGain = Math.Clamp(audioSettings.MidGain, 0f, 4f);
+                trebleGain = Math.Clamp(audioSettings.TrebleGain, 0f, 4f);
+
+                bassMaxHz = Math.Clamp(audioSettings.BassMaxHz, 60, 1000);
+                midMaxHz = Math.Clamp(audioSettings.MidMaxHz, bassMaxHz + 100, 10000);
             }
         }
 
@@ -167,26 +202,37 @@ namespace AmbilightEngine.Core.Audio
 
             double hzPerBin = (double)sampleRate / FftSize;
 
-            // Granice pasm dobrane empirycznie pod typowe brzmienie muzyki/filmów: bas obejmuje
-            // sub-bas i bas (do ~250Hz), mid obejmuje wokale i większość instrumentów (do ~2kHz),
-            // treble to wysokie częstotliwości (talerze, syczące spółgłoski) powyżej tego.
-            float rawBass = SumMagnitudeRange(magnitudes, hzPerBin, 20, 250);
-            float rawMid = SumMagnitudeRange(magnitudes, hzPerBin, 250, 2000);
-            float rawTreble = SumMagnitudeRange(magnitudes, hzPerBin, 2000, 16000);
+            // Granice pasm: bas obejmuje sub-bas i bas (od 20 Hz do bassMaxHz), mid obejmuje
+            // wokale i większość instrumentów (do midMaxHz), treble to wysokie częstotliwości
+            // (talerze, syczące spółgłoski) powyżej tego. Domyślnie 250 Hz i 2 kHz - zgodnie z
+            // wcześniejszymi, sztywnymi wartościami; użytkownik może je przesunąć w UI.
+            float rawBass = SumMagnitudeRange(magnitudes, hzPerBin, BassLowerHz, bassMaxHz);
+            float rawMid = SumMagnitudeRange(magnitudes, hzPerBin, bassMaxHz, midMaxHz);
+            float rawTreble = SumMagnitudeRange(magnitudes, hzPerBin, midMaxHz, TrebleUpperHz);
 
             bassPeak = Math.Max(rawBass, bassPeak * PeakDecayFactor);
             midPeak = Math.Max(rawMid, midPeak * PeakDecayFactor);
             treblePeak = Math.Max(rawTreble, treblePeak * PeakDecayFactor);
             spectrumPeak = Math.Max(rawSpectrumPeak, spectrumPeak * PeakDecayFactor);
 
-            float normalizedBass = Clamp01(rawBass / bassPeak);
-            float normalizedMid = Clamp01(rawMid / midPeak);
-            float normalizedTreble = Clamp01(rawTreble / treblePeak);
+            // Wzmocnienie pasm (BassGain/MidGain/TrebleGain) stosujemy PO normalizacji
+            // auto-gain, żeby suwak działał jak zwykła korekcja barwy, a nie zmieniał skalowania.
+            float normalizedBass = Clamp01(rawBass / bassPeak * bassGain);
+            float normalizedMid = Clamp01(rawMid / midPeak * midGain);
+            float normalizedTreble = Clamp01(rawTreble / treblePeak * trebleGain);
 
             var normalizedSpectrum = new float[usableBins];
             for (int bin = 0; bin < usableBins; bin++)
             {
-                normalizedSpectrum[bin] = Clamp01(magnitudes[bin] / spectrumPeak);
+                double binFrequency = bin * hzPerBin;
+
+                float bandGain = binFrequency < bassMaxHz
+                    ? bassGain
+                    : binFrequency < midMaxHz
+                        ? midGain
+                        : trebleGain;
+
+                normalizedSpectrum[bin] = Clamp01(magnitudes[bin] / spectrumPeak * bandGain);
             }
 
             bool beatDetected = DetectBeat(normalizedBass);

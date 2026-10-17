@@ -92,6 +92,14 @@ namespace AmbilightEngine
         // zamiast tego, który był aktywny przed wejściem w ambient.
         private volatile bool isAmbientModeActive;
         private AmbientDisplaySnapshot? preAmbientSnapshot;
+        // Preset/playlista WLED aktywny przed wejściem w tryb ambient lub uśpienie - snapshot
+        // zawiera tylko parametry surowego efektu, więc preset zapamiętujemy osobno.
+        private int? preAmbientPresetId;
+
+        // Uchwyt okna zapamiętany przy połączeniu z WLED - pozwala silnikowi samodzielnie
+        // uruchomić przechwytywanie (bez udziału UI), gdy włączono tryb wymagający silnika.
+        private IntPtr lastWindowHandle = IntPtr.Zero;
+        private readonly SemaphoreSlim captureStartGate = new(1, 1);
         private int lastCapturedWidth;
         private int lastCapturedHeight;
         private CaptureZone[]? currentZones;
@@ -157,6 +165,10 @@ namespace AmbilightEngine
 
         public async Task<bool> EnsureWledConnectionAsync(IntPtr windowHandle)
         {
+            if (windowHandle != IntPtr.Zero)
+            {
+                lastWindowHandle = windowHandle;
+            }
 
             if (ledSender != null)
             {
@@ -262,6 +274,11 @@ namespace AmbilightEngine
 
         public async Task<bool> StartCaptureAsync(IntPtr windowHandle)
         {
+            if (windowHandle != IntPtr.Zero)
+            {
+                lastWindowHandle = windowHandle;
+            }
+
             if (ledSender == null)
             {
                 SetStatus(EngineStatusInfo.Error("Brak połączenia z WLED - nie można uruchomić przechwytywania."));
@@ -564,7 +581,7 @@ namespace AmbilightEngine
                     $"[DIAG] Błąd ActivateProfile dla '{profileName}': {ex}");
             }
         }
-       
+
         public void PreviewProfile(AppProfile profile)
         {
             if (profile == null)
@@ -877,7 +894,7 @@ namespace AmbilightEngine
 
                 return;
             }
-           
+
             if (!IsRunning || ledSender is null)
             {
                 Debug.WriteLine(
@@ -922,17 +939,19 @@ namespace AmbilightEngine
             }
         }
         private void SaveAmbientDisplaySnapshot()
-{
-    preAmbientSnapshot = new AmbientDisplaySnapshot(
-        settings.ActiveDisplayMode,
-        settings.LastWledEffectId,
-        settings.LastWledPaletteId,
-        settings.LastWledSpeed,
-        settings.LastWledIntensity,
-        settings.LastWledBrightness,
-        (settings.LastWledPrimaryColorR, settings.LastWledPrimaryColorG, settings.LastWledPrimaryColorB),
-        (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB));
-}
+        {
+            preAmbientPresetId = settings.ActiveWledPresetId;
+
+            preAmbientSnapshot = new AmbientDisplaySnapshot(
+                settings.ActiveDisplayMode,
+                settings.LastWledEffectId,
+                settings.LastWledPaletteId,
+                settings.LastWledSpeed,
+                settings.LastWledIntensity,
+                settings.LastWledBrightness,
+                (settings.LastWledPrimaryColorR, settings.LastWledPrimaryColorG, settings.LastWledPrimaryColorB),
+                (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB));
+        }
 
         public async Task<bool> RestorePreviousDisplayModeAsync()
         {
@@ -957,14 +976,21 @@ namespace AmbilightEngine
                         break;
 
                     case DisplayMode.WledEffects:
-                        await ActivateWledEffectAsync(
-                            snapshot.WledEffectId,
-                            snapshot.WledSpeed,
-                            snapshot.WledIntensity,
-                            snapshot.WledPaletteId,
-                            snapshot.WledPrimaryColor,
-                            snapshot.WledSecondaryColor,
-                            snapshot.WledBrightness);
+                        if (preAmbientPresetId is int presetToRestore)
+                        {
+                            await ActivateWledPresetAsync(presetToRestore, setDisplayMode: true);
+                        }
+                        else
+                        {
+                            await ActivateWledEffectAsync(
+                                snapshot.WledEffectId,
+                                snapshot.WledSpeed,
+                                snapshot.WledIntensity,
+                                snapshot.WledPaletteId,
+                                snapshot.WledPrimaryColor,
+                                snapshot.WledSecondaryColor,
+                                snapshot.WledBrightness);
+                        }
 
                         break;
 
@@ -1004,6 +1030,7 @@ namespace AmbilightEngine
             finally
             {
                 preAmbientSnapshot = null;
+                preAmbientPresetId = null;
             }
         }
         private async Task RestoreAfterSystemWakeAsync()
@@ -1065,6 +1092,9 @@ namespace AmbilightEngine
 
             settings.ActiveDisplayMode = DisplayMode.WledEffects;
 
+            // Zastosowanie surowego efektu unieważnia wcześniej aktywowany preset.
+            settings.ActiveWledPresetId = null;
+
             settings.LastWledEffectId = fxId;
             settings.LastWledPaletteId = paletteId;
             settings.LastWledSpeed = speed;
@@ -1114,6 +1144,48 @@ namespace AmbilightEngine
                 check3,
                 cancellationToken);
         }
+        // Aktywuje preset/playlistę zapisaną w WLED i zapamiętuje jej numer w ustawieniach
+        // (ActiveWledPresetId), dzięki czemu autostart, wybudzenie i powrót z trybu ambient
+        // mogą ją przywrócić zamiast ostatniego surowego efektu FX.
+        // setDisplayMode = true (autostart, przywracanie): dodatkowo ustawia tryb WledEffects
+        // i wyłącza realtime override, tak jak robi to ActivateWledEffectAsync.
+        public async Task<bool> ActivateWledPresetAsync(
+            int presetId,
+            bool setDisplayMode = false,
+            CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                if (setDisplayMode)
+                {
+                    settings.ActiveDisplayMode = DisplayMode.WledEffects;
+
+                    if (ledSender != null)
+                    {
+                        await ledSender.DisableRealtimeOverrideAsync(cancellationToken);
+                    }
+                }
+
+                bool success = await wledPresetService.ActivatePresetAsync(settings.EspIpAddress, presetId);
+
+                if (success)
+                {
+                    settings.ActiveWledPresetId = presetId;
+                }
+
+                return success;
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[DIAG] AppEngineHost: błąd aktywacji presetu WLED {presetId}: {ex}");
+                return false;
+            }
+        }
+
         public async Task<bool> ActivateStaticColorAsync(
     byte red,
     byte green,
@@ -1163,9 +1235,63 @@ namespace AmbilightEngine
             return await SetStaticColorWithTransitionAsync(red, green, blue, cancellationToken);
         }
 
+        // Tryby wymagające silnika (Video Sync, Audio Reactive) działają w potoku przechwytywania.
+        // Jeśli silnik jest zatrzymany, uruchamiamy go automatycznie przy wejściu w taki tryb.
+        // Start jest możliwy tylko z włączonym "Automatycznie użyj głównego monitora" - inaczej
+        // Windows wymagałby selektora monitora, którego nie wolno otwierać "w tle" (skrót
+        // klawiszowy, scena). Bramka (SemaphoreSlim) chroni przed podwójnym startem, gdy
+        // dwa żądania trafią do silnika niemal jednocześnie.
+        private async Task<bool> EnsureCaptureForEngineModeAsync()
+        {
+            if (IsCapturing && pipelineManager is not null)
+            {
+                return true;
+            }
+
+            if (lastWindowHandle == IntPtr.Zero || ledSender is null)
+            {
+                SetStatus(EngineStatusInfo.Running(
+                    "Silnik nie może wystartować automatycznie - brak połączenia z WLED."));
+
+                return false;
+            }
+
+            if (!settings.AutoStartWithDefaultMonitor)
+            {
+                SetStatus(EngineStatusInfo.Running(
+                    "Ten tryb wymaga uruchomionego silnika. Uruchom Ambilight ręcznie albo włącz " +
+                    "w Ustawieniach opcję „Automatycznie użyj głównego monitora”."));
+
+                return false;
+            }
+
+            await captureStartGate.WaitAsync();
+
+            try
+            {
+                if (IsCapturing && pipelineManager is not null)
+                {
+                    return true;
+                }
+
+                Debug.WriteLine("[DIAG] Silnik zatrzymany - uruchamiam go automatycznie dla trybu wymagającego przechwytywania.");
+
+                return await StartCaptureAsync(lastWindowHandle);
+            }
+            finally
+            {
+                captureStartGate.Release();
+            }
+        }
+
         public async Task<bool> ApplyVideoSyncWithTransitionAsync(
     CancellationToken cancellationToken = default)
         {
+            if (!await EnsureCaptureForEngineModeAsync())
+            {
+                return false;
+            }
+
             if (!IsCapturing || pipelineManager is null)
             {
                 SetStatus(EngineStatusInfo.Running(
@@ -1245,6 +1371,11 @@ namespace AmbilightEngine
             AudioReactiveSettings audioSettings,
             CancellationToken cancellationToken = default)
         {
+            if (!await EnsureCaptureForEngineModeAsync())
+            {
+                return false;
+            }
+
             if (pipelineManager is null)
             {
                 SetStatus(EngineStatusInfo.Running(
@@ -1589,12 +1720,12 @@ namespace AmbilightEngine
             return SetMasterBrightnessPercentAsync(target, cancellationToken);
         }
 
-/// <summary>
-/// Zmniejsza Master Brightness o 5%, ale skrót nigdy nie schodzi poniżej 1%.
-/// Wartość 0% pozostaje dostępna tylko przez świadome ustawienie suwakiem.
-/// </summary>
-public Task<bool> DecreaseMasterBrightnessAsync(
-    CancellationToken cancellationToken = default)
+        /// <summary>
+        /// Zmniejsza Master Brightness o 5%, ale skrót nigdy nie schodzi poniżej 1%.
+        /// Wartość 0% pozostaje dostępna tylko przez świadome ustawienie suwakiem.
+        /// </summary>
+        public Task<bool> DecreaseMasterBrightnessAsync(
+            CancellationToken cancellationToken = default)
         {
             int current = settings.MasterBrightnessPercent;
 
@@ -1768,9 +1899,9 @@ public Task<bool> DecreaseMasterBrightnessAsync(
 
                     case DisplayMode.WledEffects:
                     default:
-                        if (!IsCapturing || pipelineManager is null)
+                        if (!await EnsureCaptureForEngineModeAsync())
                         {
-                            Debug.WriteLine("[DIAG] CycleDisplayModeAsync: WledEffects -> VideoSync pominięte (capture nieaktywny).");
+                            Debug.WriteLine("[DIAG] CycleDisplayModeAsync: WledEffects -> VideoSync pominięte (nie udało się uruchomić silnika).");
                             return false;
                         }
 
@@ -2236,11 +2367,11 @@ public Task<bool> DecreaseMasterBrightnessAsync(
 
                     case DisplayMode.VideoSync:
                     default:
-                        if (!IsCapturing || pipelineManager is null)
+                        if (!await EnsureCaptureForEngineModeAsync())
                         {
                             Debug.WriteLine(
                                 $"[DIAG] ApplySceneAsync: scena '{scene.Name}' wymaga Video Sync, " +
-                                "ale przechwytywanie nie jest aktywne.");
+                                "ale nie udało się uruchomić przechwytywania.");
 
                             return false;
                         }
@@ -2300,7 +2431,7 @@ public Task<bool> DecreaseMasterBrightnessAsync(
         {
             Stop();
         }
-      
+
 
     }
 

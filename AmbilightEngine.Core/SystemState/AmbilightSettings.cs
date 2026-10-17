@@ -36,7 +36,7 @@ namespace AmbilightEngine.Core.SystemState
         public int PresetId { get; set; } = 0;
     }
 
-    public sealed class AmbilightSettings
+    public sealed partial class AmbilightSettings
     {
         public string? WallColorHex { get; set; } = null;
         public float WallColorStrength { get; set; } = 0.5f;
@@ -223,9 +223,10 @@ namespace AmbilightEngine.Core.SystemState
         public byte StaticColorB { get; set; } = 255;
 
         // --- Audio Reactive ---
-        // Zapamiętany ostatnio wybrany tryb generatora efektów audio-reaktywnych (7 wartości:
-        // VuMeter/SpectrumBar/BeatPulse/Energy/Wave/BassStrobe/MultiColorSpectrum), przywracany
-        // przy ponownym włączeniu tego trybu wyświetlania po restarcie aplikacji.
+        // Zapamiętany ostatnio wybrany tryb generatora efektów audio-reaktywnych (12 wartości:
+        // VuMeter, SpectrumBar, BeatPulse, Energy, Wave, BassStrobe, MultiColorSpectrum, Bar,
+        // Scroll, Fade, Blocks, Wavelength), przywracany przy ponownym włączeniu tego trybu
+        // wyświetlania po restarcie aplikacji.
         public AudioReactiveMode AudioReactiveMode { get; set; } = AudioReactiveMode.VuMeter;
 
         // Pełna, niezależna konfiguracja Audio Reactive (czułość, decay, próg beatu, kolory
@@ -265,6 +266,13 @@ namespace AmbilightEngine.Core.SystemState
         public bool LastWledCheck1 { get; set; }
         public bool LastWledCheck2 { get; set; }
         public bool LastWledCheck3 { get; set; }
+
+        // NOWOŚĆ: numer presetu/playlisty WLED aktywowanego jako ostatni (null = ostatnio
+        // zastosowano surowy efekt FX). Ustawiane przez AppEngineHost.ActivateWledPresetAsync,
+        // czyszczone przez ActivateWledEffectAsync. Dzięki temu autostart, wybudzenie i powrót
+        // z trybu ambient przywracają preset, a nie ostatni efekt FX. Brak pola w starszym
+        // settings.json oznacza null, więc nie jest potrzebna żadna migracja.
+        public int? ActiveWledPresetId { get; set; } = null;
 
         // --- Dynamika światła ---
         public double MotionAttackSpeed { get; set; } = 0.6;
@@ -308,11 +316,15 @@ namespace AmbilightEngine.Core.SystemState
         public bool OsdEnabled { get; set; } = true;
         public bool AutoStartAmbilight { get; set; } = false;
         public DisplayMode AutoStartDisplayMode { get; set; } = DisplayMode.VideoSync;
+        // Gdy true, autostart przywraca tryb sprzed zamknięcia aplikacji (ActiveDisplayMode)
+        // zamiast trybu wybranego w AutoStartDisplayMode. Brak pola w starszym settings.json
+        // oznacza wartość domyślną true.
+        public bool AutoStartUseLastMode { get; set; } = true;
 
         // --- Shortcuts ---
         public HotkeySettings Hotkeys { get; set; } = HotkeySettings.CreateDefault();
 
-        // --- Personalizacja układu kart (drag&drop) ---
+        // --- Personalizacja układu kart (drag&drop i zmiana rozmiaru) ---
         // Jeden globalny układ dla całej aplikacji, niezależny od aktywnego profilu WLED.
         public DashboardLayoutSettings CardLayout { get; set; } = new();
 
