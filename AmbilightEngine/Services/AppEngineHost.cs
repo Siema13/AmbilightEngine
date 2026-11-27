@@ -123,12 +123,13 @@ namespace AmbilightEngine
                 }
 
                 string colorMode = captureEngine.IsHdrActive ? "HDR→SDR" : "SDR";
+                string fpsCap = captureEngine.MaxCaptureFps > 0 ? $" · ≤{captureEngine.MaxCaptureFps} FPS" : "";
                 if (captureEngine.IsGpuDownscalingActive)
                 {
-                    return $"GPU Downscaling: {captureEngine.OutputWidth}×{captureEngine.OutputHeight} (z {captureEngine.SourceWidth}×{captureEngine.SourceHeight}) · {colorMode}";
+                    return $"GPU Downscaling: {captureEngine.OutputWidth}×{captureEngine.OutputHeight} (z {captureEngine.SourceWidth}×{captureEngine.SourceHeight}) · {colorMode}{fpsCap}";
                 }
 
-                return $"Pełna rozdzielczość: {captureEngine.SourceWidth}×{captureEngine.SourceHeight} (bez GPU Downscaling) · {colorMode}";
+                return $"Pełna rozdzielczość: {captureEngine.SourceWidth}×{captureEngine.SourceHeight} (bez GPU Downscaling) · {colorMode}{fpsCap}";
             }
         }
         private string? currentProfileId;
@@ -374,10 +375,19 @@ namespace AmbilightEngine
                     _ => HdrDisplayDetector.IsMonitorHdr(selectedMonitorHandle)
                 };
 
+                (bool dsEnabled, int dsW, int dsH) = WgcCaptureEngine.GetDownscaleBounds(settings.GpuDownscaleQuality);
+                if (!settings.EnableGpuDownscaling)
+                {
+                    dsEnabled = false;
+                }
+
                 captureEngine = new WgcCaptureEngine
                 {
                     IsBorderRequired = !canDisableCaptureBorder,
-                    EnableGpuDownscaling = settings.EnableGpuDownscaling,
+                    EnableGpuDownscaling = dsEnabled,
+                    DownscaleMaxWidth = dsW > 0 ? dsW : 640,
+                    DownscaleMaxHeight = dsH > 0 ? dsH : 360,
+                    MaxCaptureFps = settings.CaptureMaxFps,
                     EnableHdrCapture = enableHdr,
                     HdrAlgorithm = settings.HdrToneMappingAlgorithm,
                     HdrExposure = (float)Math.Clamp(settings.HdrExposure, 0.2, 4.0)
@@ -1545,7 +1555,14 @@ namespace AmbilightEngine
         {
             if (captureEngine is not null)
             {
-                captureEngine.SetGpuDownscalingEnabled(settings.EnableGpuDownscaling);
+                (bool dsEnabled, int dsW, int dsH) = WgcCaptureEngine.GetDownscaleBounds(settings.GpuDownscaleQuality);
+                if (!settings.EnableGpuDownscaling)
+                {
+                    dsEnabled = false;
+                }
+
+                captureEngine.SetGpuDownscaling(dsEnabled, dsW > 0 ? dsW : 640, dsH > 0 ? dsH : 360);
+                captureEngine.MaxCaptureFps = settings.CaptureMaxFps;
                 captureEngine.HdrAlgorithm = settings.HdrToneMappingAlgorithm;
                 captureEngine.HdrExposure = (float)Math.Clamp(settings.HdrExposure, 0.2, 4.0);
             }

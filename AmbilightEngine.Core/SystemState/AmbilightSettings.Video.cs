@@ -45,6 +45,15 @@
         Reinhard = 1
     }
 
+    // Poziom sprzętowego skalowania klatki na GPU (balans szczegółowość vs obciążenie PCIe/CPU).
+    public enum GpuDownscaleQuality
+    {
+        Off = 0,
+        UltraLight320x180 = 1,
+        Balanced640x360 = 2,
+        High960x540 = 3
+    }
+
     // Rozszerzenie AmbilightSettings (klasa jest partial) o ustawienia przetwarzania obrazu:
     // wygładzanie i zachowanie przy czerni. Brak pól w starszym settings.json oznacza wartości
     // domyślne (EMA, wygaszenie), więc dotychczasowe zachowanie się nie zmienia.
@@ -70,9 +79,27 @@
 
         public LowFpsWatchdogAction LowFpsWatchdogAction { get; set; } = LowFpsWatchdogAction.Freeze;
 
-        // Natywny HDR -> SDR Tone Mapping (Windows HDR / Auto HDR).
+        // Wydajność przechwytywania: GPU Downscaling + limiter FPS (0 = bez limitu).
         public bool EnableGpuDownscaling { get; set; } = true;
 
+        public GpuDownscaleQuality GpuDownscaleQuality { get; set; } = GpuDownscaleQuality.Balanced640x360;
+
+        public int CaptureMaxFps { get; set; } = 60;
+
+        // Macierz korekcji kolorów 3x3 (RGB Primaries Matrix - kalibracja kolorów bazowych i wtórnych LED).
+        public double ColorMatrixRR { get; set; } = 1.0;
+        public double ColorMatrixRG { get; set; } = 0.0;
+        public double ColorMatrixRB { get; set; } = 0.0;
+
+        public double ColorMatrixGR { get; set; } = 0.0;
+        public double ColorMatrixGG { get; set; } = 1.0;
+        public double ColorMatrixGB { get; set; } = 0.0;
+
+        public double ColorMatrixBR { get; set; } = 0.0;
+        public double ColorMatrixBG { get; set; } = 0.0;
+        public double ColorMatrixBB { get; set; } = 1.0;
+
+        // Natywny HDR -> SDR Tone Mapping (Windows HDR / Auto HDR).
         public HdrToneMappingMode HdrToneMappingMode { get; set; } = HdrToneMappingMode.Auto;
 
         public HdrToneMappingAlgorithm HdrToneMappingAlgorithm { get; set; } = HdrToneMappingAlgorithm.Aces;

@@ -44,13 +44,29 @@
                                        TextWrapping="Wrap" />
                         </Border>
 
-                        <ToggleSwitch x:Name="GpuDownscalingToggle"
-                                      Header="Sprzętowy GPU Downscaling (do 320×180)"
-                                      OnContent="Włączony"
-                                      OffContent="Wyłączony"
-                                      IsOn="True"
-                                      Toggled="GpuDownscalingToggle_Toggled" />
-                        <TextBlock Text="Skaluje przechwytywaną klatkę na karcie graficznej przed kopiowaniem do CPU — wielokrotnie zmniejsza transfer PCIe i obciążenie procesora przy 144–240 Hz."
+                        <ComboBox x:Name="GpuDownscaleQualityComboBox"
+                                  Header="Sprzętowy GPU Downscaling (jakość vs obciążenie)"
+                                  HorizontalAlignment="Stretch"
+                                  Style="{StaticResource SettingsComboBoxStyle}"
+                                  SelectionChanged="GpuDownscaleQualityComboBox_SelectionChanged">
+                            <ComboBoxItem Content="Wyłączony (natywna rozdzielczość — najwyższa szczegółowość)" Tag="Off" />
+                            <ComboBoxItem Content="Wysoka jakość (960×540 — 16× mniej danych niż 4K)" Tag="High960x540" />
+                            <ComboBoxItem Content="Zbalansowany (640×360 — 36× mniej danych, zalecany)" Tag="Balanced640x360" />
+                            <ComboBoxItem Content="Ultra-lekki (320×180 — minimalne obciążenie CPU/PCIe)" Tag="UltraLight320x180" />
+                        </ComboBox>
+
+                        <ComboBox x:Name="CaptureMaxFpsComboBox"
+                                  Header="Limit FPS przechwytywania (oszczędność na monitorach 144–240 Hz)"
+                                  HorizontalAlignment="Stretch"
+                                  Style="{StaticResource SettingsComboBoxStyle}"
+                                  SelectionChanged="CaptureMaxFpsComboBox_SelectionChanged">
+                            <ComboBoxItem Content="30 FPS (tryb oszczędny)" Tag="30" />
+                            <ComboBoxItem Content="60 FPS (zalecany — pełna płynność LED, do 75% mniej pracy GPU/CPU)" Tag="60" />
+                            <ComboBoxItem Content="90 FPS (bardzo szybka reakcja)" Tag="90" />
+                            <ComboBoxItem Content="120 FPS" Tag="120" />
+                            <ComboBoxItem Content="Bez limitu (natywne odświeżanie monitora)" Tag="0" />
+                        </ComboBox>
+                        <TextBlock Text="Oba ustawienia działają na żywo. Limit 60 FPS na monitorze 144–240 Hz znacznie obniża zużycie CPU/GPU bez żadnej utraty szczegółowości."
                                    Style="{StaticResource SectionSubTextStyle}" />
 
                         <TextBlock Text="Liczba diod LED"

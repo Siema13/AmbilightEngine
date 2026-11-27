@@ -47,6 +47,9 @@ public sealed partial class CalibrationOverlayWindow : Window
     private double sessionGainR, sessionGammaR, sessionOffsetR;
     private double sessionGainG, sessionGammaG, sessionOffsetG;
     private double sessionGainB, sessionGammaB, sessionOffsetB;
+    private double sessionCmRR, sessionCmRG, sessionCmRB;
+    private double sessionCmGR, sessionCmGG, sessionCmGB;
+    private double sessionCmBR, sessionCmBG, sessionCmBB;
 
     public CalibrationOverlayWindow(MainWindow owner)
     {
@@ -60,6 +63,10 @@ public sealed partial class CalibrationOverlayWindow : Window
         sessionGainR = settings.ChannelGainR; sessionGammaR = settings.ChannelGammaR; sessionOffsetR = settings.ChannelOffsetR;
         sessionGainG = settings.ChannelGainG; sessionGammaG = settings.ChannelGammaG; sessionOffsetG = settings.ChannelOffsetG;
         sessionGainB = settings.ChannelGainB; sessionGammaB = settings.ChannelGammaB; sessionOffsetB = settings.ChannelOffsetB;
+
+        sessionCmRR = settings.ColorMatrixRR; sessionCmRG = settings.ColorMatrixRG; sessionCmRB = settings.ColorMatrixRB;
+        sessionCmGR = settings.ColorMatrixGR; sessionCmGG = settings.ColorMatrixGG; sessionCmGB = settings.ColorMatrixGB;
+        sessionCmBR = settings.ColorMatrixBR; sessionCmBG = settings.ColorMatrixBG; sessionCmBB = settings.ColorMatrixBB;
 
         LoadSlidersFromSession();
         BuildRainbowGradient();
@@ -200,6 +207,10 @@ public sealed partial class CalibrationOverlayWindow : Window
         GainGSlider.Value = sessionGainG * 100.0; GammaGSlider.Value = sessionGammaG * 10.0; OffsetGSlider.Value = sessionOffsetG * 100.0;
         GainBSlider.Value = sessionGainB * 100.0; GammaBSlider.Value = sessionGammaB * 10.0; OffsetBSlider.Value = sessionOffsetB * 100.0;
 
+        CmRRSlider.Value = sessionCmRR * 100.0; CmRGSlider.Value = sessionCmRG * 100.0; CmRBSlider.Value = sessionCmRB * 100.0;
+        CmGRSlider.Value = sessionCmGR * 100.0; CmGGSlider.Value = sessionCmGG * 100.0; CmGBSlider.Value = sessionCmGB * 100.0;
+        CmBRSlider.Value = sessionCmBR * 100.0; CmBGSlider.Value = sessionCmBG * 100.0; CmBBSlider.Value = sessionCmBB * 100.0;
+
         UpdateAllValueTexts();
         isInitializing = false;
     }
@@ -217,6 +228,34 @@ public sealed partial class CalibrationOverlayWindow : Window
         GainBValueText.Text = ((int)Math.Round(sessionGainB * 100.0)).ToString();
         GammaBValueText.Text = sessionGammaB.ToString("0.0");
         OffsetBValueText.Text = ((int)Math.Round(sessionOffsetB * 100.0)).ToString();
+
+        CmRRValueText.Text = $"{(int)Math.Round(sessionCmRR * 100.0)}%";
+        CmRGValueText.Text = $"{(int)Math.Round(sessionCmRG * 100.0)}%";
+        CmRBValueText.Text = $"{(int)Math.Round(sessionCmRB * 100.0)}%";
+        CmGRValueText.Text = $"{(int)Math.Round(sessionCmGR * 100.0)}%";
+        CmGGValueText.Text = $"{(int)Math.Round(sessionCmGG * 100.0)}%";
+        CmGBValueText.Text = $"{(int)Math.Round(sessionCmGB * 100.0)}%";
+        CmBRValueText.Text = $"{(int)Math.Round(sessionCmBR * 100.0)}%";
+        CmBGValueText.Text = $"{(int)Math.Round(sessionCmBG * 100.0)}%";
+        CmBBValueText.Text = $"{(int)Math.Round(sessionCmBB * 100.0)}%";
+    }
+
+    private void ColorMatrixSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (isInitializing) return;
+
+        if (ReferenceEquals(sender, CmRRSlider)) sessionCmRR = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, CmRGSlider)) sessionCmRG = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, CmRBSlider)) sessionCmRB = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, CmGRSlider)) sessionCmGR = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, CmGGSlider)) sessionCmGG = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, CmGBSlider)) sessionCmGB = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, CmBRSlider)) sessionCmBR = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, CmBGSlider)) sessionCmBG = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, CmBBSlider)) sessionCmBB = e.NewValue / 100.0;
+
+        UpdateAllValueTexts();
+        ApplyLivePreview();
     }
 
     private void ChannelSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
@@ -243,6 +282,10 @@ public sealed partial class CalibrationOverlayWindow : Window
         sessionGainG = 1.0; sessionGammaG = 1.0; sessionOffsetG = 0.0;
         sessionGainB = 1.0; sessionGammaB = 1.0; sessionOffsetB = 0.0;
 
+        sessionCmRR = 1.0; sessionCmRG = 0.0; sessionCmRB = 0.0;
+        sessionCmGR = 0.0; sessionCmGG = 1.0; sessionCmGB = 0.0;
+        sessionCmBR = 0.0; sessionCmBG = 0.0; sessionCmBB = 1.0;
+
         LoadSlidersFromSession();
         ApplyLivePreview();
     }
@@ -252,6 +295,10 @@ public sealed partial class CalibrationOverlayWindow : Window
         settings.ChannelGainR = sessionGainR; settings.ChannelGammaR = sessionGammaR; settings.ChannelOffsetR = sessionOffsetR;
         settings.ChannelGainG = sessionGainG; settings.ChannelGammaG = sessionGammaG; settings.ChannelOffsetG = sessionOffsetG;
         settings.ChannelGainB = sessionGainB; settings.ChannelGammaB = sessionGammaB; settings.ChannelOffsetB = sessionOffsetB;
+
+        settings.ColorMatrixRR = sessionCmRR; settings.ColorMatrixRG = sessionCmRG; settings.ColorMatrixRB = sessionCmRB;
+        settings.ColorMatrixGR = sessionCmGR; settings.ColorMatrixGG = sessionCmGG; settings.ColorMatrixGB = sessionCmGB;
+        settings.ColorMatrixBR = sessionCmBR; settings.ColorMatrixBG = sessionCmBG; settings.ColorMatrixBB = sessionCmBB;
 
         ownerWindow.EngineHost.ApplyLiveSettings();
     }

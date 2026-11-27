@@ -203,6 +203,86 @@
                         </StackPanel>
                     </Grid>
 
+                    <!-- Macierz korekcji kolorów 3x3 (RGB Primaries Matrix) -->
+                    <Expander Header="Macierz kolorów 3×3 (kalibracja żółtego, cyjanu, magenty i barw LED)"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch"
+                              Foreground="White">
+                        <Grid ColumnSpacing="14" Padding="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="WYJŚCIE R (Czerwony)" Foreground="#FF6B6B" FontWeight="Bold" FontSize="11" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="z R" Foreground="White" FontSize="10" />
+                                    <TextBlock x:Name="CmRRValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
+                                </Grid>
+                                <Slider x:Name="CmRRSlider" Minimum="0" Maximum="150" Value="100" ValueChanged="ColorMatrixSlider_ValueChanged" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="z G (ociepla zieleń/żółty)" Foreground="White" FontSize="10" />
+                                    <TextBlock x:Name="CmRGValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
+                                </Grid>
+                                <Slider x:Name="CmRGSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="z B" Foreground="White" FontSize="10" />
+                                    <TextBlock x:Name="CmRBValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
+                                </Grid>
+                                <Slider x:Name="CmRBSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Text="WYJŚCIE G (Zielony)" Foreground="#6BFF6B" FontWeight="Bold" FontSize="11" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="z R" Foreground="White" FontSize="10" />
+                                    <TextBlock x:Name="CmGRValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
+                                </Grid>
+                                <Slider x:Name="CmGRSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="z G" Foreground="White" FontSize="10" />
+                                    <TextBlock x:Name="CmGGValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
+                                </Grid>
+                                <Slider x:Name="CmGGSlider" Minimum="0" Maximum="150" Value="100" ValueChanged="ColorMatrixSlider_ValueChanged" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="z B" Foreground="White" FontSize="10" />
+                                    <TextBlock x:Name="CmGBValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
+                                </Grid>
+                                <Slider x:Name="CmGBSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Spacing="4">
+                                <TextBlock Text="WYJŚCIE B (Niebieski)" Foreground="#6B6BFF" FontWeight="Bold" FontSize="11" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="z R" Foreground="White" FontSize="10" />
+                                    <TextBlock x:Name="CmBRValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
+                                </Grid>
+                                <Slider x:Name="CmBRSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="z G" Foreground="White" FontSize="10" />
+                                    <TextBlock x:Name="CmBGValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
+                                </Grid>
+                                <Slider x:Name="CmBGSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="z B" Foreground="White" FontSize="10" />
+                                    <TextBlock x:Name="CmBBValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
+                                </Grid>
+                                <Slider x:Name="CmBBSlider" Minimum="0" Maximum="150" Value="100" ValueChanged="ColorMatrixSlider_ValueChanged" />
+                            </StackPanel>
+                        </Grid>
+                    </Expander>
+
                     <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
                         <Button x:Name="ResetAllButton" Content="Reset" Click="ResetAllButton_Click" Padding="12,6" />
                         <Button x:Name="FinishButton" Content="Zapisz i zamknij" Style="{StaticResource AccentButtonStyle}" Click="FinishButton_Click" Padding="14,6" />

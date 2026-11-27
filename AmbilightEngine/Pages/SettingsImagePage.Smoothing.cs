@@ -58,7 +58,26 @@ public sealed partial class SettingsImagePage
         HdrExposureValueText.Text = exposure.ToString("0.00");
         UpdateHdrPanelState(settings.HdrToneMappingMode != HdrToneMappingMode.Off);
 
-        GpuDownscalingToggle.IsOn = settings.EnableGpuDownscaling;
+        GpuDownscaleQuality effectiveQuality = settings.EnableGpuDownscaling
+            ? settings.GpuDownscaleQuality
+            : GpuDownscaleQuality.Off;
+
+        GpuDownscaleQualityComboBox.SelectedIndex = effectiveQuality switch
+        {
+            GpuDownscaleQuality.High960x540 => 1,
+            GpuDownscaleQuality.Balanced640x360 => 2,
+            GpuDownscaleQuality.UltraLight320x180 => 3,
+            _ => 0
+        };
+
+        CaptureMaxFpsComboBox.SelectedIndex = settings.CaptureMaxFps switch
+        {
+            30 => 0,
+            60 => 1,
+            90 => 2,
+            120 => 3,
+            _ => 4
+        };
 
         if (mainWindow is not null)
         {
@@ -66,14 +85,48 @@ public sealed partial class SettingsImagePage
         }
     }
 
-    private void GpuDownscalingToggle_Toggled(object sender, RoutedEventArgs e)
+    private void GpuDownscaleQualityComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (isInitializing || settings is null)
         {
             return;
         }
 
-        settings.EnableGpuDownscaling = GpuDownscalingToggle.IsOn;
+        GpuDownscaleQuality quality = GpuDownscaleQualityComboBox.SelectedIndex switch
+        {
+            1 => GpuDownscaleQuality.High960x540,
+            2 => GpuDownscaleQuality.Balanced640x360,
+            3 => GpuDownscaleQuality.UltraLight320x180,
+            _ => GpuDownscaleQuality.Off
+        };
+
+        settings.GpuDownscaleQuality = quality;
+        settings.EnableGpuDownscaling = quality != GpuDownscaleQuality.Off;
+        SaveImageSettings();
+
+        if (mainWindow is not null)
+        {
+            CaptureDiagnosticsText.Text = $"Potok przechwytywania: {mainWindow.EngineHost.CaptureDiagnosticsSummary}";
+            mainWindow.RefreshSidebarWledInfo();
+        }
+    }
+
+    private void CaptureMaxFpsComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.CaptureMaxFps = CaptureMaxFpsComboBox.SelectedIndex switch
+        {
+            0 => 30,
+            1 => 60,
+            2 => 90,
+            3 => 120,
+            _ => 0
+        };
+
         SaveImageSettings();
 
         if (mainWindow is not null)

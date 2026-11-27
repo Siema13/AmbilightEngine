@@ -51,12 +51,14 @@ namespace AmbilightEngine.Core.Capture
         private int currentHeight;
         private int outputWidth;
         private int outputHeight;
+        private long lastDispatchedFrameTicks;
 
         public event ICaptureSource.FrameCapturedHandler? OnFrameCaptured;
         public bool IsBorderRequired { get; set; } = true;
         public bool EnableGpuDownscaling { get; set; } = true;
-        public int DownscaleMaxWidth { get; set; } = 320;
-        public int DownscaleMaxHeight { get; set; } = 180;
+        public int DownscaleMaxWidth { get; set; } = 640;
+        public int DownscaleMaxHeight { get; set; } = 360;
+        public int MaxCaptureFps { get; set; } = 60;
         public bool EnableHdrCapture { get; set; } = false;
         public HdrToneMappingAlgorithm HdrAlgorithm { get; set; } = HdrToneMappingAlgorithm.Aces;
         public float HdrExposure { get; set; } = 1.0f;
@@ -67,16 +69,36 @@ namespace AmbilightEngine.Core.Capture
         public bool IsGpuDownscalingActive => isGpuDownscalingActive;
         public bool IsHdrActive => isHdrActive;
 
+        public static (bool Enabled, int MaxWidth, int MaxHeight) GetDownscaleBounds(GpuDownscaleQuality quality) => quality switch
+        {
+            GpuDownscaleQuality.UltraLight320x180 => (true, 320, 180),
+            GpuDownscaleQuality.Balanced640x360 => (true, 640, 360),
+            GpuDownscaleQuality.High960x540 => (true, 960, 540),
+            _ => (false, 0, 0)
+        };
+
         public void SetGpuDownscalingEnabled(bool enabled)
+        {
+            SetGpuDownscaling(enabled, DownscaleMaxWidth, DownscaleMaxHeight);
+        }
+
+        public void SetGpuDownscaling(bool enabled, int maxWidth, int maxHeight)
         {
             lock (frameLock)
             {
-                if (EnableGpuDownscaling == enabled)
+                bool changed = EnableGpuDownscaling != enabled ||
+                               (enabled && (DownscaleMaxWidth != maxWidth || DownscaleMaxHeight != maxHeight));
+                if (!changed)
                 {
                     return;
                 }
 
                 EnableGpuDownscaling = enabled;
+                if (maxWidth > 0 && maxHeight > 0)
+                {
+                    DownscaleMaxWidth = maxWidth;
+                    DownscaleMaxHeight = maxHeight;
+                }
 
                 if (isRunning && currentWidth > 0 && currentHeight > 0)
                 {
@@ -230,6 +252,20 @@ namespace AmbilightEngine.Core.Capture
             {
                 using Direct3D11CaptureFrame? frame = sender.TryGetNextFrame();
                 if (frame == null) return;
+
+                // Limiter FPS przechwytywania (Frame Cap): odrzuca nadmiarowe klatki z monitorów
+                // 144-240 Hz PRZED kopiowaniem GPU->CPU (CopyResource/Map), obniżając obciążenie bez straty jakości.
+                int maxFps = MaxCaptureFps;
+                if (maxFps > 0)
+                {
+                    long nowTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+                    long minIntervalTicks = System.Diagnostics.Stopwatch.Frequency / maxFps;
+                    if (lastDispatchedFrameTicks > 0 && (nowTicks - lastDispatchedFrameTicks) < minIntervalTicks)
+                    {
+                        return;
+                    }
+                    lastDispatchedFrameTicks = nowTicks;
+                }
 
                 if (frame.ContentSize.Width != currentWidth || frame.ContentSize.Height != currentHeight)
                 {

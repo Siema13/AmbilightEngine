@@ -64,6 +64,15 @@ namespace AmbilightEngine.Core.Processing
         private byte[] channelLutR = BuildIdentityLut();
         private byte[] channelLutG = BuildIdentityLut();
         private byte[] channelLutB = BuildIdentityLut();
+        private float[] gammaLut = BuildGammaLut(2.2f);
+        private float[] shadowBoostLut = BuildShadowBoostLut(1.0f);
+
+        // Macierz korekcji kolorów 3x3 (RGB Primaries Matrix) - koryguje przesunięcia
+        // barw wtórnych (żółty, cyjan, magenta, skóra) na fizycznej taśmie LED.
+        private float cmRR = 1f, cmRG = 0f, cmRB = 0f;
+        private float cmGR = 0f, cmGG = 1f, cmGB = 0f;
+        private float cmBR = 0f, cmBG = 0f, cmBB = 1f;
+        private bool hasCustomColorMatrix;
 
         private static readonly float[] MeasuredWs2812Curve = BuildMeasuredWs2812Curve();
         // NOWOŚĆ: kalibracja per-kanał RGB - model Lift/Gamma/Gain znany z kolorystyki
@@ -218,6 +227,7 @@ namespace AmbilightEngine.Core.Processing
             blackCutoffThreshold = Math.Clamp(blackCutoff, 0, 255);
             colorTemperatureKelvin = Math.Clamp(kelvin, 1000, 12000);
             gammaValue = (float)Math.Clamp(gamma, 1.0, 4.0);
+            gammaLut = BuildGammaLut(gammaValue);
 
             RecalculateTemperatureFactors();
 
@@ -255,6 +265,7 @@ namespace AmbilightEngine.Core.Processing
         {
             zonePeakWeight = Math.Clamp(peakWeight, 0f, 1f);
             shadowBoostStrength = Math.Clamp(shadowBoost, 1.0f, 4.0f);
+            shadowBoostLut = BuildShadowBoostLut(shadowBoostStrength);
             noiseFloor = noiseFloorValue;
             edgeFeatherPixels = Math.Clamp(edgeFeather, 0, 40);
             phaseSmoothingStrength = Math.Clamp(phaseSmoothing, 0f, 1f);
@@ -287,6 +298,61 @@ namespace AmbilightEngine.Core.Processing
             channelLutR = BuildChannelLut(channelGainR, channelGammaR, channelOffsetR);
             channelLutG = BuildChannelLut(channelGainG, channelGammaG, channelOffsetG);
             channelLutB = BuildChannelLut(channelGainB, channelGammaB, channelOffsetB);
+        }
+
+        /// <summary>
+        /// Ustawia macierz korekcji kolorów 3x3 (RGB Primaries Matrix) do kalibracji barw bazowych i wtórnych LED.
+        /// Macierz jednostkowa (1,0,0 / 0,1,0 / 0,0,1) wyłącza mnożenie bez narzutu CPU.
+        /// </summary>
+        public void SetColorMatrix(
+            float rr, float rg, float rb,
+            float gr, float gg, float gb,
+            float br, float bg, float bb)
+        {
+            cmRR = Math.Clamp(rr, -0.5f, 1.5f);
+            cmRG = Math.Clamp(rg, -0.5f, 1.5f);
+            cmRB = Math.Clamp(rb, -0.5f, 1.5f);
+
+            cmGR = Math.Clamp(gr, -0.5f, 1.5f);
+            cmGG = Math.Clamp(gg, -0.5f, 1.5f);
+            cmGB = Math.Clamp(gb, -0.5f, 1.5f);
+
+            cmBR = Math.Clamp(br, -0.5f, 1.5f);
+            cmBG = Math.Clamp(bg, -0.5f, 1.5f);
+            cmBB = Math.Clamp(bb, -0.5f, 1.5f);
+
+            const float eps = 0.001f;
+            hasCustomColorMatrix =
+                MathF.Abs(cmRR - 1f) > eps || MathF.Abs(cmRG) > eps || MathF.Abs(cmRB) > eps ||
+                MathF.Abs(cmGR) > eps || MathF.Abs(cmGG - 1f) > eps || MathF.Abs(cmGB) > eps ||
+                MathF.Abs(cmBR) > eps || MathF.Abs(cmBG) > eps || MathF.Abs(cmBB - 1f) > eps;
+        }
+
+        private static float[] BuildGammaLut(float gamma)
+        {
+            var lut = new float[256];
+            for (int i = 0; i < 256; i++)
+            {
+                lut[i] = MathF.Pow(i / 255f, gamma) * 255f;
+            }
+            return lut;
+        }
+
+        private static float[] BuildShadowBoostLut(float strength)
+        {
+            var lut = new float[256];
+            if (strength <= 1.0f)
+            {
+                for (int i = 0; i < 256; i++) lut[i] = i;
+                return lut;
+            }
+
+            float exponent = 1.0f / strength;
+            for (int i = 0; i < 256; i++)
+            {
+                lut[i] = MathF.Pow(i / 255f, exponent) * 255f;
+            }
+            return lut;
         }
 
         // NOWOŚĆ: budowa jednej tablicy LUT 256-elementowej. Dla każdego z 256 możliwych
@@ -492,6 +558,16 @@ namespace AmbilightEngine.Core.Processing
                 correctedR = channelLutR[(byte)Math.Clamp(correctedR, 0f, 255f)];
                 correctedG = channelLutG[(byte)Math.Clamp(correctedG, 0f, 255f)];
                 correctedB = channelLutB[(byte)Math.Clamp(correctedB, 0f, 255f)];
+
+                if (hasCustomColorMatrix)
+                {
+                    float mr = Math.Clamp(correctedR * cmRR + correctedG * cmRG + correctedB * cmRB, 0f, 255f);
+                    float mg = Math.Clamp(correctedR * cmGR + correctedG * cmGG + correctedB * cmGB, 0f, 255f);
+                    float mb = Math.Clamp(correctedR * cmBR + correctedG * cmBG + correctedB * cmBB, 0f, 255f);
+                    correctedR = mr;
+                    correctedG = mg;
+                    correctedB = mb;
+                }
                 // ─────────────────────────────────────────────────────────────────
 
                 float denoisedR = ApplyNoiseFloor(correctedR);
@@ -636,6 +712,7 @@ namespace AmbilightEngine.Core.Processing
             return channelValue * ratio;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private float ApplyShadowBoost(float channelValue)
         {
             if (shadowBoostStrength <= 1.0f)
@@ -643,17 +720,13 @@ namespace AmbilightEngine.Core.Processing
                 return channelValue;
             }
 
-            float normalized = Math.Clamp(channelValue / 255f, 0f, 1f);
-            float exponent = 1.0f / shadowBoostStrength;
-            float boosted = MathF.Pow(normalized, exponent);
-            return boosted * 255f;
+            return shadowBoostLut[(byte)Math.Clamp(MathF.Round(channelValue), 0f, 255f)];
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private float ApplyGamma(float channelValue)
         {
-            float normalized = channelValue / 255f;
-            float corrected = MathF.Pow(normalized, gammaValue);
-            return corrected * 255f;
+            return gammaLut[(byte)Math.Clamp(MathF.Round(channelValue), 0f, 255f)];
         }
 
         public void ClearState()
@@ -694,6 +767,7 @@ namespace AmbilightEngine.Core.Processing
             blackCutoffThreshold = Math.Clamp(blackCutoff, 0, 255);
             colorTemperatureKelvin = Math.Clamp(kelvin, 1000, 12000);
             gammaValue = (float)Math.Clamp(gamma, 1.0, 4.0);
+            gammaLut = BuildGammaLut(gammaValue);
 
             RecalculateTemperatureFactors();
         }

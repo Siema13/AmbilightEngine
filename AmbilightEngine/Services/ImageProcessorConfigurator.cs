@@ -36,6 +36,11 @@ namespace AmbilightEngine.Services
                 (float)settings.ChannelGainG, (float)settings.ChannelGammaG, (float)settings.ChannelOffsetG,
                 (float)settings.ChannelGainB, (float)settings.ChannelGammaB, (float)settings.ChannelOffsetB);
 
+            processor.SetColorMatrix(
+                (float)settings.ColorMatrixRR, (float)settings.ColorMatrixRG, (float)settings.ColorMatrixRB,
+                (float)settings.ColorMatrixGR, (float)settings.ColorMatrixGG, (float)settings.ColorMatrixGB,
+                (float)settings.ColorMatrixBR, (float)settings.ColorMatrixBG, (float)settings.ColorMatrixBB);
+
             processor.SetSmoothingAlgorithm(settings.SmoothingAlgorithm == SmoothingAlgorithm.Linear);
 
             processor.SetBlackBehavior(
