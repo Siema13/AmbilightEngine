@@ -9,6 +9,8 @@
         <Style x:Key="ColorDialogStyle" TargetType="ContentDialog">
             <Setter Property="Title" Value="Wybierz kolor" />
             <Setter Property="DefaultButton" Value="Primary" />
+            <Setter Property="PrimaryButtonStyle" Value="{StaticResource MaterialPrimaryButtonStyle}" />
+            <Setter Property="CloseButtonStyle" Value="{StaticResource MaterialTonalButtonStyle}" />
         </Style>
     </Page.Resources>
 
@@ -46,18 +48,19 @@
                                 </StackPanel>
 
                                 <Border Grid.Column="1"
-                                        CornerRadius="10"
+                                        CornerRadius="12"
                                         Padding="4"
                                         Background="{ThemeResource M3InnerTileBrush}"
-                                        BorderThickness="0"
+                                        BorderBrush="{StaticResource M3GlassBorderBrush}"
+                                        BorderThickness="1"
                                         VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <Button x:Name="ThemeModeDarkButton" Content="Ciemny" Tag="Dark"
-                                                Click="ThemeModeButton_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                                                Click="ThemeModeButton_Click" CornerRadius="10" Padding="12,6" FontSize="12" BorderThickness="0" />
                                         <Button x:Name="ThemeModeLightButton" Content="Jasny" Tag="Light"
-                                                Click="ThemeModeButton_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                                                Click="ThemeModeButton_Click" CornerRadius="10" Padding="12,6" FontSize="12" BorderThickness="0" />
                                         <Button x:Name="ThemeModeSystemButton" Content="System" Tag="System"
-                                                Click="ThemeModeButton_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                                                Click="ThemeModeButton_Click" CornerRadius="10" Padding="12,6" FontSize="12" BorderThickness="0" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
@@ -162,18 +165,19 @@
                                 </StackPanel>
 
                                 <Border Grid.Column="1"
-                                        CornerRadius="10"
+                                        CornerRadius="12"
                                         Padding="4"
                                         Background="{ThemeResource M3InnerTileBrush}"
-                                        BorderThickness="0"
+                                        BorderBrush="{StaticResource M3GlassBorderBrush}"
+                                        BorderThickness="1"
                                         VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <Button x:Name="CardStyleFrostedButton" Content="Frosted" Tag="Frosted"
-                                                Click="CardStyleButton_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                                                Click="CardStyleButton_Click" CornerRadius="10" Padding="12,6" FontSize="12" BorderThickness="0" />
                                         <Button x:Name="CardStyleSmokedButton" Content="Smoked" Tag="Smoked"
-                                                Click="CardStyleButton_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                                                Click="CardStyleButton_Click" CornerRadius="10" Padding="12,6" FontSize="12" BorderThickness="0" />
                                         <Button x:Name="CardStyleGlass3DButton" Content="Szkło 3D" Tag="Glass3D"
-                                                Click="CardStyleButton_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                                                Click="CardStyleButton_Click" CornerRadius="10" Padding="12,6" FontSize="12" BorderThickness="0" />
                                     </StackPanel>
                                 </Border>
                             </Grid>

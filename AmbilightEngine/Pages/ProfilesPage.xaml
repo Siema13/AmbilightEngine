@@ -400,18 +400,21 @@
                             </DropDownButton>
                         </StackPanel>
                     </Border>
-                </StackPanel>
-
-                <ItemsControl x:Name="ProfilesList">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <preview:CardGridPanel MaxColumns="2" Spacing="24" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Margin="0" Loaded="ProfileCard_Loaded"
-                                    Style="{StaticResource CardStyle}">
+                <Border x:Name="ListaProfiliCard"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="0"
+                        Margin="0">
+                    <ItemsControl x:Name="ProfilesList">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <preview:CardGridPanel MaxColumns="1" Spacing="16" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0" Loaded="ProfileCard_Loaded"
+                                        Style="{StaticResource CardStyle}">
                                 <StackPanel Spacing="18">
                                     <Grid ColumnSpacing="12">
                                         <Grid.ColumnDefinitions>
@@ -733,6 +736,8 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                </Border>
+                </StackPanel>
             </Grid>
         </StackPanel>
     </ScrollViewer>

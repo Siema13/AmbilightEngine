@@ -117,13 +117,28 @@
     <!-- Cień karty i przycisku -->
     <ThemeShadow x:Key="CardShadow" />
 
-    <!-- Usunięcie twardych ramek na przełącznikach ToggleSwitch -->
-    <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="Transparent" />
-    <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="Transparent" />
-    <SolidColorBrush x:Key="ToggleSwitchStrokeOffPressed" Color="Transparent" />
-    <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="Transparent" />
-    <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="Transparent" />
-    <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="Transparent" />
+    <!-- Ujednolicone zaokrąglenia kontrolek WinUI (w tym przycisków w dialogach) -->
+    <CornerRadius x:Key="ControlCornerRadius">12</CornerRadius>
+
+    <!-- Szklisty styl przełączników ToggleSwitch (białe kółko i delikatna krawędź szkła) -->
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFE2E8F0" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="#FFE2E8F0" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPointerOver" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPressed" Color="#FFCBD5E1" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{StaticResource M3PrimaryColor}" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{StaticResource M3PrimaryColor}" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{StaticResource M3PrimaryColor}" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOffPointerOver" Color="#36FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOffPressed" Color="#1CFFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="#28FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="#44FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOffPressed" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#38FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="#52FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="#28FFFFFF" />
 
     <!-- Globalny highlight szkła (blask u góry i odbicie na dole, środek/boki wygaszone jak w Frosted Glass UI) -->
     <LinearGradientBrush x:Key="M3GlassBorderBrush" StartPoint="0,0" EndPoint="0,1">

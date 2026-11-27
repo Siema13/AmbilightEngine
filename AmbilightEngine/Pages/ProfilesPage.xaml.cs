@@ -58,7 +58,8 @@ namespace AmbilightEngine.Pages
                 "Profiles",
                 window,
                 (nameof(ZarzadzanieProfilamiCard), ZarzadzanieProfilamiCard),
-                (nameof(ProfilDomyslnyCard), ProfilDomyslnyCard));
+                (nameof(ProfilDomyslnyCard), ProfilDomyslnyCard),
+                (nameof(ListaProfiliCard), ListaProfiliCard));
         }
 
         private async void ProfilesPage_Loaded(object sender, RoutedEventArgs e)
