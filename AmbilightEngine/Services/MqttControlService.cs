@@ -21,6 +21,9 @@ namespace AmbilightEngine.Services
         private readonly SemaphoreSlim commandLock = new(1, 1);
 
         private IMqttClient? client;
+        private int connectedPort = 1883;
+        private DisplayMode? lastModeBeforeOff;
+        private (byte R, byte G, byte B)? lastStaticColorBeforeOff;
         private bool disposed;
 
         public bool IsConnected => client?.IsConnected == true;
@@ -50,16 +53,19 @@ namespace AmbilightEngine.Services
                 return;
             }
 
+            IMqttClient? createdClient = null;
             try
             {
                 var factory = new MqttClientFactory();
-                client = factory.CreateMqttClient();
+                createdClient = factory.CreateMqttClient();
+                client = createdClient;
 
-                client.ConnectedAsync += OnConnectedAsync;
-                client.DisconnectedAsync += OnDisconnectedAsync;
-                client.ApplicationMessageReceivedAsync += OnMessageReceivedAsync;
+                createdClient.ConnectedAsync += OnConnectedAsync;
+                createdClient.DisconnectedAsync += OnDisconnectedAsync;
+                createdClient.ApplicationMessageReceivedAsync += OnMessageReceivedAsync;
 
                 int port = settings.MqttPort is >= 1 and <= 65535 ? settings.MqttPort : 1883;
+                connectedPort = port;
                 string availabilityTopic = HomeAssistantDiscoveryBuilder.BuildAvailabilityTopic(settings.MqttTopicPrefix);
 
                 var optionsBuilder = new MqttClientOptionsBuilder()
@@ -77,10 +83,29 @@ namespace AmbilightEngine.Services
                 }
 
                 var options = optionsBuilder.Build();
-                await client.ConnectAsync(options, cancellationToken);
+                await createdClient.ConnectAsync(options, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
+                if (createdClient is not null)
+                {
+                    try
+                    {
+                        createdClient.ConnectedAsync -= OnConnectedAsync;
+                        createdClient.DisconnectedAsync -= OnDisconnectedAsync;
+                        createdClient.ApplicationMessageReceivedAsync -= OnMessageReceivedAsync;
+                        createdClient.Dispose();
+                    }
+                    catch
+                    {
+                    }
+
+                    if (ReferenceEquals(client, createdClient))
+                    {
+                        client = null;
+                    }
+                }
+
                 System.Diagnostics.Debug.WriteLine($"[MQTT] Błąd inicjalizacji MQTT: {ex}");
                 ConnectionStateChanged?.Invoke(false, $"Błąd połączenia z brokerem MQTT: {ex.Message}");
             }
@@ -118,20 +143,20 @@ namespace AmbilightEngine.Services
                         .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce));
                 }
 
-                await client.SubscribeAsync(subscribeBuilder.Build(), CancellationToken.None);
+                await client.SubscribeAsync(subscribeBuilder.Build(), CancellationToken.None).ConfigureAwait(false);
 
                 await PublishRawAsync(
                     HomeAssistantDiscoveryBuilder.BuildAvailabilityTopic(settings.MqttTopicPrefix),
                     "online",
-                    retain: true);
+                    retain: true).ConfigureAwait(false);
 
                 if (settings.MqttDiscoveryEnabled)
                 {
-                    await PublishDiscoveryConfigsAsync();
+                    await PublishDiscoveryConfigsAsync().ConfigureAwait(false);
                 }
 
-                await PublishFullStateAsync();
-                ConnectionStateChanged?.Invoke(true, $"Połączono z brokerem {settings.MqttHost}:{settings.MqttPort}.");
+                await PublishFullStateAsync().ConfigureAwait(false);
+                ConnectionStateChanged?.Invoke(true, $"Połączono z brokerem {settings.MqttHost}:{connectedPort}.");
             }
             catch (Exception ex)
             {
@@ -159,32 +184,43 @@ namespace AmbilightEngine.Services
                 ? string.Empty
                 : Encoding.UTF8.GetString(args.ApplicationMessage.Payload.ToArray());
 
-            await commandLock.WaitAsync();
+            bool lockAcquired = false;
             try
             {
+                await commandLock.WaitAsync().ConfigureAwait(false);
+                lockAcquired = true;
+
+                if (disposed)
+                {
+                    return;
+                }
+
                 if (topic.Equals(HomeAssistantDiscoveryBuilder.BuildLightCommandTopic(settings.MqttTopicPrefix), StringComparison.OrdinalIgnoreCase))
                 {
-                    await HandleLightCommandAsync(payload);
+                    await HandleLightCommandAsync(payload).ConfigureAwait(false);
                 }
                 else if (topic.Equals(BuildCommandTopic("power"), StringComparison.OrdinalIgnoreCase))
                 {
-                    await HandlePowerCommandAsync(payload);
+                    await HandlePowerCommandAsync(payload).ConfigureAwait(false);
                 }
                 else if (topic.Equals(BuildCommandTopic("brightness"), StringComparison.OrdinalIgnoreCase))
                 {
-                    await HandleBrightnessCommandAsync(payload);
+                    await HandleBrightnessCommandAsync(payload).ConfigureAwait(false);
                 }
                 else if (topic.Equals(BuildCommandTopic("profile"), StringComparison.OrdinalIgnoreCase))
                 {
-                    await HandleProfileCommandAsync(payload);
+                    await HandleProfileCommandAsync(payload).ConfigureAwait(false);
                 }
                 else if (settings.MqttDiscoveryEnabled &&
                          topic.Equals(HomeAssistantDiscoveryBuilder.BuildHomeAssistantBirthTopic(settings.MqttDiscoveryPrefix), StringComparison.OrdinalIgnoreCase) &&
                          payload.Trim().Equals("online", StringComparison.OrdinalIgnoreCase))
                 {
-                    await PublishDiscoveryConfigsAsync();
-                    await PublishFullStateAsync();
+                    await PublishDiscoveryConfigsAsync().ConfigureAwait(false);
+                    await PublishFullStateAsync().ConfigureAwait(false);
                 }
+            }
+            catch (ObjectDisposedException)
+            {
             }
             catch (Exception ex)
             {
@@ -192,7 +228,16 @@ namespace AmbilightEngine.Services
             }
             finally
             {
-                commandLock.Release();
+                if (lockAcquired)
+                {
+                    try
+                    {
+                        commandLock.Release();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                    }
+                }
             }
         }
 
@@ -277,71 +322,109 @@ namespace AmbilightEngine.Services
 
             if (cmd.TurnOn == false)
             {
+                // Zapamiętaj tryb i kolor sprzed wyłączenia, aby kolejne {"state":"ON"}
+                // przywróciło dokładnie poprzedni stan zamiast trwale nadpisywać go czernią.
+                if (IsLightEffectivelyOn())
+                {
+                    lastModeBeforeOff = settings.ActiveDisplayMode;
+                    if (settings.ActiveDisplayMode == DisplayMode.StaticColor &&
+                        (settings.StaticColorR > 0 || settings.StaticColorG > 0 || settings.StaticColorB > 0))
+                    {
+                        lastStaticColorBeforeOff = (settings.StaticColorR, settings.StaticColorG, settings.StaticColorB);
+                    }
+                }
+
                 if (engineHost.IsCapturing)
                 {
                     engineHost.StopCapture();
                 }
-                else
+
+                if (engineHost.IsRunning)
                 {
-                    await engineHost.ActivateStaticColorAsync(0, 0, 0);
+                    await engineHost.ActivateStaticColorAsync(0, 0, 0).ConfigureAwait(false);
+                }
+                else if (settings.ActiveDisplayMode == DisplayMode.StaticColor)
+                {
+                    settings.StaticColorR = 0;
+                    settings.StaticColorG = 0;
+                    settings.StaticColorB = 0;
                 }
 
-                await PublishFullStateAsync();
+                await PublishFullStateAsync().ConfigureAwait(false);
                 return;
             }
 
             if (cmd.BrightnessPercent.HasValue)
             {
-                await engineHost.SetMasterBrightnessPercentAsync(cmd.BrightnessPercent.Value);
+                await engineHost.SetMasterBrightnessPercentAsync(cmd.BrightnessPercent.Value).ConfigureAwait(false);
             }
 
             if (cmd.Color.HasValue && (!cmd.EffectMode.HasValue || cmd.EffectMode == DisplayMode.StaticColor))
             {
+                if (!engineHost.IsRunning)
+                {
+                    await engineHost.EnsureWledConnectionAsync(windowHandleProvider()).ConfigureAwait(false);
+                }
+
                 var (r, g, b) = cmd.Color.Value;
-                await engineHost.ApplyStaticColorWithTransitionAsync(r, g, b);
+                lastModeBeforeOff = DisplayMode.StaticColor;
+                lastStaticColorBeforeOff = (r, g, b);
+                await engineHost.ApplyStaticColorWithTransitionAsync(r, g, b).ConfigureAwait(false);
             }
             else if (cmd.EffectMode.HasValue)
             {
-                await ApplyDisplayModeAsync(cmd.EffectMode.Value, cmd.Color);
+                await ApplyDisplayModeAsync(cmd.EffectMode.Value, cmd.Color).ConfigureAwait(false);
             }
             else if (cmd.TurnOn == true)
             {
-                if (!engineHost.IsCapturing)
+                DisplayMode targetMode = lastModeBeforeOff ?? settings.ActiveDisplayMode;
+                (byte R, byte G, byte B)? restoreColor = null;
+                if (targetMode == DisplayMode.StaticColor)
                 {
-                    await engineHost.StartCaptureAsync(windowHandleProvider());
+                    restoreColor = lastStaticColorBeforeOff
+                        ?? (settings.StaticColorR > 0 || settings.StaticColorG > 0 || settings.StaticColorB > 0
+                            ? (settings.StaticColorR, settings.StaticColorG, settings.StaticColorB)
+                            : ((byte)255, (byte)255, (byte)255));
                 }
+
+                await ApplyDisplayModeAsync(targetMode, restoreColor).ConfigureAwait(false);
             }
 
-            await PublishFullStateAsync();
+            await PublishFullStateAsync().ConfigureAwait(false);
         }
 
         private async Task ApplyDisplayModeAsync(DisplayMode mode, (byte R, byte G, byte B)? colorOverride)
         {
+            if (!engineHost.IsRunning)
+            {
+                await engineHost.EnsureWledConnectionAsync(windowHandleProvider()).ConfigureAwait(false);
+            }
+
             switch (mode)
             {
                 case DisplayMode.VideoSync:
                     settings.ActiveDisplayMode = DisplayMode.VideoSync;
                     if (!engineHost.IsCapturing)
                     {
-                        await engineHost.StartCaptureAsync(windowHandleProvider());
+                        await engineHost.StartCaptureAsync(windowHandleProvider()).ConfigureAwait(false);
                     }
                     else
                     {
-                        await engineHost.ApplyVideoSyncWithTransitionAsync();
+                        await engineHost.ApplyVideoSyncWithTransitionAsync().ConfigureAwait(false);
                     }
                     break;
 
                 case DisplayMode.StaticColor:
                 {
                     var (r, g, b) = colorOverride ?? (settings.StaticColorR, settings.StaticColorG, settings.StaticColorB);
-                    await engineHost.ApplyStaticColorWithTransitionAsync(r, g, b);
+                    await engineHost.ApplyStaticColorWithTransitionAsync(r, g, b).ConfigureAwait(false);
                     break;
                 }
 
                 case DisplayMode.WledEffects:
                     if (settings.ActiveWledPresetId is int presetId && presetId > 0)
                     {
-                        await engineHost.ActivateWledPresetAsync(presetId, setDisplayMode: true);
+                        await engineHost.ActivateWledPresetAsync(presetId, setDisplayMode: true).ConfigureAwait(false);
                     }
                     else
                     {
@@ -352,16 +435,16 @@ namespace AmbilightEngine.Services
                             paletteId: settings.LastWledPaletteId,
                             primaryColor: (settings.LastWledPrimaryColorR, settings.LastWledPrimaryColorG, settings.LastWledPrimaryColorB),
                             secondaryColor: (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB),
-                            brightness: settings.LastWledBrightness);
+                            brightness: settings.LastWledBrightness).ConfigureAwait(false);
                     }
                     break;
 
                 case DisplayMode.AudioReactive:
                     if (!engineHost.IsCapturing)
                     {
-                        await engineHost.StartCaptureAsync(windowHandleProvider());
+                        await engineHost.StartCaptureAsync(windowHandleProvider()).ConfigureAwait(false);
                     }
-                    await engineHost.ApplyAudioReactiveModeAsync(settings.AudioReactiveMode, settings.AudioReactiveSettings);
+                    await engineHost.ApplyAudioReactiveModeAsync(settings.AudioReactiveMode, settings.AudioReactiveSettings).ConfigureAwait(false);
                     break;
             }
         }
@@ -416,12 +499,12 @@ namespace AmbilightEngine.Services
             await PublishFullStateAsync();
         }
 
-        private Task HandleProfileCommandAsync(string payload)
+        private async Task HandleProfileCommandAsync(string payload)
         {
             string requestedProfile = (payload ?? string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(requestedProfile))
             {
-                return Task.CompletedTask;
+                return;
             }
 
             AppProfile? profile = null;
@@ -439,11 +522,16 @@ namespace AmbilightEngine.Services
 
             if (profile == null)
             {
-                return Task.CompletedTask;
+                return;
+            }
+
+            if (!engineHost.IsRunning)
+            {
+                await engineHost.EnsureWledConnectionAsync(windowHandleProvider()).ConfigureAwait(false);
             }
 
             engineHost.ActivateProfile(profile, "MQTT");
-            return PublishFullStateAsync();
+            await PublishFullStateAsync().ConfigureAwait(false);
         }
 
         public Task PublishPowerStateAsync(bool isCapturing)
@@ -517,7 +605,7 @@ namespace AmbilightEngine.Services
                 .WithRetainFlag(retain)
                 .Build();
 
-            await client.PublishAsync(message, cancellationToken);
+            await client.PublishAsync(message, cancellationToken).ConfigureAwait(false);
         }
 
         private string BuildClientId()
@@ -550,6 +638,10 @@ namespace AmbilightEngine.Services
             {
                 if (client is not null)
                 {
+                    client.ConnectedAsync -= OnConnectedAsync;
+                    client.DisconnectedAsync -= OnDisconnectedAsync;
+                    client.ApplicationMessageReceivedAsync -= OnMessageReceivedAsync;
+
                     if (client.IsConnected)
                     {
                         try
@@ -557,16 +649,17 @@ namespace AmbilightEngine.Services
                             await PublishRawAsync(
                                 HomeAssistantDiscoveryBuilder.BuildAvailabilityTopic(settings.MqttTopicPrefix),
                                 "offline",
-                                retain: true);
+                                retain: true).ConfigureAwait(false);
                         }
                         catch
                         {
                         }
 
-                        await client.DisconnectAsync();
+                        await client.DisconnectAsync().ConfigureAwait(false);
                     }
 
                     client.Dispose();
+                    client = null;
                 }
             }
             catch (Exception ex)

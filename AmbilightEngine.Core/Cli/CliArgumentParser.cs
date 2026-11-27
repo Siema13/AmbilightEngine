@@ -23,12 +23,16 @@ namespace AmbilightEngine.Core.Cli
                 return Array.Empty<string>();
             }
 
-            // Environment.GetCommandLineArgs()[0] zawsze zawiera ścieżkę/nazwę exe (nie zaczyna się od '-').
-            if (!rawArgs[0].StartsWith("-", StringComparison.Ordinal) &&
-                (rawArgs[0].EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
-                 rawArgs[0].EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
-                 rawArgs[0].Contains('\\') ||
-                 rawArgs[0].Contains('/')))
+            string first = rawArgs[0]?.Trim() ?? string.Empty;
+            // Usuwamy tylko rzeczywistą ścieżkę/plik wykonywalny (.exe / .dll lub bieżący proces),
+            // aby nie wycinać błędnych argumentów pozycyjnych (np. "foo/bar").
+            bool isExecutable = !first.StartsWith("-", StringComparison.Ordinal) &&
+                (first.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
+                 first.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+                 (!string.IsNullOrEmpty(Environment.ProcessPath) &&
+                  string.Equals(first, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)));
+
+            if (isExecutable)
             {
                 if (rawArgs.Length == 1)
                 {
@@ -109,7 +113,7 @@ namespace AmbilightEngine.Core.Cli
                     case "--brightness":
                     case "-b":
                     {
-                        if (!TryConsumeValue(tokens, ref i, inlineValue, out string val))
+                        if (!TryConsumeValue(tokens, ref i, inlineValue, out string val, allowNegativeNumber: true))
                         {
                             command.Errors.Add("Brak wartości jasności po fladze --brightness.");
                         }
@@ -219,7 +223,12 @@ namespace AmbilightEngine.Core.Cli
             return command;
         }
 
-        private static bool TryConsumeValue(string[] tokens, ref int index, string? inlineValue, out string value)
+        private static bool TryConsumeValue(
+            string[] tokens,
+            ref int index,
+            string? inlineValue,
+            out string value,
+            bool allowNegativeNumber = false)
         {
             if (inlineValue is not null)
             {
@@ -230,8 +239,14 @@ namespace AmbilightEngine.Core.Cli
             if (index + 1 < tokens.Length)
             {
                 string next = tokens[index + 1]?.Trim() ?? string.Empty;
-                // Pozwól na wartości ujemne (np. --brightness -10), ale nie zjadaj kolejnej flagi "--..."
-                if (!next.StartsWith("--", StringComparison.Ordinal))
+                // Nie zjadaj kolejnej flagi (--... ani krótkich flag -p/-m/-b/-c/-s).
+                // Wartości ujemne (np. --brightness -10) są dozwolone tylko przy allowNegativeNumber.
+                bool isNextFlag = next.StartsWith("--", StringComparison.Ordinal) ||
+                                  IsShortFlagToken(next) ||
+                                  (next.StartsWith("-", StringComparison.Ordinal) &&
+                                   !(allowNegativeNumber && IsNegativeIntegerToken(next)));
+
+                if (!isNextFlag)
                 {
                     index++;
                     value = next.Trim('"');
@@ -241,6 +256,29 @@ namespace AmbilightEngine.Core.Cli
 
             value = string.Empty;
             return false;
+        }
+
+        private static bool IsShortFlagToken(string token)
+        {
+            if (token.Length < 2 || token[0] != '-' || token[1] == '-')
+            {
+                return false;
+            }
+
+            string flagPart = token.Contains('=') ? token[..token.IndexOf('=')] : token;
+            return flagPart.Equals("-p", StringComparison.OrdinalIgnoreCase) ||
+                   flagPart.Equals("-m", StringComparison.OrdinalIgnoreCase) ||
+                   flagPart.Equals("-b", StringComparison.OrdinalIgnoreCase) ||
+                   flagPart.Equals("-c", StringComparison.OrdinalIgnoreCase) ||
+                   flagPart.Equals("-s", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsNegativeIntegerToken(string token)
+        {
+            string trimmed = token.TrimEnd('%');
+            return trimmed.Length >= 2 &&
+                   trimmed[0] == '-' &&
+                   int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
         }
 
         internal static bool TryParseColor(string input, out (byte R, byte G, byte B) rgb)

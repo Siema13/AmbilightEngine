@@ -333,7 +333,12 @@ namespace AmbilightEngine.Core.Hardware
             while (idx < rdata.Length)
             {
                 byte len = rdata[idx++];
-                if (len == 0 || idx + len > rdata.Length)
+                if (len == 0)
+                {
+                    continue;
+                }
+
+                if (idx + len > rdata.Length)
                 {
                     break;
                 }

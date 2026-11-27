@@ -30,20 +30,58 @@ namespace AmbilightEngine
 
         private void OnEngineProfileChangedForMqtt(string profileName)
         {
-            MqttControlService? service = MqttService;
-            if (service is { IsConnected: true })
-            {
-                _ = service.PublishFullStateAsync();
-            }
+            PublishMqttStateSafe();
         }
 
         private void OnEngineStatusChangedForMqtt(EngineStatusInfo status)
         {
+            PublishMqttStateSafe();
+        }
+
+        private void PublishMqttStateSafe()
+        {
             MqttControlService? service = MqttService;
-            if (service is { IsConnected: true })
+            if (service is not { IsConnected: true })
             {
-                _ = service.PublishFullStateAsync();
+                return;
             }
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await service.PublishFullStateAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[MQTT] Błąd publikacji stanu: {ex.Message}");
+                }
+            });
+        }
+
+        /// <summary>
+        /// Informuje integrację MQTT o zmianie listy profili, aby zaktualizować encję select w Home Assistant.
+        /// </summary>
+        public void NotifyProfilesChangedForMqtt()
+        {
+            MqttControlService? service = MqttService;
+            if (service is not { IsConnected: true } || !Settings.MqttDiscoveryEnabled)
+            {
+                return;
+            }
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await service.PublishDiscoveryConfigsAsync().ConfigureAwait(false);
+                    await service.PublishFullStateAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[MQTT] Błąd aktualizacji discovery profili: {ex.Message}");
+                }
+            });
         }
 
         /// <summary>
@@ -94,7 +132,8 @@ namespace AmbilightEngine
             {
                 try
                 {
-                    service.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(2));
+                    // Uruchamiamy na puli wątków, aby uniknąć zakleszczenia SynchronizationContext wątku UI WinUI.
+                    Task.Run(() => service.DisposeAsync().AsTask()).Wait(TimeSpan.FromSeconds(2));
                 }
                 catch
                 {
@@ -152,6 +191,11 @@ namespace AmbilightEngine
 
             if (command.Blackout)
             {
+                if (!EngineHost.IsRunning)
+                {
+                    await EngineHost.EnsureWledConnectionAsync(hwnd);
+                }
+
                 await EngineHost.ToggleBlackoutAsync(cancellationToken);
                 executedActions.Add("przełączono blackout");
             }
@@ -179,6 +223,11 @@ namespace AmbilightEngine
                 AppProfile? profile = FindProfileByName(command.ProfileName);
                 if (profile is not null)
                 {
+                    if (!EngineHost.IsRunning)
+                    {
+                        await EngineHost.EnsureWledConnectionAsync(hwnd);
+                    }
+
                     EngineHost.ActivateProfile(profile, "CLI");
                     executedActions.Add($"profil: {profile.DisplayName}");
                 }
@@ -254,10 +303,7 @@ namespace AmbilightEngine
                 {
                 }
 
-                if (MqttService is { IsConnected: true })
-                {
-                    _ = MqttService.PublishFullStateAsync();
-                }
+                PublishMqttStateSafe();
 
                 string summary = string.Join(", ", executedActions);
                 if (!command.ShowWindow || executedActions.Count > 1)

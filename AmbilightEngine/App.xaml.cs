@@ -78,7 +78,7 @@ namespace AmbilightEngine
             }
 
             string[] rawArgs = Environment.GetCommandLineArgs();
-            string[] cliArgs = CliArgumentParser.StripExecutablePath(rawArgs);
+            string[] cliArgs = rawArgs.Length > 1 ? rawArgs[1..] : Array.Empty<string>();
 
             if (!acquired)
             {

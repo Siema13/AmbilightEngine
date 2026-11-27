@@ -180,31 +180,36 @@ namespace AmbilightEngine.Core.Hardware
             Action<byte[], IPAddress> onPacket)
         {
             UdpClient? client = null;
+            Task? resendTask = null;
+            using var resendCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             try
             {
                 client = new UdpClient(new IPEndPoint(localIp, 0));
                 client.MulticastLoopback = true;
 
                 // Pierwsza seria zapytań (unicast + multicast)
-                await client.SendAsync(ptrQueryUnicast, ptrQueryUnicast.Length, multicastEndpoint);
-                await client.SendAsync(ptrQueryMulticast, ptrQueryMulticast.Length, multicastEndpoint);
+                await client.SendAsync(ptrQueryUnicast, ptrQueryUnicast.Length, multicastEndpoint).ConfigureAwait(false);
+                await client.SendAsync(ptrQueryMulticast, ptrQueryMulticast.Length, multicastEndpoint).ConfigureAwait(false);
 
-                // Powtórzenie zapytania po 750 ms na wypadek utraty pakietu UDP
-                _ = Task.Run(async () =>
+                // Powtórzenie obu zapytań po 750 ms na wypadek utraty pakietu UDP
+                UdpClient capturedClient = client;
+                CancellationToken resendToken = resendCts.Token;
+                resendTask = Task.Run(async () =>
                 {
                     try
                     {
-                        await Task.Delay(750, ct);
-                        await client.SendAsync(ptrQueryUnicast, ptrQueryUnicast.Length, multicastEndpoint);
+                        await Task.Delay(750, resendToken).ConfigureAwait(false);
+                        await capturedClient.SendAsync(ptrQueryUnicast, ptrQueryUnicast.Length, multicastEndpoint).ConfigureAwait(false);
+                        await capturedClient.SendAsync(ptrQueryMulticast, ptrQueryMulticast.Length, multicastEndpoint).ConfigureAwait(false);
                     }
                     catch
                     {
                     }
-                }, ct);
+                }, CancellationToken.None);
 
                 while (!ct.IsCancellationRequested)
                 {
-                    UdpReceiveResult result = await client.ReceiveAsync(ct);
+                    UdpReceiveResult result = await client.ReceiveAsync(ct).ConfigureAwait(false);
                     onPacket(result.Buffer, result.RemoteEndPoint.Address);
                 }
             }
@@ -217,6 +222,18 @@ namespace AmbilightEngine.Core.Hardware
             }
             finally
             {
+                resendCts.Cancel();
+                if (resendTask is not null)
+                {
+                    try
+                    {
+                        await resendTask.ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                    }
+                }
+
                 client?.Dispose();
             }
         }

@@ -16,9 +16,12 @@ namespace AmbilightEngine.Core.Cli
     {
         public const string DefaultPipeName = "AmbilightEngine.Ipc.8A8D5208-50B5-43C9-87A2-52E61FC7C2B8";
 
+        private const int MaxServerInstances = 4;
+
         private readonly string pipeName;
         private readonly Func<CliCommand, CancellationToken, Task<IpcCommandResponse>> commandHandler;
         private readonly CancellationTokenSource cts = new();
+        private readonly SemaphoreSlim concurrencyGate = new(MaxServerInstances, MaxServerInstances);
         private Task? listenLoopTask;
         private bool disposed;
 
@@ -46,18 +49,59 @@ namespace AmbilightEngine.Core.Cli
             while (!ct.IsCancellationRequested)
             {
                 NamedPipeServerStream? serverStream = null;
+                bool gateAcquired = false;
                 try
                 {
+                    await concurrencyGate.WaitAsync(ct).ConfigureAwait(false);
+                    gateAcquired = true;
+
                     serverStream = new NamedPipeServerStream(
                         pipeName,
                         PipeDirection.InOut,
-                        maxNumberOfServerInstances: 4,
+                        maxNumberOfServerInstances: MaxServerInstances,
                         PipeTransmissionMode.Byte,
                         PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
 
                     await serverStream.WaitForConnectionAsync(ct).ConfigureAwait(false);
 
-                    await HandleConnectionAsync(serverStream, ct).ConfigureAwait(false);
+                    // Przekazujemy połączenie do osobnego zadania, aby pętla natychmiast otworzyła
+                    // kolejną instancję potoku dla szybkich wieloakcji ze Stream Decka.
+                    NamedPipeServerStream connectedStream = serverStream;
+                    serverStream = null;
+                    gateAcquired = false;
+
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            await HandleConnectionAsync(connectedStream, ct).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                        {
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[IPC] Błąd obsługi połączenia Named Pipe: {ex.Message}");
+                        }
+                        finally
+                        {
+                            try
+                            {
+                                await connectedStream.DisposeAsync().ConfigureAwait(false);
+                            }
+                            catch
+                            {
+                            }
+
+                            try
+                            {
+                                concurrencyGate.Release();
+                            }
+                            catch (ObjectDisposedException)
+                            {
+                            }
+                        }
+                    }, CancellationToken.None);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
@@ -84,6 +128,17 @@ namespace AmbilightEngine.Core.Cli
                             await serverStream.DisposeAsync().ConfigureAwait(false);
                         }
                         catch
+                        {
+                        }
+                    }
+
+                    if (gateAcquired)
+                    {
+                        try
+                        {
+                            concurrencyGate.Release();
+                        }
+                        catch (ObjectDisposedException)
                         {
                         }
                     }
@@ -147,12 +202,16 @@ namespace AmbilightEngine.Core.Cli
             try
             {
                 cts.Cancel();
+                listenLoopTask?.Wait(TimeSpan.FromMilliseconds(500));
             }
             catch
             {
             }
-
-            cts.Dispose();
+            finally
+            {
+                cts.Dispose();
+                concurrencyGate.Dispose();
+            }
         }
 
         public async ValueTask DisposeAsync()
@@ -168,7 +227,7 @@ namespace AmbilightEngine.Core.Cli
                 cts.Cancel();
                 if (listenLoopTask is not null)
                 {
-                    await listenLoopTask.WaitAsync(TimeSpan.FromSeconds(2));
+                    await listenLoopTask.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
                 }
             }
             catch
@@ -177,6 +236,7 @@ namespace AmbilightEngine.Core.Cli
             finally
             {
                 cts.Dispose();
+                concurrencyGate.Dispose();
             }
         }
     }
@@ -197,12 +257,16 @@ namespace AmbilightEngine.Core.Cli
                 : pipeName.Trim();
 
             TimeSpan effectiveTimeout = timeout ?? TimeSpan.FromSeconds(3);
+            if (effectiveTimeout < TimeSpan.FromMilliseconds(100))
+            {
+                effectiveTimeout = TimeSpan.FromMilliseconds(100);
+            }
 
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeoutCts.CancelAfter(effectiveTimeout);
 
             try
             {
+                timeoutCts.CancelAfter(effectiveTimeout);
                 await using var client = new NamedPipeClientStream(
                     serverName: ".",
                     pipeName: effectivePipe,

@@ -395,6 +395,7 @@ namespace AmbilightEngine.Pages
                 mainWindow.Settings.Profiles = new List<AppProfile>(profiles);
                 mainWindow.SettingsService.Save(mainWindow.Settings);
                 mainWindow.EngineHost.RefreshProfileList();
+                mainWindow.NotifyProfilesChangedForMqtt();
                 RefreshHotkeyLabels();
                 SaveStatusText.Text = "Zapisano profile aplikacji oraz profil domyślny.";
                 ShowInfo(

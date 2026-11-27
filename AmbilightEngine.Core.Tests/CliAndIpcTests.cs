@@ -99,4 +99,79 @@ public sealed class CliAndIpcTests
         Assert.False(res.Success);
         Assert.False(string.IsNullOrWhiteSpace(res.Message));
     }
+
+    [Fact]
+    public void Parse_ShortFlagMissingValueDoesNotSwallowNextShortFlag()
+    {
+        CliCommand cmd = CliArgumentParser.Parse(new[] { "-p", "-b", "50" });
+
+        Assert.True(cmd.HasErrors);
+        Assert.Null(cmd.ProfileName);
+        Assert.Equal(50, cmd.BrightnessPercent);
+    }
+
+    [Fact]
+    public void Parse_UnknownPositionalArgWithSlashReportsError()
+    {
+        CliCommand cmd = CliArgumentParser.Parse(new[] { "foo/bar" });
+
+        Assert.True(cmd.HasErrors);
+        Assert.False(cmd.HasExecutableAction);
+    }
+
+    [Fact]
+    public void Parse_NegativeRelativeBrightnessWithSpaceWorks()
+    {
+        CliCommand cmd = CliArgumentParser.Parse(new[] { "--brightness", "-15" });
+
+        Assert.False(cmd.HasErrors);
+        Assert.Equal(-15, cmd.BrightnessDelta);
+        Assert.Null(cmd.BrightnessPercent);
+    }
+
+    [Fact]
+    public async Task NamedPipeIpc_ZeroOrNegativeTimeoutDoesNotThrow()
+    {
+        string pipeName = $"AmbilightEngine.ZeroTimeout.{Guid.NewGuid():N}";
+        IpcCommandResponse resZero = await NamedPipeIpcClient.SendAsync(new[] { "--toggle" }, TimeSpan.Zero, pipeName);
+        IpcCommandResponse resNeg = await NamedPipeIpcClient.SendAsync(new[] { "--toggle" }, TimeSpan.FromMilliseconds(-50), pipeName);
+
+        Assert.False(resZero.Success);
+        Assert.False(resNeg.Success);
+    }
+
+    [Fact]
+    public async Task NamedPipeIpc_HandlesConcurrentMultiActionClients()
+    {
+        string pipeName = $"AmbilightEngine.Concurrent.{Guid.NewGuid():N}";
+        int concurrentActive = 0;
+        int maxConcurrent = 0;
+
+        await using var server = new NamedPipeIpcServer(async (cmd, ct) =>
+        {
+            int active = Interlocked.Increment(ref concurrentActive);
+            int snapshot;
+            do
+            {
+                snapshot = Volatile.Read(ref maxConcurrent);
+            } while (active > snapshot && Interlocked.CompareExchange(ref maxConcurrent, active, snapshot) != snapshot);
+
+            await Task.Delay(120, ct);
+            Interlocked.Decrement(ref concurrentActive);
+            return IpcCommandResponse.Ok($"b={cmd.BrightnessPercent}");
+        }, pipeName);
+
+        server.Start();
+
+        Task<IpcCommandResponse> t1 = NamedPipeIpcClient.SendAsync(new[] { "--brightness", "20" }, TimeSpan.FromSeconds(3), pipeName);
+        Task<IpcCommandResponse> t2 = NamedPipeIpcClient.SendAsync(new[] { "--brightness", "50" }, TimeSpan.FromSeconds(3), pipeName);
+        Task<IpcCommandResponse> t3 = NamedPipeIpcClient.SendAsync(new[] { "--brightness", "80" }, TimeSpan.FromSeconds(3), pipeName);
+
+        IpcCommandResponse[] results = await Task.WhenAll(t1, t2, t3);
+        Assert.All(results, r => Assert.True(r.Success));
+        Assert.Equal("b=20", results[0].Message);
+        Assert.Equal("b=50", results[1].Message);
+        Assert.Equal("b=80", results[2].Message);
+        Assert.True(maxConcurrent >= 2, $"Oczekiwano współbieżnej obsługi wielu klientów IPC, uzyskano maxConcurrent={maxConcurrent}.");
+    }
 }

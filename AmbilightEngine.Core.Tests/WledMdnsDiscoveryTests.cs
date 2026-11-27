@@ -133,6 +133,29 @@ public sealed class WledMdnsDiscoveryTests
         Assert.Equal(expected, MdnsPacketCodec.ExtractInstanceName(full));
     }
 
+    [Fact]
+    public void ParseResponse_TxtWithEmptyEntryContinuesParsingRemainingEntries()
+    {
+        var pkt = new List<byte>();
+        // Header: Response, QD=0, AN=1, NS=0, AR=0
+        pkt.AddRange(new byte[] { 0x00, 0x00, 0x84, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00 });
+        WriteLabels(pkt, "wled-desk", "_wled", "_tcp", "local");
+        WriteUInt16(pkt, (ushort)MdnsRecordType.TXT);
+        WriteUInt16(pkt, 1);
+        WriteUInt32(pkt, 120);
+
+        byte[] entry = Encoding.UTF8.GetBytes("mac=112233445566");
+        WriteUInt16(pkt, (ushort)(1 + 1 + entry.Length));
+        pkt.Add(0x00); // pusty wpis TXT (RFC 6763)
+        pkt.Add((byte)entry.Length);
+        pkt.AddRange(entry);
+
+        List<MdnsResourceRecord> records = MdnsPacketCodec.ParseResponse(pkt.ToArray());
+        var txt = Assert.Single(records);
+        Assert.NotNull(txt.TxtEntries);
+        Assert.Equal("112233445566", txt.TxtEntries!["mac"]);
+    }
+
     private static void WriteLabels(List<byte> buf, params string[] labels)
     {
         foreach (string label in labels)
