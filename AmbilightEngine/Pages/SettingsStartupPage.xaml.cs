@@ -114,6 +114,23 @@ namespace AmbilightEngine.Pages
             IdleTimeoutSlider.Value = settings.IdleTimeoutMinutes;
             IdleTimeoutValueText.Text = settings.IdleTimeoutMinutes.ToString();
 
+            NightScheduleToggle.IsOn = settings.EnableNightSchedule;
+            NightStartTimePicker.Time = new TimeSpan(
+                Math.Clamp(settings.NightScheduleStartHour, 0, 23),
+                Math.Clamp(settings.NightScheduleStartMinute, 0, 59),
+                0);
+            NightEndTimePicker.Time = new TimeSpan(
+                Math.Clamp(settings.NightScheduleEndHour, 0, 23),
+                Math.Clamp(settings.NightScheduleEndMinute, 0, 59),
+                0);
+            int nightBright = Math.Clamp(settings.NightModeBrightnessPercent, 10, 100);
+            NightBrightnessSlider.Value = nightBright;
+            NightBrightnessValueText.Text = $"{nightBright}%";
+            int nightKelvin = Math.Clamp(settings.NightModeWarmthKelvin, 2200, 6500);
+            NightKelvinSlider.Value = nightKelvin;
+            NightKelvinValueText.Text = $"{nightKelvin} K";
+            UpdateNightSchedulePanelState(settings.EnableNightSchedule);
+
             await LoadEffectsAndPalettesAsync();
 
             LoadAmbientConfigIntoUi(settings.LockScreenAmbient, LockScreenAmbientToggle, LockScreenAmbientPanel,
@@ -210,6 +227,60 @@ namespace AmbilightEngine.Pages
                     return;
                 }
             }
+        }
+
+        private void UpdateNightSchedulePanelState(bool enabled)
+        {
+            NightSchedulePanel.Opacity = enabled ? 1.0 : 0.45;
+            NightSchedulePanel.IsHitTestVisible = enabled;
+        }
+
+        private void NightScheduleToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            bool enabled = NightScheduleToggle.IsOn;
+            UpdateNightSchedulePanelState(enabled);
+            if (isLoadingUi || mainWindow is null) return;
+
+            mainWindow.Settings.EnableNightSchedule = enabled;
+            mainWindow.SettingsService.Save(mainWindow.Settings);
+        }
+
+        private void NightStartTimePicker_TimeChanged(object sender, TimePickerValueChangedEventArgs e)
+        {
+            if (isLoadingUi || mainWindow is null) return;
+
+            mainWindow.Settings.NightScheduleStartHour = e.NewTime.Hours;
+            mainWindow.Settings.NightScheduleStartMinute = e.NewTime.Minutes;
+            mainWindow.SettingsService.Save(mainWindow.Settings);
+        }
+
+        private void NightEndTimePicker_TimeChanged(object sender, TimePickerValueChangedEventArgs e)
+        {
+            if (isLoadingUi || mainWindow is null) return;
+
+            mainWindow.Settings.NightScheduleEndHour = e.NewTime.Hours;
+            mainWindow.Settings.NightScheduleEndMinute = e.NewTime.Minutes;
+            mainWindow.SettingsService.Save(mainWindow.Settings);
+        }
+
+        private void NightBrightnessSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+        {
+            int val = (int)Math.Round(e.NewValue);
+            NightBrightnessValueText.Text = $"{val}%";
+            if (isLoadingUi || mainWindow is null) return;
+
+            mainWindow.Settings.NightModeBrightnessPercent = val;
+            mainWindow.SettingsService.Save(mainWindow.Settings);
+        }
+
+        private void NightKelvinSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+        {
+            int val = (int)Math.Round(e.NewValue);
+            NightKelvinValueText.Text = $"{val} K";
+            if (isLoadingUi || mainWindow is null) return;
+
+            mainWindow.Settings.NightModeWarmthKelvin = val;
+            mainWindow.SettingsService.Save(mainWindow.Settings);
         }
 
         private void SettingsStartupPage_Unloaded(object sender, RoutedEventArgs e)

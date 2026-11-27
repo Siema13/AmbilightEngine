@@ -684,6 +684,41 @@
                                     Minimum="500" Maximum="10000" StepFrequency="100"
                                     ValueChanged="LowFpsWatchdogThresholdSlider_ValueChanged" />
                         </StackPanel>
+
+                        <MenuFlyoutSeparator Margin="0,4" />
+
+                        <TextBlock Text="HDR → SDR Tone Mapping (Windows HDR / Auto HDR)"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <ComboBox x:Name="HdrModeComboBox"
+                                  Header="Tryb przechwytywania HDR"
+                                  HorizontalAlignment="Stretch"
+                                  Style="{StaticResource SettingsComboBoxStyle}"
+                                  SelectionChanged="HdrModeComboBox_SelectionChanged">
+                            <ComboBoxItem Content="Automatyczny (wykryj HDR z Windows)" Tag="Auto" />
+                            <ComboBoxItem Content="Wyłączony (zawsze SDR)" Tag="Off" />
+                            <ComboBoxItem Content="Wymuś HDR (R16G16B16A16 Float)" Tag="ForceHdr" />
+                        </ComboBox>
+                        <StackPanel x:Name="HdrOptionsPanel" Spacing="10">
+                            <ComboBox x:Name="HdrAlgorithmComboBox"
+                                      Header="Algorytm mapowania tonalnego"
+                                      HorizontalAlignment="Stretch"
+                                      Style="{StaticResource SettingsComboBoxStyle}"
+                                      SelectionChanged="HdrAlgorithmComboBox_SelectionChanged">
+                                <ComboBoxItem Content="ACES Filmic (bogate kolory i kontrast)" Tag="Aces" />
+                                <ComboBoxItem Content="Reinhard (łagodne, naturalne przejścia)" Tag="Reinhard" />
+                            </ComboBox>
+                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="64" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Ekspozycja HDR" Style="{StaticResource SliderLabelTextStyle}" />
+                                <TextBlock x:Name="HdrExposureValueText" Style="{StaticResource SliderValueTextStyle}" Text="1.00" />
+                            </Grid>
+                            <Slider x:Name="HdrExposureSlider"
+                                    Minimum="0.5" Maximum="2.5" StepFrequency="0.05"
+                                    ValueChanged="HdrExposureSlider_ValueChanged" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border x:Name="DefaultProfileCard" Style="{StaticResource CardStyle}">

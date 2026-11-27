@@ -45,6 +45,68 @@ public sealed partial class SettingsImagePage
         LowFpsWatchdogThresholdSlider.Value = watchdogThreshold;
         LowFpsWatchdogThresholdValueText.Text = $"{watchdogThreshold} ms";
         UpdateWatchdogPanelState(settings.EnableLowFpsWatchdog);
+
+        HdrModeComboBox.SelectedIndex = settings.HdrToneMappingMode switch
+        {
+            HdrToneMappingMode.Off => 1,
+            HdrToneMappingMode.ForceHdr => 2,
+            _ => 0
+        };
+        HdrAlgorithmComboBox.SelectedIndex = settings.HdrToneMappingAlgorithm == HdrToneMappingAlgorithm.Reinhard ? 1 : 0;
+        double exposure = Math.Clamp(settings.HdrExposure, 0.5, 2.5);
+        HdrExposureSlider.Value = exposure;
+        HdrExposureValueText.Text = exposure.ToString("0.00");
+        UpdateHdrPanelState(settings.HdrToneMappingMode != HdrToneMappingMode.Off);
+    }
+
+    private void UpdateHdrPanelState(bool enabled)
+    {
+        HdrOptionsPanel.Opacity = enabled ? 1.0 : 0.45;
+        HdrOptionsPanel.IsHitTestVisible = enabled;
+    }
+
+    private void HdrModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.HdrToneMappingMode = HdrModeComboBox.SelectedIndex switch
+        {
+            1 => HdrToneMappingMode.Off,
+            2 => HdrToneMappingMode.ForceHdr,
+            _ => HdrToneMappingMode.Auto
+        };
+        UpdateHdrPanelState(settings.HdrToneMappingMode != HdrToneMappingMode.Off);
+        SaveImageSettings();
+    }
+
+    private void HdrAlgorithmComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.HdrToneMappingAlgorithm = HdrAlgorithmComboBox.SelectedIndex == 1
+            ? HdrToneMappingAlgorithm.Reinhard
+            : HdrToneMappingAlgorithm.Aces;
+        SaveImageSettings();
+    }
+
+    private void HdrExposureSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        double exposure = Math.Round(e.NewValue, 2);
+        HdrExposureValueText.Text = exposure.ToString("0.00");
+
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.HdrExposure = exposure;
+        SaveImageSettings();
     }
 
     private void UpdateWatchdogPanelState(bool enabled)

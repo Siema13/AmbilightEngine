@@ -30,6 +30,21 @@
         FadeOut = 1
     }
 
+    // Tryb obsługi HDR podczas przechwytywania ekranu (Windows HDR / Auto HDR).
+    public enum HdrToneMappingMode
+    {
+        Auto = 0,
+        Off = 1,
+        ForceHdr = 2
+    }
+
+    // Algorytm mapowania tonalnego HDR (scRGB float16) -> SDR (sRGB 8-bit).
+    public enum HdrToneMappingAlgorithm
+    {
+        Aces = 0,
+        Reinhard = 1
+    }
+
     // Rozszerzenie AmbilightSettings (klasa jest partial) o ustawienia przetwarzania obrazu:
     // wygładzanie i zachowanie przy czerni. Brak pól w starszym settings.json oznacza wartości
     // domyślne (EMA, wygaszenie), więc dotychczasowe zachowanie się nie zmienia.
@@ -54,5 +69,27 @@
         public int LowFpsWatchdogThresholdMs { get; set; } = 1500;
 
         public LowFpsWatchdogAction LowFpsWatchdogAction { get; set; } = LowFpsWatchdogAction.Freeze;
+
+        // Natywny HDR -> SDR Tone Mapping (Windows HDR / Auto HDR).
+        public HdrToneMappingMode HdrToneMappingMode { get; set; } = HdrToneMappingMode.Auto;
+
+        public HdrToneMappingAlgorithm HdrToneMappingAlgorithm { get; set; } = HdrToneMappingAlgorithm.Aces;
+
+        public double HdrExposure { get; set; } = 1.0;
+
+        // Harmonogram czasowy / tryb nocny (Day/Night Brightness & Whitepoint).
+        public bool EnableNightSchedule { get; set; } = false;
+
+        public int NightScheduleStartHour { get; set; } = 22;
+
+        public int NightScheduleStartMinute { get; set; } = 0;
+
+        public int NightScheduleEndHour { get; set; } = 7;
+
+        public int NightScheduleEndMinute { get; set; } = 0;
+
+        public int NightModeBrightnessPercent { get; set; } = 50;
+
+        public int NightModeWarmthKelvin { get; set; } = 3500;
     }
 }

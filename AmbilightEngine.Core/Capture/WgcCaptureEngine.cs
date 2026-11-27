@@ -8,6 +8,8 @@ using Vortice.Direct3D11;
 using Vortice.DXGI;
 using SharpGen.Runtime;
 using WinRT;
+using AmbilightEngine.Core.Processing;
+using AmbilightEngine.Core.SystemState;
 
 namespace AmbilightEngine.Core.Capture
 {
@@ -40,6 +42,8 @@ namespace AmbilightEngine.Core.Capture
         private ID3D11VideoProcessorOutputView? videoProcessorOutputView;
         private ID3D11Texture2D? downscaleTargetTexture;
         private bool isGpuDownscalingActive;
+        private bool isHdrActive;
+        private readonly HdrToneMapper hdrToneMapper = new();
 
         private readonly object frameLock = new object();
         private bool isRunning;
@@ -53,11 +57,15 @@ namespace AmbilightEngine.Core.Capture
         public bool EnableGpuDownscaling { get; set; } = true;
         public int DownscaleMaxWidth { get; set; } = 320;
         public int DownscaleMaxHeight { get; set; } = 180;
+        public bool EnableHdrCapture { get; set; } = false;
+        public HdrToneMappingAlgorithm HdrAlgorithm { get; set; } = HdrToneMappingAlgorithm.Aces;
+        public float HdrExposure { get; set; } = 1.0f;
         public int SourceWidth => currentWidth;
         public int SourceHeight => currentHeight;
         public int OutputWidth => outputWidth;
         public int OutputHeight => outputHeight;
         public bool IsGpuDownscalingActive => isGpuDownscalingActive;
+        public bool IsHdrActive => isHdrActive;
 
         public static (int Width, int Height) CalculateDownscaledSize(
             int sourceWidth,
@@ -132,11 +140,37 @@ namespace AmbilightEngine.Core.Capture
             {
                 currentWidth = targetItem.Size.Width;
                 currentHeight = targetItem.Size.Height;
+
+                DirectXPixelFormat pixelFormat = DirectXPixelFormat.B8G8R8A8UIntNormalized;
+                isHdrActive = false;
+
+                if (EnableHdrCapture)
+                {
+                    try
+                    {
+                        framePool = Direct3D11CaptureFramePool.Create(
+                            winrtDevice!,
+                            DirectXPixelFormat.R16G16B16A16Float,
+                            2,
+                            targetItem.Size);
+                        pixelFormat = DirectXPixelFormat.R16G16B16A16Float;
+                        isHdrActive = true;
+                        System.Diagnostics.Debug.WriteLine("[DIAG] WgcCaptureEngine: uruchomiono przechwytywanie HDR (R16G16B16A16Float).");
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine(
+                            $"[DIAG] WgcCaptureEngine: fallback z HDR do SDR ({ex.Message}).");
+                        framePool = null;
+                        isHdrActive = false;
+                    }
+                }
+
                 CreateStagingTexture(currentWidth, currentHeight);
 
-                framePool = Direct3D11CaptureFramePool.Create(
+                framePool ??= Direct3D11CaptureFramePool.Create(
                     winrtDevice!,
-                    DirectXPixelFormat.B8G8R8A8UIntNormalized,
+                    pixelFormat,
                     2,
                     targetItem.Size);
 
@@ -184,7 +218,10 @@ namespace AmbilightEngine.Core.Capture
                     currentWidth = frame.ContentSize.Width;
                     currentHeight = frame.ContentSize.Height;
                     CreateStagingTexture(currentWidth, currentHeight);
-                    framePool?.Recreate(winrtDevice!, DirectXPixelFormat.B8G8R8A8UIntNormalized, 2, frame.ContentSize);
+                    DirectXPixelFormat format = isHdrActive
+                        ? DirectXPixelFormat.R16G16B16A16Float
+                        : DirectXPixelFormat.B8G8R8A8UIntNormalized;
+                    framePool?.Recreate(winrtDevice!, format, 2, frame.ContentSize);
                     return;
                 }
 
@@ -276,7 +313,21 @@ namespace AmbilightEngine.Core.Capture
                 unsafe
                 {
                     var rawPixels = new ReadOnlySpan<byte>(mappedResource.DataPointer.ToPointer(), totalBytes);
-                    OnFrameCaptured?.Invoke(rawPixels, effectiveWidth, effectiveHeight, stride);
+                    if (isHdrActive)
+                    {
+                        ReadOnlySpan<byte> sdrBgra = hdrToneMapper.ConvertRgba16FToBgra8(
+                            rawPixels,
+                            effectiveWidth,
+                            effectiveHeight,
+                            stride,
+                            HdrAlgorithm,
+                            HdrExposure);
+                        OnFrameCaptured?.Invoke(sdrBgra, effectiveWidth, effectiveHeight, effectiveWidth * 4);
+                    }
+                    else
+                    {
+                        OnFrameCaptured?.Invoke(rawPixels, effectiveWidth, effectiveHeight, stride);
+                    }
                 }
             }
             finally
@@ -318,13 +369,15 @@ namespace AmbilightEngine.Core.Capture
 
             stagingTexture?.Dispose();
 
+            Format textureFormat = isHdrActive ? Format.R16G16B16A16_Float : Format.B8G8R8A8_UNorm;
+
             var textureDesc = new Texture2DDescription
             {
                 Width = (uint)outputWidth,
                 Height = (uint)outputHeight,
                 MipLevels = 1,
                 ArraySize = 1,
-                Format = Format.B8G8R8A8_UNorm,
+                Format = textureFormat,
                 SampleDescription = new SampleDescription(1, 0),
                 Usage = ResourceUsage.Staging,
                 BindFlags = BindFlags.None,
@@ -346,7 +399,7 @@ namespace AmbilightEngine.Core.Capture
                     Height = (uint)dstHeight,
                     MipLevels = 1,
                     ArraySize = 1,
-                    Format = Format.B8G8R8A8_UNorm,
+                    Format = isHdrActive ? Format.R16G16B16A16_Float : Format.B8G8R8A8_UNorm,
                     SampleDescription = new SampleDescription(1, 0),
                     Usage = ResourceUsage.Default,
                     BindFlags = BindFlags.RenderTarget,
@@ -409,7 +462,7 @@ namespace AmbilightEngine.Core.Capture
                 Height = (uint)currentHeight,
                 MipLevels = 1,
                 ArraySize = 1,
-                Format = Format.B8G8R8A8_UNorm,
+                Format = isHdrActive ? Format.R16G16B16A16_Float : Format.B8G8R8A8_UNorm,
                 SampleDescription = new SampleDescription(1, 0),
                 Usage = ResourceUsage.Staging,
                 BindFlags = BindFlags.None,

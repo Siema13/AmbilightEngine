@@ -284,6 +284,7 @@ namespace AmbilightEngine
                     $"[DIAG] Borderless Capture: wynik zgody Windows = {borderlessAccess}.");
 
                 GraphicsCaptureItem? item;
+                IntPtr selectedMonitorHandle = IntPtr.Zero;
 
                 if (settings.AutoStartWithDefaultMonitor)
                 {
@@ -301,6 +302,7 @@ namespace AmbilightEngine
                             hmonitor = MonitorCaptureHelper.GetPrimaryMonitorHandle(windowHandle);
                         }
 
+                        selectedMonitorHandle = hmonitor;
                         item = MonitorCaptureHelper.CreateItemForMonitor(hmonitor);
                         SetStatus(EngineStatusInfo.Starting("Automatycznie wybrano monitor."));
                     }
@@ -346,9 +348,19 @@ namespace AmbilightEngine
 
                 captureEngine?.Dispose();
 
+                bool enableHdr = settings.HdrToneMappingMode switch
+                {
+                    HdrToneMappingMode.ForceHdr => true,
+                    HdrToneMappingMode.Off => false,
+                    _ => HdrDisplayDetector.IsMonitorHdr(selectedMonitorHandle)
+                };
+
                 captureEngine = new WgcCaptureEngine
                 {
-                    IsBorderRequired = !canDisableCaptureBorder
+                    IsBorderRequired = !canDisableCaptureBorder,
+                    EnableHdrCapture = enableHdr,
+                    HdrAlgorithm = settings.HdrToneMappingAlgorithm,
+                    HdrExposure = (float)Math.Clamp(settings.HdrExposure, 0.2, 4.0)
                 };
 
                 pipelineManager?.Dispose();
@@ -1509,6 +1521,12 @@ namespace AmbilightEngine
         // Czułość/MinBrightness - jedna, spójna ścieżka konfiguracji.
         public void ApplyLiveSettings()
         {
+            if (captureEngine is not null)
+            {
+                captureEngine.HdrAlgorithm = settings.HdrToneMappingAlgorithm;
+                captureEngine.HdrExposure = (float)Math.Clamp(settings.HdrExposure, 0.2, 4.0);
+            }
+
             if (imageProcessor == null)
             {
                 return;

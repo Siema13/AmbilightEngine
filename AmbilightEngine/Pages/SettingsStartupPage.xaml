@@ -146,6 +146,86 @@
 
                         <TextBlock Text="Po tym czasie bez ruchu myszy/klawiatury aktywuje się efekt skonfigurowany w karcie 'Bezczynność' poniżej."
                                    Style="{StaticResource SectionSubTextStyle}" />
+
+                        <MenuFlyoutSeparator Margin="0,4" />
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Harmonogram nocny (Tryb nocny)"
+                                           Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="Automatycznie obniża jasność i ociepla punkt bieli LED w godzinach nocnych."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="NightScheduleToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent="Włączony"
+                                          OffContent="Wyłączony"
+                                          Toggled="NightScheduleToggle_Toggled" />
+                        </Grid>
+
+                        <StackPanel x:Name="NightSchedulePanel" Spacing="10">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TimePicker x:Name="NightStartTimePicker"
+                                            Grid.Column="0"
+                                            Header="Start trybu nocnego"
+                                            ClockIdentifier="24HourClock"
+                                            HorizontalAlignment="Stretch"
+                                            TimeChanged="NightStartTimePicker_TimeChanged" />
+                                <TimePicker x:Name="NightEndTimePicker"
+                                            Grid.Column="1"
+                                            Header="Koniec trybu nocnego"
+                                            ClockIdentifier="24HourClock"
+                                            HorizontalAlignment="Stretch"
+                                            TimeChanged="NightEndTimePicker_TimeChanged" />
+                            </Grid>
+
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Jasność w trybie nocnym (%)"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="NightBrightnessValueText"
+                                           Grid.Column="1"
+                                           VerticalAlignment="Center"
+                                           Text="50%" />
+                            </Grid>
+                            <Slider x:Name="NightBrightnessSlider"
+                                    Minimum="10"
+                                    Maximum="100"
+                                    StepFrequency="5"
+                                    ValueChanged="NightBrightnessSlider_ValueChanged" />
+
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Ocieplenie bieli w nocy (K)"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="NightKelvinValueText"
+                                           Grid.Column="1"
+                                           VerticalAlignment="Center"
+                                           Text="3500 K" />
+                            </Grid>
+                            <Slider x:Name="NightKelvinSlider"
+                                    Minimum="2200"
+                                    Maximum="6500"
+                                    StepFrequency="100"
+                                    ValueChanged="NightKelvinSlider_ValueChanged" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border x:Name="EkranBlokadyCard" Style="{StaticResource CardStyle}">

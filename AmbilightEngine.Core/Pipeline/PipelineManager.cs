@@ -116,9 +116,11 @@ namespace AmbilightEngine.Core.Pipeline
         private long framesSent;
         private long lastFrameTimestampTicks;
         private volatile bool isWatchdogTriggered;
+        private NightScheduleFactors cachedNightFactors = NightScheduleFactors.Identity;
         public double CurrentCaptureFps { get; private set; }
         public double CurrentSendFps { get; private set; }
         public bool IsWatchdogTriggered => isWatchdogTriggered;
+        public bool IsNightScheduleActive => cachedNightFactors.IsActive;
         public event Action<bool>? WatchdogStateChanged;
 
         // Podsystem audio-reaktywny - działa CAŁKOWICIE równolegle do głównego potoku
@@ -194,6 +196,7 @@ namespace AmbilightEngine.Core.Pipeline
             isRunning = true;
             Interlocked.Exchange(ref lastFrameTimestampTicks, 0);
             isWatchdogTriggered = false;
+            cachedNightFactors = NightScheduleEvaluator.Evaluate(settings, TimeOnly.FromDateTime(DateTime.Now));
             fpsStopwatch.Restart();
 
             outputDevice.Open();
@@ -971,8 +974,9 @@ namespace AmbilightEngine.Core.Pipeline
     ReadOnlySpan<RgbColor> sourceFrame)
         {
             int brightnessPercent = settings.MasterBrightnessPercent;
+            NightScheduleFactors night = cachedNightFactors;
 
-            if (brightnessPercent >= 100)
+            if (brightnessPercent >= 100 && !night.IsActive)
             {
                 return sourceFrame;
             }
@@ -983,7 +987,10 @@ namespace AmbilightEngine.Core.Pipeline
                 masterBrightnessFrame = new RgbColor[sourceFrame.Length];
             }
 
-            float multiplier = brightnessPercent / 100f;
+            float baseMultiplier = (brightnessPercent / 100f) * night.BrightnessScale;
+            float mulR = baseMultiplier * night.RedScale;
+            float mulG = baseMultiplier * night.GreenScale;
+            float mulB = baseMultiplier * night.BlueScale;
 
             for (int index = 0; index < sourceFrame.Length; index++)
             {
@@ -991,15 +998,15 @@ namespace AmbilightEngine.Core.Pipeline
 
                 masterBrightnessFrame[index] = new RgbColor(
                     (byte)Math.Clamp(
-                        MathF.Round(color.R * multiplier),
+                        MathF.Round(color.R * mulR),
                         0f,
                         255f),
                     (byte)Math.Clamp(
-                        MathF.Round(color.G * multiplier),
+                        MathF.Round(color.G * mulG),
                         0f,
                         255f),
                     (byte)Math.Clamp(
-                        MathF.Round(color.B * multiplier),
+                        MathF.Round(color.B * mulB),
                         0f,
                         255f));
             }
@@ -1048,6 +1055,7 @@ namespace AmbilightEngine.Core.Pipeline
                 {
                     await Task.Delay(250, cts.Token);
 
+                    cachedNightFactors = NightScheduleEvaluator.Evaluate(settings, TimeOnly.FromDateTime(DateTime.Now));
                     EvaluateLowFpsWatchdog();
 
                     double elapsedSeconds = fpsStopwatch.Elapsed.TotalSeconds;
