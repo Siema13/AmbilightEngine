@@ -34,7 +34,8 @@ public sealed partial class EffectsStudioWindow : Window
 
     private StudioTool currentTool = StudioTool.Brush;
     private Color currentBrushColor = Color.FromArgb(255, 255, 110, 20);
-    private int brushRadius = 1; // 1 -> 3 diody (0 -> 1, 2 -> 5 itd.)
+    private int brushRadius = 1;
+    private int selectedLayerIndex;
     private int selectedFrameIndex;
     private bool isSyncingUi = true;
     private bool isPainting;
@@ -66,7 +67,8 @@ public sealed partial class EffectsStudioWindow : Window
             }
         };
 
-        SetWindowSize(1180, 760);
+        SetWindowSize(1340, 820);
+        LiveWledPreviewToggle.IsOn = true;
         SyncUiFromConfig();
         Closed += EffectsStudioWindow_Closed;
     }
@@ -87,7 +89,7 @@ public sealed partial class EffectsStudioWindow : Window
 
     private static CustomDiyEffectConfig CloneOrCreateConfig(CustomDiyEffectConfig? source, int targetLedCount)
     {
-        if (source is null || source.Frames.Count == 0)
+        if (source is null || (source.Layers.Count == 0 && source.Frames.Count == 0))
         {
             return CustomDiyEffectConfig.CreateDefault(targetLedCount);
         }
@@ -102,18 +104,49 @@ public sealed partial class EffectsStudioWindow : Window
                 .Select(g => new DiyGradientStop { Offset = g.Offset, R = g.R, G = g.G, B = g.B })
                 .ToList(),
             Frames = source.Frames
-                .Select(f => new DiyAnimationFrame
+                .Select(f => CloneFrame(f, targetLedCount))
+                .ToList(),
+            Layers = source.Layers
+                .Select(l => new DiyEffectLayer
                 {
-                    Name = f.Name,
-                    DurationMs = f.DurationMs,
-                    TransitionMs = f.TransitionMs,
-                    LedColors = NormalizeLedList(f.LedColors, targetLedCount)
+                    Name = l.Name,
+                    IsVisible = l.IsVisible,
+                    OpacityPercent = l.OpacityPercent,
+                    BlendMode = l.BlendMode,
+                    MotionMode = l.MotionMode,
+                    Speed = l.Speed,
+                    Intensity = l.Intensity,
+                    Density = l.Density,
+                    ReverseDirection = l.ReverseDirection,
+                    Frames = l.Frames.Select(f => CloneFrame(f, targetLedCount)).ToList()
                 })
                 .ToList()
         };
 
+        // Migracja starszego projektu 1-warstwowego do Layers[0]
+        if (clone.Layers.Count == 0 && clone.Frames.Count > 0)
+        {
+            clone.Layers.Add(new DiyEffectLayer
+            {
+                Name = "Warstwa 1",
+                MotionMode = clone.MotionMode,
+                Speed = clone.Speed,
+                Intensity = clone.Intensity,
+                ReverseDirection = clone.ReverseDirection,
+                Frames = clone.Frames.Select(f => CloneFrame(f, targetLedCount)).ToList()
+            });
+        }
+
         return clone;
     }
+
+    private static DiyAnimationFrame CloneFrame(DiyAnimationFrame f, int targetLedCount) => new()
+    {
+        Name = f.Name,
+        DurationMs = f.DurationMs,
+        TransitionMs = f.TransitionMs,
+        LedColors = NormalizeLedList(f.LedColors, targetLedCount)
+    };
 
     private static List<uint> NormalizeLedList(List<uint> src, int count)
     {
@@ -133,6 +166,29 @@ public sealed partial class EffectsStudioWindow : Window
         return list;
     }
 
+    private DiyEffectLayer GetSelectedLayer()
+    {
+        if (workingConfig.Layers.Count == 0)
+        {
+            workingConfig.Layers.Add(DiyEffectLayer.CreateGradientLayer("Warstwa 1", ledCount, workingConfig.GradientStops));
+        }
+
+        selectedLayerIndex = Math.Clamp(selectedLayerIndex, 0, workingConfig.Layers.Count - 1);
+        return workingConfig.Layers[selectedLayerIndex];
+    }
+
+    private DiyAnimationFrame GetSelectedFrame()
+    {
+        DiyEffectLayer layer = GetSelectedLayer();
+        if (layer.Frames.Count == 0)
+        {
+            layer.Frames.AddRange(DiyEffectLayer.CreateGradientLayer(layer.Name, ledCount, workingConfig.GradientStops).Frames);
+        }
+
+        selectedFrameIndex = Math.Clamp(selectedFrameIndex, 0, layer.Frames.Count - 1);
+        return layer.Frames[selectedFrameIndex];
+    }
+
     private void SyncUiFromConfig()
     {
         isSyncingUi = true;
@@ -141,14 +197,22 @@ public sealed partial class EffectsStudioWindow : Window
             BrushColorPicker.Color = currentBrushColor;
             BrushColorSwatchButton.Background = new SolidColorBrush(currentBrushColor);
 
-            MotionModeComboBox.SelectedIndex = (int)workingConfig.MotionMode;
-            SpeedSlider.Value = Math.Clamp(workingConfig.Speed, 5, 100);
+            DiyEffectLayer layer = GetSelectedLayer();
+            MotionModeComboBox.SelectedIndex = Math.Clamp((int)layer.MotionMode, 0, 11);
+            SpeedSlider.Value = Math.Clamp(layer.Speed, 5, 100);
             SpeedValueText.Text = $"{(int)SpeedSlider.Value}%";
-            IntensitySlider.Value = Math.Clamp(workingConfig.Intensity, 10, 100);
+            IntensitySlider.Value = Math.Clamp(layer.Intensity, 10, 100);
             IntensityValueText.Text = $"{(int)IntensitySlider.Value}%";
-            ReverseDirectionToggle.IsOn = workingConfig.ReverseDirection;
+            DensitySlider.Value = Math.Clamp(layer.Density, 5, 100);
+            DensityValueText.Text = $"{(int)DensitySlider.Value}%";
+            ReverseDirectionToggle.IsOn = layer.ReverseDirection;
+
+            LayerBlendModeComboBox.SelectedIndex = Math.Clamp((int)layer.BlendMode, 0, 3);
+            LayerOpacitySlider.Value = Math.Clamp(layer.OpacityPercent, 0, 100);
+            LayerOpacityValueText.Text = $"{layer.OpacityPercent}%";
 
             RebuildGradientStopsUi();
+            RebuildLayersListUi();
             RebuildTimelineUi();
             SyncFrameTimingSliders();
             LedStudioCanvas.Invalidate();
@@ -172,7 +236,165 @@ public sealed partial class EffectsStudioWindow : Window
         }
     }
 
-    // ── Narzędzia malowania ──────────────────────────────────────────────────
+    // ── Warstwy (Layers) ─────────────────────────────────────────────────────
+
+    private void RebuildLayersListUi()
+    {
+        LayersListPanel.Children.Clear();
+        for (int i = workingConfig.Layers.Count - 1; i >= 0; i--)
+        {
+            int idx = i;
+            DiyEffectLayer layer = workingConfig.Layers[i];
+            bool isSelected = i == selectedLayerIndex;
+
+            var visCheck = new CheckBox
+            {
+                IsChecked = layer.IsVisible,
+                MinWidth = 0,
+                Padding = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            visCheck.Checked += (_, _) => { layer.IsVisible = true; LedStudioCanvas.Invalidate(); PushLiveToEngineIfEnabled(); };
+            visCheck.Unchecked += (_, _) => { layer.IsVisible = false; LedStudioCanvas.Invalidate(); PushLiveToEngineIfEnabled(); };
+
+            var info = new StackPanel
+            {
+                Spacing = 1,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = layer.Name,
+                        Foreground = new SolidColorBrush(Colors.White),
+                        FontSize = 12,
+                        FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
+                    },
+                    new TextBlock
+                    {
+                        Text = $"{layer.BlendMode} · {layer.OpacityPercent}% · {layer.MotionMode}",
+                        Foreground = new SolidColorBrush(Color.FromArgb(200, 148, 163, 184)),
+                        FontSize = 10
+                    }
+                }
+            };
+
+            var rowGrid = new Grid { ColumnSpacing = 8 };
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Grid.SetColumn(visCheck, 0);
+            Grid.SetColumn(info, 1);
+            rowGrid.Children.Add(visCheck);
+            rowGrid.Children.Add(info);
+
+            var card = new Border
+            {
+                Padding = new Thickness(8, 6, 8, 6),
+                CornerRadius = new CornerRadius(9),
+                BorderThickness = new Thickness(isSelected ? 2 : 1),
+                BorderBrush = new SolidColorBrush(isSelected
+                    ? Color.FromArgb(255, 96, 165, 250)
+                    : Color.FromArgb(45, 255, 255, 255)),
+                Background = new SolidColorBrush(isSelected
+                    ? Color.FromArgb(45, 59, 130, 246)
+                    : Color.FromArgb(20, 255, 255, 255)),
+                Child = rowGrid
+            };
+
+            card.PointerPressed += (_, _) =>
+            {
+                selectedLayerIndex = idx;
+                selectedFrameIndex = 0;
+                SyncUiFromConfig();
+            };
+
+            LayersListPanel.Children.Add(card);
+        }
+
+        DeleteLayerButton.IsEnabled = workingConfig.Layers.Count > 1;
+    }
+
+    private void AddLayerButton_Click(object sender, RoutedEventArgs e)
+    {
+        var layer = new DiyEffectLayer
+        {
+            Name = $"Warstwa {workingConfig.Layers.Count + 1}",
+            BlendMode = DiyBlendMode.Add,
+            MotionMode = DiyMotionMode.Meteor,
+            OpacityPercent = 100
+        };
+        var frame = new DiyAnimationFrame { Name = "Klatka 1", DurationMs = 1000, TransitionMs = 400 };
+        uint packed = CustomDiyEffectConfig.PackRgb(currentBrushColor.R, currentBrushColor.G, currentBrushColor.B);
+        for (int i = 0; i < ledCount; i++) frame.LedColors.Add(packed);
+        layer.Frames.Add(frame);
+
+        workingConfig.Layers.Add(layer);
+        selectedLayerIndex = workingConfig.Layers.Count - 1;
+        selectedFrameIndex = 0;
+        SyncUiFromConfig();
+        PushLiveToEngineIfEnabled();
+    }
+
+    private void DuplicateLayerButton_Click(object sender, RoutedEventArgs e)
+    {
+        DiyEffectLayer src = GetSelectedLayer();
+        var copy = new DiyEffectLayer
+        {
+            Name = $"{src.Name} (kopia)",
+            IsVisible = src.IsVisible,
+            OpacityPercent = src.OpacityPercent,
+            BlendMode = src.BlendMode,
+            MotionMode = src.MotionMode,
+            Speed = src.Speed,
+            Intensity = src.Intensity,
+            Density = src.Density,
+            ReverseDirection = src.ReverseDirection,
+            Frames = src.Frames.Select(f => CloneFrame(f, ledCount)).ToList()
+        };
+        workingConfig.Layers.Insert(selectedLayerIndex + 1, copy);
+        selectedLayerIndex++;
+        SyncUiFromConfig();
+        PushLiveToEngineIfEnabled();
+    }
+
+    private void DeleteLayerButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (workingConfig.Layers.Count <= 1) return;
+
+        workingConfig.Layers.RemoveAt(selectedLayerIndex);
+        selectedLayerIndex = Math.Clamp(selectedLayerIndex, 0, workingConfig.Layers.Count - 1);
+        selectedFrameIndex = 0;
+        SyncUiFromConfig();
+        PushLiveToEngineIfEnabled();
+    }
+
+    private void LayerBlendModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isSyncingUi || workingConfig is null) return;
+
+        DiyEffectLayer layer = GetSelectedLayer();
+        layer.BlendMode = (DiyBlendMode)Math.Clamp(LayerBlendModeComboBox.SelectedIndex, 0, 3);
+        RebuildLayersListUi();
+        LedStudioCanvas.Invalidate();
+        PushLiveToEngineIfEnabled();
+    }
+
+    private void LayerOpacitySlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        int val = (int)Math.Round(e.NewValue);
+        if (LayerOpacityValueText is not null)
+        {
+            LayerOpacityValueText.Text = $"{val}%";
+        }
+
+        if (isSyncingUi || workingConfig is null) return;
+
+        GetSelectedLayer().OpacityPercent = val;
+        RebuildLayersListUi();
+        LedStudioCanvas.Invalidate();
+        PushLiveToEngineIfEnabled();
+    }
+
+    // ── Narzędzia malowania i przekształceń klatki ───────────────────────────
 
     private void ToolButton_Click(object sender, RoutedEventArgs e)
     {
@@ -207,11 +429,64 @@ public sealed partial class EffectsStudioWindow : Window
     {
         DiyAnimationFrame frame = GetSelectedFrame();
         uint packed = CustomDiyEffectConfig.PackRgb(currentBrushColor.R, currentBrushColor.G, currentBrushColor.B);
-        for (int i = 0; i < frame.LedColors.Count; i++)
-        {
-            frame.LedColors[i] = packed;
-        }
+        for (int i = 0; i < frame.LedColors.Count; i++) frame.LedColors[i] = packed;
 
+        RebuildTimelineUi();
+        LedStudioCanvas.Invalidate();
+        PushLiveToEngineIfEnabled();
+    }
+
+    private void MirrorFrameButton_Click(object sender, RoutedEventArgs e)
+    {
+        DiyAnimationFrame frame = GetSelectedFrame();
+        int half = frame.LedColors.Count / 2;
+        for (int i = 0; i < half; i++)
+        {
+            frame.LedColors[frame.LedColors.Count - 1 - i] = frame.LedColors[i];
+        }
+        RebuildTimelineUi();
+        LedStudioCanvas.Invalidate();
+        PushLiveToEngineIfEnabled();
+    }
+
+    private void ShiftLeftButton_Click(object sender, RoutedEventArgs e) => ShiftFrame(-2);
+    private void ShiftRightButton_Click(object sender, RoutedEventArgs e) => ShiftFrame(2);
+
+    private void ShiftFrame(int delta)
+    {
+        DiyAnimationFrame frame = GetSelectedFrame();
+        int n = frame.LedColors.Count;
+        if (n < 2) return;
+
+        var copy = new List<uint>(frame.LedColors);
+        for (int i = 0; i < n; i++)
+        {
+            int src = ((i - delta) % n + n) % n;
+            frame.LedColors[i] = copy[src];
+        }
+        RebuildTimelineUi();
+        LedStudioCanvas.Invalidate();
+        PushLiveToEngineIfEnabled();
+    }
+
+    private void BlurFrameButton_Click(object sender, RoutedEventArgs e)
+    {
+        DiyAnimationFrame frame = GetSelectedFrame();
+        int n = frame.LedColors.Count;
+        if (n < 3) return;
+
+        var copy = new List<uint>(frame.LedColors);
+        for (int i = 0; i < n; i++)
+        {
+            (byte r0, byte g0, byte b0) = CustomDiyEffectConfig.UnpackRgb(copy[(i - 1 + n) % n]);
+            (byte r1, byte g1, byte b1) = CustomDiyEffectConfig.UnpackRgb(copy[i]);
+            (byte r2, byte g2, byte b2) = CustomDiyEffectConfig.UnpackRgb(copy[(i + 1) % n]);
+
+            byte r = (byte)((r0 + r1 * 2 + r2) / 4);
+            byte g = (byte)((g0 + g1 * 2 + g2) / 4);
+            byte b = (byte)((b0 + b1 * 2 + b2) / 4);
+            frame.LedColors[i] = CustomDiyEffectConfig.PackRgb(r, g, b);
+        }
         RebuildTimelineUi();
         LedStudioCanvas.Invalidate();
         PushLiveToEngineIfEnabled();
@@ -234,9 +509,9 @@ public sealed partial class EffectsStudioWindow : Window
 
             var btn = new Button
             {
-                Width = 32,
-                Height = 32,
-                CornerRadius = new CornerRadius(16),
+                Width = 30,
+                Height = 30,
+                CornerRadius = new CornerRadius(15),
                 Padding = new Thickness(0),
                 BorderThickness = new Thickness(1.5),
                 BorderBrush = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255)),
@@ -305,29 +580,18 @@ public sealed partial class EffectsStudioWindow : Window
         PushLiveToEngineIfEnabled();
     }
 
-    // ── Oś czasu klatek ──────────────────────────────────────────────────────
-
-    private DiyAnimationFrame GetSelectedFrame()
-    {
-        if (workingConfig.Frames.Count == 0)
-        {
-            workingConfig.Frames.AddRange(CustomDiyEffectConfig.CreateDefault(ledCount).Frames);
-        }
-
-        selectedFrameIndex = Math.Clamp(selectedFrameIndex, 0, workingConfig.Frames.Count - 1);
-        return workingConfig.Frames[selectedFrameIndex];
-    }
+    // ── Oś czasu klatek aktywnej warstwy ─────────────────────────────────────
 
     private void RebuildTimelineUi()
     {
+        DiyEffectLayer layer = GetSelectedLayer();
         FramesTimelinePanel.Children.Clear();
-        for (int i = 0; i < workingConfig.Frames.Count; i++)
+        for (int i = 0; i < layer.Frames.Count; i++)
         {
             int idx = i;
-            DiyAnimationFrame frame = workingConfig.Frames[i];
+            DiyAnimationFrame frame = layer.Frames[i];
             bool isSelected = i == selectedFrameIndex;
 
-            // Miniatura koloru z 3 próbek klatki
             (byte r0, byte g0, byte b0) = CustomDiyEffectConfig.UnpackRgb(frame.LedColors.Count > 0 ? frame.LedColors[0] : 0);
             (byte r1, byte g1, byte b1) = CustomDiyEffectConfig.UnpackRgb(frame.LedColors.Count > 0 ? frame.LedColors[frame.LedColors.Count / 2] : 0);
             var previewBrush = new LinearGradientBrush
@@ -343,7 +607,7 @@ public sealed partial class EffectsStudioWindow : Window
 
             var card = new Border
             {
-                Width = 96,
+                Width = 92,
                 Padding = new Thickness(8, 6, 8, 6),
                 CornerRadius = new CornerRadius(10),
                 BorderThickness = new Thickness(isSelected ? 2 : 1),
@@ -358,7 +622,7 @@ public sealed partial class EffectsStudioWindow : Window
                     Spacing = 4,
                     Children =
                     {
-                        new Border { Height = 12, CornerRadius = new CornerRadius(4), Background = previewBrush },
+                        new Border { Height = 10, CornerRadius = new CornerRadius(4), Background = previewBrush },
                         new TextBlock
                         {
                             Text = $"Klatka {i + 1}",
@@ -390,7 +654,7 @@ public sealed partial class EffectsStudioWindow : Window
             FramesTimelinePanel.Children.Add(card);
         }
 
-        DeleteFrameButton.IsEnabled = workingConfig.Frames.Count > 1;
+        DeleteFrameButton.IsEnabled = layer.Frames.Count > 1;
     }
 
     private void SyncFrameTimingSliders()
@@ -413,19 +677,20 @@ public sealed partial class EffectsStudioWindow : Window
 
     private void AddFrameButton_Click(object sender, RoutedEventArgs e)
     {
+        DiyEffectLayer layer = GetSelectedLayer();
         DiyAnimationFrame current = GetSelectedFrame();
         var next = new DiyAnimationFrame
         {
-            Name = $"Klatka {workingConfig.Frames.Count + 1}",
+            Name = $"Klatka {layer.Frames.Count + 1}",
             DurationMs = current.DurationMs,
             TransitionMs = current.TransitionMs,
             LedColors = Enumerable.Repeat(CustomDiyEffectConfig.PackRgb(currentBrushColor.R, currentBrushColor.G, currentBrushColor.B), ledCount).ToList()
         };
-        workingConfig.Frames.Insert(selectedFrameIndex + 1, next);
+        layer.Frames.Insert(selectedFrameIndex + 1, next);
         selectedFrameIndex++;
-        if (workingConfig.Frames.Count > 1 && workingConfig.MotionMode == DiyMotionMode.Static)
+        if (layer.Frames.Count > 1 && layer.MotionMode == DiyMotionMode.Static)
         {
-            workingConfig.MotionMode = DiyMotionMode.KeyframeSequence;
+            layer.MotionMode = DiyMotionMode.KeyframeSequence;
             MotionModeComboBox.SelectedIndex = (int)DiyMotionMode.KeyframeSequence;
         }
         RebuildTimelineUi();
@@ -436,15 +701,11 @@ public sealed partial class EffectsStudioWindow : Window
 
     private void DuplicateFrameButton_Click(object sender, RoutedEventArgs e)
     {
+        DiyEffectLayer layer = GetSelectedLayer();
         DiyAnimationFrame current = GetSelectedFrame();
-        var copy = new DiyAnimationFrame
-        {
-            Name = $"Klatka {workingConfig.Frames.Count + 1}",
-            DurationMs = current.DurationMs,
-            TransitionMs = current.TransitionMs,
-            LedColors = new List<uint>(current.LedColors)
-        };
-        workingConfig.Frames.Insert(selectedFrameIndex + 1, copy);
+        var copy = CloneFrame(current, ledCount);
+        copy.Name = $"Klatka {layer.Frames.Count + 1}";
+        layer.Frames.Insert(selectedFrameIndex + 1, copy);
         selectedFrameIndex++;
         RebuildTimelineUi();
         SyncFrameTimingSliders();
@@ -454,10 +715,11 @@ public sealed partial class EffectsStudioWindow : Window
 
     private void DeleteFrameButton_Click(object sender, RoutedEventArgs e)
     {
-        if (workingConfig.Frames.Count <= 1) return;
+        DiyEffectLayer layer = GetSelectedLayer();
+        if (layer.Frames.Count <= 1) return;
 
-        workingConfig.Frames.RemoveAt(selectedFrameIndex);
-        selectedFrameIndex = Math.Clamp(selectedFrameIndex, 0, workingConfig.Frames.Count - 1);
+        layer.Frames.RemoveAt(selectedFrameIndex);
+        selectedFrameIndex = Math.Clamp(selectedFrameIndex, 0, layer.Frames.Count - 1);
         RebuildTimelineUi();
         SyncFrameTimingSliders();
         LedStudioCanvas.Invalidate();
@@ -484,13 +746,14 @@ public sealed partial class EffectsStudioWindow : Window
         PushLiveToEngineIfEnabled();
     }
 
-    // ── Tryb ruchu i podgląd ─────────────────────────────────────────────────
+    // ── Tryb ruchu warstwy i podgląd ─────────────────────────────────────────
 
     private void MotionModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (isSyncingUi || workingConfig is null) return;
 
-        workingConfig.MotionMode = (DiyMotionMode)Math.Clamp(MotionModeComboBox.SelectedIndex, 0, 6);
+        GetSelectedLayer().MotionMode = (DiyMotionMode)Math.Clamp(MotionModeComboBox.SelectedIndex, 0, 11);
+        RebuildLayersListUi();
         PushLiveToEngineIfEnabled();
     }
 
@@ -504,11 +767,17 @@ public sealed partial class EffectsStudioWindow : Window
         {
             IntensityValueText.Text = $"{(int)Math.Round(IntensitySlider.Value)}%";
         }
+        if (DensityValueText is not null && DensitySlider is not null)
+        {
+            DensityValueText.Text = $"{(int)Math.Round(DensitySlider.Value)}%";
+        }
 
         if (isSyncingUi || workingConfig is null) return;
 
-        workingConfig.Speed = (int)Math.Round(SpeedSlider!.Value);
-        workingConfig.Intensity = (int)Math.Round(IntensitySlider!.Value);
+        DiyEffectLayer layer = GetSelectedLayer();
+        layer.Speed = (int)Math.Round(SpeedSlider!.Value);
+        layer.Intensity = (int)Math.Round(IntensitySlider!.Value);
+        layer.Density = (int)Math.Round(DensitySlider!.Value);
         PushLiveToEngineIfEnabled();
     }
 
@@ -516,7 +785,7 @@ public sealed partial class EffectsStudioWindow : Window
     {
         if (isSyncingUi || workingConfig is null) return;
 
-        workingConfig.ReverseDirection = ReverseDirectionToggle.IsOn;
+        GetSelectedLayer().ReverseDirection = ReverseDirectionToggle.IsOn;
         PushLiveToEngineIfEnabled();
     }
 
@@ -531,7 +800,7 @@ public sealed partial class EffectsStudioWindow : Window
         if (PlayPreviewToggle.IsChecked == true)
         {
             previewTimer.Start();
-            PlayPreviewToggle.Content = "⏸ Pauza (edytuj klatkę)";
+            PlayPreviewToggle.Content = "⏸ Pauza (edytuj warstwę)";
         }
         else
         {
@@ -541,11 +810,11 @@ public sealed partial class EffectsStudioWindow : Window
         }
     }
 
-    // ── Rysowanie i malowanie palcem/myszą na obrysie monitora ───────────────
+    // ── Rysowanie i malowanie palcem/myszą ───────────────────────────────────
 
     private void UpdateLedGeometry(float width, float height)
     {
-        float pad = 42f;
+        float pad = 38f;
         float rectW = Math.Max(120f, width - pad * 2f);
         float rectH = Math.Max(80f, height - pad * 2f);
         float left = (width - rectW) / 2f;
@@ -556,7 +825,6 @@ public sealed partial class EffectsStudioWindow : Window
             ledPositions = new Point[ledCount];
         }
 
-        // Rozkładamy diody równomiernie po obwodzie ekranu (góra, prawo, dół, lewo)
         double perimeter = 2.0 * (rectW + rectH);
         for (int i = 0; i < ledCount; i++)
         {
@@ -596,8 +864,7 @@ public sealed partial class EffectsStudioWindow : Window
         UpdateLedGeometry(w, h);
         CanvasDrawingSession ds = args.DrawingSession;
 
-        // Ramka monitora w środku
-        float pad = 64f;
+        float pad = 58f;
         var monitorRect = new Rect(pad, pad, Math.Max(80, w - pad * 2), Math.Max(60, h - pad * 2));
         ds.FillRoundedRectangle(monitorRect, 12, 12, Color.FromArgb(255, 20, 24, 34));
         ds.DrawRoundedRectangle(monitorRect, 12, 12, Color.FromArgb(90, 255, 255, 255), 1.5f);
@@ -618,15 +885,13 @@ public sealed partial class EffectsStudioWindow : Window
             }
         }
 
-        float dotRadius = Math.Clamp(600f / Math.Max(20, ledCount), 5.5f, 11f);
+        float dotRadius = Math.Clamp(560f / Math.Max(20, ledCount), 5.0f, 10.5f);
         for (int i = 0; i < ledCount; i++)
         {
             Point pt = ledPositions[i];
             RgbColor c = displayColors[i];
 
-            // Poświata LED
-            ds.FillCircle((float)pt.X, (float)pt.Y, dotRadius * 1.9f, Color.FromArgb(65, c.R, c.G, c.B));
-            // Właściwa dioda
+            ds.FillCircle((float)pt.X, (float)pt.Y, dotRadius * 1.85f, Color.FromArgb(65, c.R, c.G, c.B));
             ds.FillCircle((float)pt.X, (float)pt.Y, dotRadius, Color.FromArgb(255, c.R, c.G, c.B));
             ds.DrawCircle((float)pt.X, (float)pt.Y, dotRadius, Color.FromArgb(140, 255, 255, 255), 1f);
         }
@@ -712,7 +977,7 @@ public sealed partial class EffectsStudioWindow : Window
     {
         var nameBox = new TextBox
         {
-            PlaceholderText = "Np. Mój gradient Govee, Nocny neon",
+            PlaceholderText = "Np. Wielowarstwowy meteor, Neon Govee",
             Text = "Własny efekt DIY"
         };
 

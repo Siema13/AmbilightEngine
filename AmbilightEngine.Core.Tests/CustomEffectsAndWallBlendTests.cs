@@ -117,14 +117,44 @@ public sealed class CustomEffectsAndWallBlendTests
     [InlineData(DiyMotionMode.Breathing)]
     [InlineData(DiyMotionMode.Bounce)]
     [InlineData(DiyMotionMode.SmoothWave)]
+    [InlineData(DiyMotionMode.Meteor)]
+    [InlineData(DiyMotionMode.TheaterChase)]
+    [InlineData(DiyMotionMode.StrobePulse)]
+    [InlineData(DiyMotionMode.ScannerLarson)]
+    [InlineData(DiyMotionMode.ColorCycle)]
     public void CustomDiyEffectRenderer_AllMotionModesProduceValidOutput(DiyMotionMode mode)
     {
         CustomDiyEffectConfig cfg = CustomDiyEffectConfig.CreateDefault(24);
-        cfg.MotionMode = mode;
+        cfg.Layers[0].MotionMode = mode;
 
         var renderer = new CustomDiyEffectRenderer(24);
         RgbColor[] frame = renderer.RenderFrame(cfg, 0.05);
         Assert.Equal(24, frame.Length);
         Assert.Contains(frame, c => c.R > 0 || c.G > 0 || c.B > 0);
+    }
+
+    [Fact]
+    public void CustomDiyEffectRenderer_MultiLayerAddBlend_CombinesColorsWithoutClippingBase()
+    {
+        var cfg = new CustomDiyEffectConfig();
+        var baseLayer = new DiyEffectLayer { Name = "Base", BlendMode = DiyBlendMode.Normal, MotionMode = DiyMotionMode.Static, Intensity = 100 };
+        var topLayer = new DiyEffectLayer { Name = "Top", BlendMode = DiyBlendMode.Add, MotionMode = DiyMotionMode.Static, Intensity = 100 };
+
+        var f1 = new DiyAnimationFrame();
+        var f2 = new DiyAnimationFrame();
+        for (int i = 0; i < 8; i++)
+        {
+            f1.LedColors.Add(CustomDiyEffectConfig.PackRgb(0, 0, 150)); // niebieskie tło
+            f2.LedColors.Add(CustomDiyEffectConfig.PackRgb(140, 0, 0)); // czerwony blask Add
+        }
+        baseLayer.Frames.Add(f1);
+        topLayer.Frames.Add(f2);
+        cfg.Layers.Add(baseLayer);
+        cfg.Layers.Add(topLayer);
+
+        var renderer = new CustomDiyEffectRenderer(8);
+        RgbColor[] result = renderer.RenderFrame(cfg, 0.016);
+
+        Assert.True(result[0].R > 120 && result[0].B > 130, $"Warstwa Add powinna połączyć R i B, uzyskano RGB({result[0].R},{result[0].G},{result[0].B})");
     }
 }

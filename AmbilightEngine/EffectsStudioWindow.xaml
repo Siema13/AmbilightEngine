@@ -7,7 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid Background="#FF0D1017" Padding="20" RowSpacing="14">
+    <Grid Background="#FF0D1017" Padding="18" RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -28,7 +28,7 @@
                            Foreground="White"
                            FontSize="20"
                            FontWeight="SemiBold" />
-                <TextBlock Text="Maluj diody myszą wokół ekranu, twórz gradienty wielopunktowe i układaj klatki animacji na osi czasu."
+                <TextBlock Text="Składaj wielowarstwowe animacje (Normal, Add, Screen, Multiply), maluj diody i twórz klatki na osi czasu."
                            Foreground="#94A3B8"
                            FontSize="12" />
             </StackPanel>
@@ -38,7 +38,6 @@
                           Header="Podgląd na LED"
                           OnContent="Na żywo"
                           OffContent="Tylko okno"
-                          IsOn="True"
                           Foreground="White"
                           VerticalAlignment="Center"
                           Toggled="LiveWledPreviewToggle_Toggled" />
@@ -56,14 +55,15 @@
                     Click="ApplyAndCloseButton_Click" />
         </Grid>
 
-        <!-- Środek: lewy panel narzędzi malowania/gradientu + prawe płótno monitora LED -->
-        <Grid Grid.Row="1" ColumnSpacing="16">
+        <!-- Środek: lewy panel narzędzi | środek płótno monitora | prawy panel warstw -->
+        <Grid Grid.Row="1" ColumnSpacing="14">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="320" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="280" />
             </Grid.ColumnDefinitions>
 
-            <!-- Lewy panel narzędzi -->
+            <!-- Lewy panel: malowanie, gradient, ruch wybranej warstwy -->
             <Border Grid.Column="0"
                     Background="#18FFFFFF"
                     BorderBrush="#24FFFFFF"
@@ -71,13 +71,13 @@
                     CornerRadius="14"
                     Padding="14">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="Narzędzia malowania (Finger Sketch)"
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Narzędzia malowania (aktywna warstwa)"
                                    Foreground="White"
                                    FontWeight="SemiBold"
                                    FontSize="13" />
 
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
                             <Button x:Name="ToolBrushButton"
                                     Content="Pędzel"
                                     Style="{StaticResource AccentButtonStyle}"
@@ -92,6 +92,14 @@
                                     Click="FillAllButton_Click" />
                         </StackPanel>
 
+                        <!-- Szybkie operacje na klatce -->
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Button Content="↔ Lustro" Click="MirrorFrameButton_Click" Padding="8,4" FontSize="11" ToolTipService.ToolTip="Odbij wzór lustrzanie" />
+                            <Button Content="← Przesuń" Click="ShiftLeftButton_Click" Padding="8,4" FontSize="11" />
+                            <Button Content="Przesuń →" Click="ShiftRightButton_Click" Padding="8,4" FontSize="11" />
+                            <Button Content="Rozmyj" Click="BlurFrameButton_Click" Padding="8,4" FontSize="11" ToolTipService.ToolTip="Wygładź przejścia między sąsiednimi diodami" />
+                        </StackPanel>
+
                         <!-- Kolor pędzla i rozmiar -->
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
@@ -101,7 +109,7 @@
                             <StackPanel Spacing="4">
                                 <TextBlock Text="Kolor pędzla" Foreground="#CBD5E1" FontSize="11" />
                                 <Button x:Name="BrushColorSwatchButton"
-                                        Width="44" Height="44" CornerRadius="22"
+                                        Width="42" Height="42" CornerRadius="21"
                                         BorderThickness="2" BorderBrush="#66FFFFFF">
                                     <Button.Flyout>
                                         <Flyout Placement="Right">
@@ -117,7 +125,7 @@
                             <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Rozmiar pędzla (diody)" Foreground="#CBD5E1" FontSize="11" />
+                                    <TextBlock Text="Rozmiar pędzla" Foreground="#CBD5E1" FontSize="11" />
                                     <TextBlock x:Name="BrushSizeValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="3" />
                                 </Grid>
                                 <Slider x:Name="BrushSizeSlider" Minimum="1" Maximum="9" StepFrequency="2" Value="3"
@@ -131,16 +139,16 @@
                         <StackPanel Spacing="8">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Paleta gradientu (2–8 kolorów)" Foreground="White" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock Text="Paleta gradientu (2–8 kolorów)" Foreground="White" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                    <Button Content="+" Click="AddGradientStopButton_Click" Padding="8,2" ToolTipService.ToolTip="Dodaj kolor do gradientu" />
-                                    <Button Content="-" Click="RemoveGradientStopButton_Click" Padding="8,2" ToolTipService.ToolTip="Usuń ostatni kolor" />
+                                    <Button Content="+" Click="AddGradientStopButton_Click" Padding="8,2" />
+                                    <Button Content="-" Click="RemoveGradientStopButton_Click" Padding="8,2" />
                                 </StackPanel>
                             </Grid>
 
-                            <StackPanel x:Name="GradientStopsPanel" Orientation="Horizontal" Spacing="8" />
+                            <StackPanel x:Name="GradientStopsPanel" Orientation="Horizontal" Spacing="6" />
 
-                            <Button Content="Zastosuj gradient na bieżącą klatkę"
+                            <Button Content="Zastosuj gradient na klatkę"
                                     HorizontalAlignment="Stretch"
                                     Style="{StaticResource MaterialTonalButtonStyle}"
                                     Click="ApplyGradientToFrameButton_Click" />
@@ -148,9 +156,9 @@
 
                         <Border Height="1" Background="#24FFFFFF" Margin="0,2" />
 
-                        <!-- Tryb ruchu DIY -->
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="Ruch i animacja efektu" Foreground="White" FontWeight="SemiBold" FontSize="13" />
+                        <!-- Tryb ruchu wybranej warstwy (12 trybów!) -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Animacja wybranej warstwy (12 trybów)" Foreground="White" FontWeight="SemiBold" FontSize="12" />
                             <ComboBox x:Name="MotionModeComboBox"
                                       HorizontalAlignment="Stretch"
                                       SelectionChanged="MotionModeComboBox_SelectionChanged">
@@ -161,6 +169,11 @@
                                 <ComboBoxItem Content="Odbicie (Ping-Pong)" Tag="Bounce" />
                                 <ComboBoxItem Content="Płynna fala (Smooth Wave)" Tag="SmoothWave" />
                                 <ComboBoxItem Content="Sekwencja klatek (Oś czasu)" Tag="KeyframeSequence" />
+                                <ComboBoxItem Content="Meteor / Kometa z ogonem" Tag="Meteor" />
+                                <ComboBoxItem Content="Bieg kinowy (Theater Chase)" Tag="TheaterChase" />
+                                <ComboBoxItem Content="Stroboskop / Błysk (Strobe Pulse)" Tag="StrobePulse" />
+                                <ComboBoxItem Content="Skaner KITT (Larson)" Tag="ScannerLarson" />
+                                <ComboBoxItem Content="Cykl barw (Hue Rotation)" Tag="ColorCycle" />
                             </ComboBox>
 
                             <Grid>
@@ -179,6 +192,14 @@
                             <Slider x:Name="IntensitySlider" Minimum="10" Maximum="100" StepFrequency="5" Value="85"
                                     ValueChanged="MotionSlider_ValueChanged" />
 
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Gęstość / rozmiar ogona" Foreground="#CBD5E1" FontSize="11" />
+                                <TextBlock x:Name="DensityValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="50%" />
+                            </Grid>
+                            <Slider x:Name="DensitySlider" Minimum="5" Maximum="100" StepFrequency="5" Value="50"
+                                    ValueChanged="MotionSlider_ValueChanged" />
+
                             <ToggleSwitch x:Name="ReverseDirectionToggle"
                                           Header="Kierunek animacji"
                                           OnContent="Odwrócony"
@@ -190,7 +211,7 @@
                 </ScrollViewer>
             </Border>
 
-            <!-- Prawe płótno: interaktywny pasek LED wokół monitora -->
+            <!-- Środek: interaktywny pasek LED wokół monitora -->
             <Border Grid.Column="1"
                     Background="#14FFFFFF"
                     BorderBrush="#24FFFFFF"
@@ -209,7 +230,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="CanvasHintText"
-                                   Text="Kliknij lub przeciągnij myszą po diodach wokół ekranu, aby je pomalować."
+                                   Text="Edytujesz aktywną warstwę. Włącz Odtwarzaj podgląd, aby zobaczyć złożenie wszystkich warstw."
                                    Foreground="#94A3B8"
                                    FontSize="12"
                                    VerticalAlignment="Center" />
@@ -230,9 +251,58 @@
                                           PointerCaptureLost="LedStudioCanvas_PointerReleased" />
                 </Grid>
             </Border>
+
+            <!-- Prawy panel: Warstwy (Layers) i tryby mieszania -->
+            <Border Grid.Column="2"
+                    Background="#18FFFFFF"
+                    BorderBrush="#24FFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    Padding="14">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="Warstwy kompozycji" Foreground="White" FontWeight="SemiBold" FontSize="13" />
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
+                        <Button Content="+ Warstwa" Click="AddLayerButton_Click" Padding="8,4" FontSize="11" />
+                        <Button Content="Duplikuj" Click="DuplicateLayerButton_Click" Padding="8,4" FontSize="11" />
+                        <Button x:Name="DeleteLayerButton" Content="Usuń" Click="DeleteLayerButton_Click" Padding="8,4" FontSize="11" />
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="LayersListPanel" Spacing="6" />
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="3" Spacing="8" Padding="0,8,0,0" BorderBrush="#24FFFFFF" BorderThickness="0,1,0,0">
+                        <ComboBox x:Name="LayerBlendModeComboBox"
+                                  Header="Tryb mieszania warstwy"
+                                  HorizontalAlignment="Stretch"
+                                  SelectionChanged="LayerBlendModeComboBox_SelectionChanged">
+                            <ComboBoxItem Content="Normal (nadpisuje niższe)" Tag="Normal" />
+                            <ComboBoxItem Content="Add (dodaje światło / iskry)" Tag="Add" />
+                            <ComboBoxItem Content="Screen (miękkie rozjaśnianie)" Tag="Screen" />
+                            <ComboBoxItem Content="Multiply (maska / przyciemnienie)" Tag="Multiply" />
+                        </ComboBox>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Krycie warstwy" Foreground="#CBD5E1" FontSize="11" />
+                            <TextBlock x:Name="LayerOpacityValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="100%" />
+                        </Grid>
+                        <Slider x:Name="LayerOpacitySlider" Minimum="0" Maximum="100" StepFrequency="5" Value="100"
+                                ValueChanged="LayerOpacitySlider_ValueChanged" />
+                    </StackPanel>
+                </Grid>
+            </Border>
         </Grid>
 
-        <!-- Dół: Oś czasu klatek animacji -->
+        <!-- Dół: Oś czasu klatek aktywnej warstwy -->
         <Border Grid.Row="2"
                 Background="#18FFFFFF"
                 BorderBrush="#24FFFFFF"
@@ -247,7 +317,7 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock Text="Oś czasu klatek" Foreground="White" FontWeight="SemiBold" FontSize="12" />
+                    <TextBlock Text="Oś czasu (klatki warstwy)" Foreground="White" FontWeight="SemiBold" FontSize="12" />
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <Button Content="+ Klatka" Click="AddFrameButton_Click" Padding="10,4" FontSize="11" />
                         <Button Content="Duplikuj" Click="DuplicateFrameButton_Click" Padding="10,4" FontSize="11" />

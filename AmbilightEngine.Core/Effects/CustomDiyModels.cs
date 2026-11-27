@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace AmbilightEngine.Core.Effects
@@ -10,7 +11,20 @@ namespace AmbilightEngine.Core.Effects
         Breathing = 3,
         Bounce = 4,
         SmoothWave = 5,
-        KeyframeSequence = 6
+        KeyframeSequence = 6,
+        Meteor = 7,
+        TheaterChase = 8,
+        StrobePulse = 9,
+        ScannerLarson = 10,
+        ColorCycle = 11
+    }
+
+    public enum DiyBlendMode
+    {
+        Normal = 0,
+        Add = 1,
+        Screen = 2,
+        Multiply = 3
     }
 
     public sealed class DiyGradientStop
@@ -27,9 +41,37 @@ namespace AmbilightEngine.Core.Effects
         public int DurationMs { get; set; } = 800;
         public int TransitionMs { get; set; } = 400;
         /// <summary>
-        /// Kolory diod w formacie spakowanego RGB (0xRRGGBB) — kompaktowa i szybka serializacja JSON.
+        /// Kolory diod w formacie spakowanego RGB (0xRRGGBB).
         /// </summary>
         public List<uint> LedColors { get; set; } = new();
+    }
+
+    public sealed class DiyEffectLayer
+    {
+        public string Name { get; set; } = "Warstwa 1";
+        public bool IsVisible { get; set; } = true;
+        public int OpacityPercent { get; set; } = 100;
+        public DiyBlendMode BlendMode { get; set; } = DiyBlendMode.Normal;
+        public DiyMotionMode MotionMode { get; set; } = DiyMotionMode.Marquee;
+        public int Speed { get; set; } = 50;
+        public int Intensity { get; set; } = 85;
+        public int Density { get; set; } = 50;
+        public bool ReverseDirection { get; set; }
+        public List<DiyAnimationFrame> Frames { get; set; } = new();
+
+        public static DiyEffectLayer CreateGradientLayer(string name, int ledCount, IReadOnlyList<DiyGradientStop> stops)
+        {
+            var layer = new DiyEffectLayer { Name = name };
+            var frame = new DiyAnimationFrame { Name = "Klatka 1", DurationMs = 1000, TransitionMs = 500 };
+            for (int i = 0; i < ledCount; i++)
+            {
+                double t = ledCount <= 1 ? 0.0 : i / (double)(ledCount - 1);
+                (byte r, byte g, byte b) = CustomDiyEffectConfig.SampleGradient(stops, t);
+                frame.LedColors.Add(CustomDiyEffectConfig.PackRgb(r, g, b));
+            }
+            layer.Frames.Add(frame);
+            return layer;
+        }
     }
 
     public sealed class CustomDiyEffectConfig
@@ -39,6 +81,7 @@ namespace AmbilightEngine.Core.Effects
         public int Intensity { get; set; } = 85;
         public bool ReverseDirection { get; set; }
         public List<DiyAnimationFrame> Frames { get; set; } = new();
+        public List<DiyEffectLayer> Layers { get; set; } = new();
         public List<DiyGradientStop> GradientStops { get; set; } = new()
         {
             new DiyGradientStop { Offset = 0.0, R = 255, G = 60, B = 120 },
@@ -49,14 +92,9 @@ namespace AmbilightEngine.Core.Effects
         public static CustomDiyEffectConfig CreateDefault(int ledCount)
         {
             var cfg = new CustomDiyEffectConfig();
-            var frame = new DiyAnimationFrame { Name = "Klatka 1", DurationMs = 1000, TransitionMs = 500 };
-            for (int i = 0; i < ledCount; i++)
-            {
-                double t = ledCount <= 1 ? 0.0 : i / (double)(ledCount - 1);
-                (byte r, byte g, byte b) = SampleGradient(cfg.GradientStops, t);
-                frame.LedColors.Add(PackRgb(r, g, b));
-            }
-            cfg.Frames.Add(frame);
+            DiyEffectLayer baseLayer = DiyEffectLayer.CreateGradientLayer("Tło gradientowe", ledCount, cfg.GradientStops);
+            cfg.Layers.Add(baseLayer);
+            cfg.Frames.AddRange(baseLayer.Frames);
             return cfg;
         }
 
@@ -77,7 +115,7 @@ namespace AmbilightEngine.Core.Effects
                 return (stops[0].R, stops[0].G, stops[0].B);
             }
 
-            double clamped = System.Math.Clamp(t, 0.0, 1.0);
+            double clamped = Math.Clamp(t, 0.0, 1.0);
             DiyGradientStop left = stops[0];
             DiyGradientStop right = stops[^1];
 
@@ -96,9 +134,9 @@ namespace AmbilightEngine.Core.Effects
 
             double span = right.Offset - left.Offset;
             double localT = span <= 0.0001 ? 0.0 : (clamped - left.Offset) / span;
-            byte r = (byte)System.Math.Clamp(left.R + (right.R - left.R) * localT, 0, 255);
-            byte g = (byte)System.Math.Clamp(left.G + (right.G - left.G) * localT, 0, 255);
-            byte b = (byte)System.Math.Clamp(left.B + (right.B - left.B) * localT, 0, 255);
+            byte r = (byte)Math.Clamp(left.R + (right.R - left.R) * localT, 0, 255);
+            byte g = (byte)Math.Clamp(left.G + (right.G - left.G) * localT, 0, 255);
+            byte b = (byte)Math.Clamp(left.B + (right.B - left.B) * localT, 0, 255);
             return (r, g, b);
         }
     }
