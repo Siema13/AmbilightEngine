@@ -71,15 +71,17 @@
                         Title="Status silnika"
                         Message="" />
 
-                    <!-- HERO (bez zewnętrznej ramki karty): monitor z poświatą świeci bezpośrednio na tle aplikacji -->
-                    <StackPanel Spacing="12" HorizontalAlignment="Stretch" Margin="0,-6,0,0">
-                        <!-- Wyśrodkowany monitor + miękka poświata Ambilight na pełną szerokość -->
+                    <!-- HERO (bez zewnętrznej ramki karty): monitor z poświatą wchodzącą pod przyciski i szklane karty -->
+                    <StackPanel Spacing="10" HorizontalAlignment="Stretch" Margin="0,0,0,0">
+                        <!-- Wyśrodkowany monitor + miękka poświata Ambilight rozlewająca się pod elementy -->
                         <preview:LedStripPreviewControl
                             x:Name="WledPreviewControl"
+                            Canvas.ZIndex="0"
                             HorizontalAlignment="Stretch" />
 
-                        <!-- Przyciski akcji pod monitorem -->
+                        <!-- Przyciski akcji pod monitorem (nad warstwą poświaty) -->
                         <StackPanel Orientation="Horizontal"
+                                    Canvas.ZIndex="1"
                                     Spacing="8"
                                     HorizontalAlignment="Center">
                             <Button x:Name="ToggleButton"
@@ -96,7 +98,7 @@
                         </StackPanel>
 
                         <!-- Suwak jasności głównej z procentem po prawej -->
-                        <StackPanel Spacing="4" MaxWidth="680" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="4" MaxWidth="680" Canvas.ZIndex="1" HorizontalAlignment="Stretch">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -125,8 +127,8 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- SEGMENTED MODE BAR: 4 równomierne przyciski trybu -->
-                    <Border Style="{StaticResource CardStyle}" CornerRadius="12" Padding="6" Margin="0">
+                    <!-- SEGMENTED MODE BAR: 4 równomierne przyciski trybu (szklany pasek nad poświatą) -->
+                    <Border Style="{StaticResource CardStyle}" Canvas.ZIndex="1" CornerRadius="12" Padding="6" Margin="0">
                         <Grid ColumnSpacing="6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -186,7 +188,7 @@
                     </Border>
 
                     <!-- Karty Bento poniżej Hero (przycisk Układ jest w nagłówku strony) -->
-                    <preview:RearrangeableCardHost x:Name="DashboardCardHost" ShowEditBar="False" />
+                    <preview:RearrangeableCardHost x:Name="DashboardCardHost" Canvas.ZIndex="1" ShowEditBar="False" />
 
                     <!-- Zbiór źródłowy kart Bento przenoszonych programowo do DashboardCardHost -->
                     <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">

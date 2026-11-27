@@ -7,9 +7,7 @@
     xmlns:tb="using:H.NotifyIcon"
     mc:Ignorable="d">
 
-    <Window.SystemBackdrop>
-        <MicaBackdrop Kind="Base" />
-    </Window.SystemBackdrop>
+    <!-- Tło okna (DesktopAcrylicController) zarządzane w code-behind dla prawdziwego efektu szkła -->
 
     <Grid x:Name="RootGrid"
           Background="{ThemeResource M3WindowBackgroundBrush}">

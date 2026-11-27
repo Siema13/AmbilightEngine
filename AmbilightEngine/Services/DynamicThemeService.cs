@@ -136,9 +136,9 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3OnSecondaryContainerBrush", onSecondaryContainer);
 
             SetBrushColor(resources, "M3SurfaceBrush", Color.FromArgb(0, 0, 0, 0));
-            SetBrushColor(resources, "M3SurfaceContainerBrush", Color.FromArgb(isDarkMode ? (byte)215 : (byte)225, surfaceContainer.R, surfaceContainer.G, surfaceContainer.B));
-            SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: isDarkMode ? 0.82 : 0.88, tintLuminosityOpacity: isDarkMode ? 0.88 : 0.92);
-            SetBrushColor(resources, "M3NavigationPanelBrush", sidebarSurface, tintOpacity: isDarkMode ? 0.85 : 0.88, tintLuminosityOpacity: isDarkMode ? 0.90 : 0.92);
+            SetBrushColor(resources, "M3SurfaceContainerBrush", Color.FromArgb(isDarkMode ? (byte)24 : (byte)55, surfaceContainer.R, surfaceContainer.G, surfaceContainer.B));
+            SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: isDarkMode ? 0.28 : 0.42, tintLuminosityOpacity: isDarkMode ? 0.45 : 0.58);
+            SetBrushColor(resources, "M3NavigationPanelBrush", sidebarSurface, tintOpacity: isDarkMode ? 0.22 : 0.36, tintLuminosityOpacity: isDarkMode ? 0.35 : 0.50);
             SetBrushColor(resources, "M3SurfaceVariantBrush", sidebarSurface);
             SetBrushColor(resources, "M3InnerTileBrush", innerTile);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
@@ -251,14 +251,14 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3SurfaceBrush", Color.FromArgb(0, 0, 0, 0));
 
             double glassOpacity = Math.Clamp(settings.UiGlassOpacity > 1.0 ? settings.UiGlassOpacity / 100.0 : settings.UiGlassOpacity, 0.0, 1.0);
-            byte alpha = (byte)Math.Clamp(255 - (glassOpacity * 235), 0, 255);
+            byte alpha = (byte)Math.Clamp(160 - (glassOpacity * 145), 14, 190);
 
             Color contentBg = Color.FromArgb(alpha, rawContentBackground.R, rawContentBackground.G, rawContentBackground.B);
             SetBrushColor(resources, "M3SurfaceContainerBrush", contentBg);
 
             double easedGlass = Math.Pow(glassOpacity, 0.32);
-            double cardGlassOpacity = 0.85 - easedGlass * 0.80;
-            double cardLuminosity = 0.45 - easedGlass * 0.40;
+            double cardGlassOpacity = 0.72 - easedGlass * 0.62;
+            double cardLuminosity = 0.45 - easedGlass * 0.38;
             Color cardBorder = isDarkMode
                 ? Color.FromArgb(34, 255, 255, 255)
                 : Color.FromArgb(26, 15, 23, 42);

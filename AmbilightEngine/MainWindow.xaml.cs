@@ -24,7 +24,7 @@ namespace AmbilightEngine
         private readonly StartupRegistrationService startupRegistrationService = new();
         public GlobalHotkeyService? GlobalHotkeyService { get; private set; }
         public OsdNotificationService? OsdService { get; private set; }
-        private MicaController? micaController;
+        private DesktopAcrylicController? acrylicController;
         private SystemBackdropConfiguration? backdropConfiguration;
         private bool isExitRequested;
         private bool isWindowVisible = true;
@@ -382,16 +382,30 @@ namespace AmbilightEngine
         // ustawienie "Użyj własnego motywu", kolor tła okna lub styl tła w Ustawieniach ogólnych.
         public void UpdateBackdropForCustomTheme(bool useCustomTheme)
         {
+            bool isDarkMode = DynamicThemeService.ResolveIsDarkMode(Settings.ThemeMode);
+            double glassOpacity = Math.Clamp(
+                Settings.UiGlassOpacity > 1.0 ? Settings.UiGlassOpacity / 100.0 : Settings.UiGlassOpacity,
+                0.0,
+                1.0);
+
+            TrySetAcrylicBackdrop(useCustomTheme, isDarkMode, glassOpacity);
+
             if (useCustomTheme)
             {
-                DisableMicaBackdrop();
-                bool isDarkMode = DynamicThemeService.ResolveIsDarkMode(Settings.ThemeMode);
-                RootGrid.Background = BuildCustomBackgroundBrush(isDarkMode);
+                // Półprzezroczysty gradient na RootGrid pozwala jednocześnie zachować styl tła użytkownika
+                // i przepuścić prawdziwy DesktopAcrylic z pulpitu pod spodem.
+                Brush customBrush = BuildCustomBackgroundBrush(isDarkMode);
+                if (acrylicController is not null)
+                {
+                    customBrush.Opacity = Math.Clamp(0.88 - (glassOpacity * 0.52), 0.25, 0.92);
+                }
+                RootGrid.Background = customBrush;
             }
             else
             {
-                RootGrid.Background = (Brush)Application.Current.Resources["M3WindowBackgroundBrush"];
-                TrySetMicaBackdrop();
+                RootGrid.Background = acrylicController is not null
+                    ? new SolidColorBrush(Colors.Transparent)
+                    : (Brush)Application.Current.Resources["M3WindowBackgroundBrush"];
             }
         }
 
@@ -687,41 +701,59 @@ namespace AmbilightEngine
             }
         }
 
-        private void TrySetMicaBackdrop()
+        private void TrySetAcrylicBackdrop(bool useCustomTheme, bool isDarkMode, double glassOpacity)
         {
-            if (!MicaController.IsSupported())
+            if (!DesktopAcrylicController.IsSupported())
             {
                 return;
             }
 
-            if (micaController is not null)
+            if (acrylicController is null)
             {
-                return;
+                backdropConfiguration = new SystemBackdropConfiguration
+                {
+                    IsInputActive = true,
+                    Theme = isDarkMode ? SystemBackdropTheme.Dark : SystemBackdropTheme.Light
+                };
+
+                acrylicController = new DesktopAcrylicController
+                {
+                    Kind = DesktopAcrylicKind.Thin
+                };
+
+                acrylicController.AddSystemBackdropTarget(this.As<Microsoft.UI.Composition.ICompositionSupportsSystemBackdrop>());
+                acrylicController.SetSystemBackdropConfiguration(backdropConfiguration);
+            }
+            else if (backdropConfiguration is not null)
+            {
+                backdropConfiguration.Theme = isDarkMode ? SystemBackdropTheme.Dark : SystemBackdropTheme.Light;
             }
 
-            backdropConfiguration = new SystemBackdropConfiguration
-            {
-                IsInputActive = true,
-                Theme = DynamicThemeService.ResolveIsDarkMode(Settings.ThemeMode)
-                    ? SystemBackdropTheme.Dark
-                    : SystemBackdropTheme.Light
-            };
+            Windows.UI.Color tintColor = useCustomTheme
+                ? Windows.UI.Color.FromArgb(255, Settings.CustomWindowBackgroundR, Settings.CustomWindowBackgroundG, Settings.CustomWindowBackgroundB)
+                : (isDarkMode ? Windows.UI.Color.FromArgb(255, 16, 18, 24) : Windows.UI.Color.FromArgb(255, 244, 246, 250));
 
-            micaController = new MicaController();
-            micaController.AddSystemBackdropTarget(this.As<Microsoft.UI.Composition.ICompositionSupportsSystemBackdrop>());
-            micaController.SetSystemBackdropConfiguration(backdropConfiguration);
+            if (!isDarkMode && useCustomTheme)
+            {
+                tintColor = DynamicThemeService.AdaptSurfaceForThemeMode(tintColor, false, isCard: false);
+            }
+
+            acrylicController.TintColor = tintColor;
+            acrylicController.FallbackColor = tintColor;
+            acrylicController.TintOpacity = (float)Math.Clamp(0.82 - (glassOpacity * 0.62), 0.14, 0.88);
+            acrylicController.LuminosityOpacity = (float)Math.Clamp(0.75 - (glassOpacity * 0.45), 0.25, 0.85);
         }
 
-        private void DisableMicaBackdrop()
+        private void DisableBackdrop()
         {
-            if (micaController is null)
+            if (acrylicController is null)
             {
                 return;
             }
 
-            micaController.RemoveAllSystemBackdropTargets();
-            micaController.Dispose();
-            micaController = null;
+            acrylicController.RemoveAllSystemBackdropTargets();
+            acrylicController.Dispose();
+            acrylicController = null;
             backdropConfiguration = null;
         }
 
@@ -767,7 +799,7 @@ namespace AmbilightEngine
             startupRegistrationService.Apply(Settings.StartWithWindows, Settings.StartMinimizedToTray);
             DisposeMqttIntegration();
             EngineHost.Dispose();
-            micaController?.Dispose();
+            acrylicController?.Dispose();
             OsdService?.Dispose();
         }
 
