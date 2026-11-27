@@ -1,0 +1,78 @@
+using System.Collections.Generic;
+using AmbilightEngine.Core.Audio;
+using Xunit;
+
+namespace AmbilightEngine.Core.Tests;
+
+public sealed class AudioStudioHelpersTests
+{
+    [Fact]
+    public void GetBuiltInScenarios_ReturnsFiveDistinctProfilesAndAppliesWithoutError()
+    {
+        IReadOnlyList<AudioScenarioProfile> scenarios = AudioStudioHelpers.GetBuiltInScenarios();
+        Assert.Equal(5, scenarios.Count);
+
+        foreach (AudioScenarioProfile profile in scenarios)
+        {
+            var settings = new AudioReactiveSettings();
+            profile.ApplyPreset(settings);
+            Assert.InRange(settings.Sensitivity, 0.25f, 3.0f);
+            Assert.InRange(settings.BeatThreshold, 0.05f, 0.6f);
+            Assert.InRange(settings.MinBrightnessPercent, 0, 100);
+            Assert.InRange(settings.MaxBrightnessPercent, 10, 100);
+        }
+    }
+
+    [Theory]
+    [InlineData("Cyberpunk")]
+    [InlineData("Fire")]
+    [InlineData("Aurora")]
+    [InlineData("Ocean")]
+    [InlineData("Sunset")]
+    [InlineData("NeonMatrix")]
+    public void ApplyColorPalette_SetsPrimaryAndBandColors(string palette)
+    {
+        var settings = new AudioReactiveSettings();
+        AudioStudioHelpers.ApplyColorPalette(settings, palette);
+
+        Assert.True(settings.PrimaryColorR + settings.PrimaryColorG + settings.PrimaryColorB > 0);
+        Assert.True(settings.BassColorR + settings.BassColorG + settings.BassColorB > 0);
+        Assert.True(settings.MidColorR + settings.MidColorG + settings.MidColorB > 0);
+        Assert.True(settings.TrebleColorR + settings.TrebleColorG + settings.TrebleColorB > 0);
+    }
+
+    [Fact]
+    public void MacroSliders_ApplyAndExtractStayConsistent()
+    {
+        var settings = new AudioReactiveSettings();
+        AudioStudioHelpers.ApplyMacroSliders(settings, reactionPercent: 80, smoothnessToPunchPercent: 25, bassFocusPercent: 90);
+
+        Assert.True(settings.Sensitivity > 1.5f);
+        Assert.True(settings.ReleaseMs > 300);
+        Assert.True(settings.BassGain > settings.MidGain);
+
+        (double reaction, double punch, double bassFocus) = AudioStudioHelpers.ExtractMacroSliders(settings);
+        Assert.InRange(reaction, 70, 90);
+        Assert.InRange(punch, 15, 35);
+        Assert.InRange(bassFocus, 80, 100);
+    }
+
+    [Fact]
+    public void AutoCalibration_BoostsQuietAudioAndComputesValidThresholds()
+    {
+        var samples = new List<AudioSpectrumFrame>();
+        var spectrum = new float[AudioAnalyzer.SpectrumBinCount];
+        for (int i = 0; i < 60; i++)
+        {
+            float bass = i % 10 == 0 ? 0.35f : 0.08f;
+            samples.Add(new AudioSpectrumFrame(0.12f, bass, 0.08f, 0.05f, spectrum, i % 10 == 0));
+        }
+
+        (float sens, float gain, float beatThr) = AudioStudioHelpers.ComputeAutoCalibration(samples, currentSensitivity: 1.0f);
+
+        Assert.InRange(sens, 0.35f, 2.80f);
+        Assert.InRange(gain, 0.70f, 2.10f);
+        Assert.InRange(beatThr, 0.10f, 0.42f);
+        Assert.True(sens > 1.2f, $"Cichy sygnał powinien zwiększyć czułość, otrzymano {sens}");
+    }
+}

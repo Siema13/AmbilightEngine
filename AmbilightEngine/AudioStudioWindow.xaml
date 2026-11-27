@@ -1,0 +1,326 @@
+<Window
+    x:Class="AmbilightEngine.AudioStudioWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid Background="#FF0D1017" Padding="18" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Górny pasek Studia Audio -->
+        <Grid Grid.Row="0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Spacing="2">
+                <TextBlock Text="Audio Studio — Efekty dźwiękowe"
+                           Foreground="White"
+                           FontSize="20"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="Podgląd basu, średnich i wysokich tonów na żywo, auto-kalibracja pod muzykę, gotowe scenariusze i proste suwaki makro."
+                           Foreground="#94A3B8"
+                           FontSize="12" />
+            </StackPanel>
+
+            <ToggleSwitch x:Name="LiveWledPreviewToggle"
+                          Grid.Column="1"
+                          Header="Podgląd na LED"
+                          OnContent="Na żywo"
+                          OffContent="Tylko okno"
+                          Foreground="White"
+                          VerticalAlignment="Center"
+                          Toggled="LiveWledPreviewToggle_Toggled" />
+
+            <Button Grid.Column="2"
+                    Content="Zapisz jako preset"
+                    Style="{StaticResource MaterialTonalButtonStyle}"
+                    VerticalAlignment="Center"
+                    Click="SaveAsPresetButton_Click" />
+
+            <Button Grid.Column="3"
+                    Content="Gotowe"
+                    Style="{StaticResource MaterialPrimaryButtonStyle}"
+                    VerticalAlignment="Center"
+                    Click="CloseButton_Click" />
+        </Grid>
+
+        <!-- Główna treść (2 kolumny) -->
+        <Grid Grid.Row="1" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.15*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEWA KOLUMNA: Monitor na żywo, auto-kalibracja, scenariusze, palety -->
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12" Padding="0,0,6,0">
+
+                    <!-- Karta: Live Audio Monitor + LED Strip Preview + Auto-kalibracja -->
+                    <Border Background="#161B26" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="14" Padding="14">
+                        <StackPanel Spacing="10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Analizator dźwięku i podgląd paska LED na żywo"
+                                           Foreground="White"
+                                           FontWeight="SemiBold"
+                                           FontSize="13"
+                                           VerticalAlignment="Center" />
+                                <Border x:Name="BeatBadgeBorder"
+                                        Grid.Column="1"
+                                        Background="#22FFFFFF"
+                                        BorderBrush="#44FFFFFF"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="10,3">
+                                    <TextBlock x:Name="BeatBadgeText"
+                                               Text="BEAT"
+                                               Foreground="#94A3B8"
+                                               FontSize="11"
+                                               FontWeight="Bold" />
+                                </Border>
+                            </Grid>
+
+                            <Border Background="#0B0E14" CornerRadius="10" BorderBrush="#1EFFFFFF" BorderThickness="1" Height="185">
+                                <canvas:CanvasControl x:Name="AudioMonitorCanvas"
+                                                      Draw="AudioMonitorCanvas_Draw" />
+                            </Border>
+
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button x:Name="AutoCalibrateButton"
+                                        Content="Auto-kalibracja (3 s)"
+                                        Style="{StaticResource MaterialPrimaryButtonStyle}"
+                                        Click="AutoCalibrateButton_Click" />
+
+                                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CalibrationStatusText"
+                                               Text="Włącz muzykę i kliknij Auto-kalibrację, aby automatycznie dopasować czułość i próg basu."
+                                               Foreground="#CBD5E1"
+                                               FontSize="11"
+                                               TextWrapping="Wrap" />
+                                    <ProgressBar x:Name="CalibrationProgressBar"
+                                                 Minimum="0"
+                                                 Maximum="100"
+                                                 Value="0"
+                                                 Visibility="Collapsed" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Karta: Gotowe profile scenariuszy (1 klik) -->
+                    <Border Background="#161B26" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="14" Padding="14">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Gotowe scenariusze (1 klik)"
+                                       Foreground="White"
+                                       FontWeight="SemiBold"
+                                       FontSize="13" />
+                            <TextBlock Text="Natychmiastowe dopasowanie efektu, pasm i kolorów do rodzaju muzyki lub gry."
+                                       Foreground="#94A3B8"
+                                       FontSize="11" />
+                            <StackPanel x:Name="ScenarioButtonsPanel" Orientation="Horizontal" Spacing="6" />
+                            <TextBlock x:Name="ScenarioHintText"
+                                       Foreground="#93C5FD"
+                                       FontSize="11"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Karta: Palety kolorów 1-klik + ręczne próbniki -->
+                    <Border Background="#161B26" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="14" Padding="14">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Palety kolorów (1 klik)"
+                                       Foreground="White"
+                                       FontWeight="SemiBold"
+                                       FontSize="13" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Content="Cyberpunk" Tag="Cyberpunk" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
+                                <Button Content="Ogień" Tag="Fire" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
+                                <Button Content="Zorza" Tag="Aurora" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
+                                <Button Content="Ocean" Tag="Ocean" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
+                                <Button Content="Zachód" Tag="Sunset" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
+                                <Button Content="Neon" Tag="NeonMatrix" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
+                            </StackPanel>
+
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Spacing="4" HorizontalAlignment="Center">
+                                    <TextBlock Text="Główny" Foreground="#CBD5E1" FontSize="11" HorizontalAlignment="Center" />
+                                    <Button x:Name="PrimaryColorButton" Width="34" Height="34" CornerRadius="17" BorderThickness="1.5" BorderBrush="#88FFFFFF">
+                                        <Button.Flyout><Flyout><ColorPicker x:Name="PrimaryColorPicker" IsAlphaEnabled="False" IsMoreButtonVisible="False" ColorChanged="ManualColorPicker_ColorChanged" /></Flyout></Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Center">
+                                    <TextBlock Text="Dodatkowy" Foreground="#CBD5E1" FontSize="11" HorizontalAlignment="Center" />
+                                    <Button x:Name="SecondaryColorButton" Width="34" Height="34" CornerRadius="17" BorderThickness="1.5" BorderBrush="#88FFFFFF">
+                                        <Button.Flyout><Flyout><ColorPicker x:Name="SecondaryColorPicker" IsAlphaEnabled="False" IsMoreButtonVisible="False" ColorChanged="ManualColorPicker_ColorChanged" /></Flyout></Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Spacing="4" HorizontalAlignment="Center">
+                                    <TextBlock Text="Bas" Foreground="#CBD5E1" FontSize="11" HorizontalAlignment="Center" />
+                                    <Button x:Name="BassColorButton" Width="34" Height="34" CornerRadius="17" BorderThickness="1.5" BorderBrush="#88FFFFFF">
+                                        <Button.Flyout><Flyout><ColorPicker x:Name="BassColorPicker" IsAlphaEnabled="False" IsMoreButtonVisible="False" ColorChanged="ManualColorPicker_ColorChanged" /></Flyout></Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="3" Spacing="4" HorizontalAlignment="Center">
+                                    <TextBlock Text="Średnie" Foreground="#CBD5E1" FontSize="11" HorizontalAlignment="Center" />
+                                    <Button x:Name="MidColorButton" Width="34" Height="34" CornerRadius="17" BorderThickness="1.5" BorderBrush="#88FFFFFF">
+                                        <Button.Flyout><Flyout><ColorPicker x:Name="MidColorPicker" IsAlphaEnabled="False" IsMoreButtonVisible="False" ColorChanged="ManualColorPicker_ColorChanged" /></Flyout></Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="4" Spacing="4" HorizontalAlignment="Center">
+                                    <TextBlock Text="Wysokie" Foreground="#CBD5E1" FontSize="11" HorizontalAlignment="Center" />
+                                    <Button x:Name="TrebleColorButton" Width="34" Height="34" CornerRadius="17" BorderThickness="1.5" BorderBrush="#88FFFFFF">
+                                        <Button.Flyout><Flyout><ColorPicker x:Name="TrebleColorPicker" IsAlphaEnabled="False" IsMoreButtonVisible="False" ColorChanged="ManualColorPicker_ColorChanged" /></Flyout></Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- PRAWA KOLUMNA: Tryb efektu, 3 suwaki makro, zwijane zaawansowane -->
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12" Padding="0,0,6,0">
+
+                    <!-- Karta: Efekt i kierunek -->
+                    <Border Background="#161B26" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="14" Padding="14">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Efekt i układ na pasku"
+                                       Foreground="White"
+                                       FontWeight="SemiBold"
+                                       FontSize="13" />
+
+                            <ComboBox x:Name="AudioModeComboBox"
+                                      Header="Rodzaj wizualizacji"
+                                      HorizontalAlignment="Stretch"
+                                      SelectionChanged="AudioModeComboBox_SelectionChanged">
+                                <ComboBoxItem Content="VU Meter (jasność do głośności)" Tag="VuMeter" />
+                                <ComboBoxItem Content="Spectrum Bar (widmo częstotliwości)" Tag="SpectrumBar" />
+                                <ComboBoxItem Content="Beat Pulse (błysk na rytm)" Tag="BeatPulse" />
+                                <ComboBoxItem Content="Energy (gradient głośności)" Tag="Energy" />
+                                <ComboBoxItem Content="Wave (fala na rytm)" Tag="Wave" />
+                                <ComboBoxItem Content="Bass Strobe (ostry stroboskop basu)" Tag="BassStrobe" />
+                                <ComboBoxItem Content="Multi Color Spectrum (3 pasma)" Tag="MultiColorSpectrum" />
+                                <ComboBoxItem Content="Bar (słupek ze szczytem)" Tag="Bar" />
+                                <ComboBoxItem Content="Scroll (impulsy pasm w biegu)" Tag="Scroll" />
+                                <ComboBoxItem Content="Fade (miękkie oddychanie)" Tag="Fade" />
+                                <ComboBoxItem Content="Blocks (losowe bloki na beat)" Tag="Blocks" />
+                                <ComboBoxItem Content="Wavelength (płynąca tęcza)" Tag="Wavelength" />
+                            </ComboBox>
+
+                            <TextBlock x:Name="AudioModeDescriptionText"
+                                       Foreground="#94A3B8"
+                                       FontSize="11"
+                                       TextWrapping="Wrap" />
+
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <ComboBox x:Name="AudioDirectionComboBox"
+                                          Header="Kierunek efektu"
+                                          HorizontalAlignment="Stretch"
+                                          SelectionChanged="AudioDirectionComboBox_SelectionChanged">
+                                    <ComboBoxItem Content="Normalny (początek → koniec)" />
+                                    <ComboBoxItem Content="Odwrócony (koniec → początek)" />
+                                    <ComboBoxItem Content="Od krawędzi do środka" />
+                                    <ComboBoxItem Content="Od środka na zewnątrz" />
+                                </ComboBox>
+
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Bottom">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Powtórzenia (segmenty)" Foreground="#CBD5E1" FontSize="12" />
+                                        <TextBlock x:Name="SegmentCountValueText" Grid.Column="1" Foreground="White" FontSize="12" Text="1×" />
+                                    </Grid>
+                                    <Slider x:Name="SegmentCountSlider" Minimum="1" Maximum="8" StepFrequency="1" Value="1"
+                                            ValueChanged="SegmentCountSlider_ValueChanged" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Karta: 3 proste suwaki makro -->
+                    <Border Background="#161B26" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="14" Padding="14">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Szybkie strojenie (3 suwaki makro)"
+                                       Foreground="White"
+                                       FontWeight="SemiBold"
+                                       FontSize="13" />
+
+                            <StackPanel Spacing="2">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Reakcja na dźwięk (Subtelna ↔ Mocna)" Foreground="#CBD5E1" FontSize="12" />
+                                    <TextBlock x:Name="MacroReactionValueText" Grid.Column="1" Foreground="White" FontSize="12" Text="50%" />
+                                </Grid>
+                                <Slider x:Name="MacroReactionSlider" Minimum="0" Maximum="100" Value="50"
+                                        ValueChanged="MacroSlider_ValueChanged" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="2">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Charakter ruchu (Płynny ↔ Ostry i szybki)" Foreground="#CBD5E1" FontSize="12" />
+                                    <TextBlock x:Name="MacroPunchValueText" Grid.Column="1" Foreground="White" FontSize="12" Text="50%" />
+                                </Grid>
+                                <Slider x:Name="MacroPunchSlider" Minimum="0" Maximum="100" Value="50"
+                                        ValueChanged="MacroSlider_ValueChanged" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="2">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Skupienie na basie (Całe pasmo ↔ Tylko bas)" Foreground="#CBD5E1" FontSize="12" />
+                                    <TextBlock x:Name="MacroBassValueText" Grid.Column="1" Foreground="White" FontSize="12" Text="50%" />
+                                </Grid>
+                                <Slider x:Name="MacroBassSlider" Minimum="0" Maximum="100" Value="50"
+                                        ValueChanged="MacroSlider_ValueChanged" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Zwijana sekcja: Dla zaawansowanych -->
+                    <Expander Header="Dla zaawansowanych (precyzyjne parametry)"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch"
+                              IsExpanded="False">
+                        <StackPanel x:Name="AdvancedParamsHost" Spacing="10" Padding="4,6" />
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

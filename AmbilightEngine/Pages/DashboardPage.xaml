@@ -568,7 +568,18 @@
 
                         <Border x:Name="AudioReactiveCard" Style="{StaticResource DashboardGlassCardStyle}" Visibility="Collapsed">
                             <StackPanel x:Name="AudioReactivePanel" Spacing="12" Visibility="Collapsed">
-                                <TextBlock Text="Efekt audio-reaktywny" Style="{StaticResource SectionHeaderTextStyle}" />
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Efekt audio-reaktywny" Style="{StaticResource SectionHeaderTextStyle}" VerticalAlignment="Center" />
+                                    <Button x:Name="OpenAudioStudioButton"
+                                            Grid.Column="1"
+                                            Content="Otwórz Audio Studio"
+                                            Style="{StaticResource MaterialPrimaryButtonStyle}"
+                                            Click="OpenAudioStudioButton_Click" />
+                                </Grid>
 
                                 <TextBlock
                                             Style="{StaticResource SectionSubTextStyle}"

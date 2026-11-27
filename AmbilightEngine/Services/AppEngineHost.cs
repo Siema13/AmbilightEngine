@@ -1430,6 +1430,19 @@ namespace AmbilightEngine
 
         public bool IsAudioReactiveModeActive => pipelineManager?.IsAudioReactiveModeActive ?? false;
 
+        /// <summary>
+        /// Zwraca ostatnią migawkę telemetrii Audio Reactive (widmo + kolory LED) lub null, gdy tryb audio nie jest aktywny.
+        /// </summary>
+        public (AudioSpectrumFrame Frame, RgbColor[] LedColors)? GetLatestAudioTelemetrySnapshot()
+        {
+            if (pipelineManager is null || !pipelineManager.IsAudioReactiveModeActive)
+            {
+                return null;
+            }
+
+            return pipelineManager.GetLatestAudioTelemetrySnapshot();
+        }
+
         public async Task<bool> ApplyCustomEffectsModeAsync(CancellationToken cancellationToken = default)
         {
             if (!await EnsureCaptureForEngineModeAsync())

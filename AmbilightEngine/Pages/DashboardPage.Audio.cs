@@ -44,6 +44,30 @@ public sealed partial class DashboardPage
     private Expander? audioEffectParamsExpander;
     private bool isSyncingAudioAdvancedUi;
 
+    private void OpenAudioStudioButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (mainWindow is null) return;
+
+        var studio = new AudioStudioWindow(mainWindow, () =>
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                isLoadingUi = true;
+                try
+                {
+                    ApplyAudioReactiveEffectToUi(mainWindow.Settings.AudioReactiveMode);
+                    ApplyAudioReactiveSettingsToUi(mainWindow.Settings.AudioReactiveSettings);
+                    RefreshAudioPresetList();
+                }
+                finally
+                {
+                    isLoadingUi = false;
+                }
+            });
+        });
+        studio.Activate();
+    }
+
     private static readonly Dictionary<AudioReactiveMode, string> AudioEffectDescriptions = new()
     {
         [AudioReactiveMode.VuMeter] = "Cały pasek świeci kolorem podstawowym, a jasność śledzi głośność.",

@@ -143,6 +143,7 @@ namespace AmbilightEngine.Core.Pipeline
         // to NullReferenceException, który ogólny catch w pętli Task.Run wyciszal (tylko log do
         // Debug.WriteLine) i trwale zatrzymywał wysyłkę ramek - efekt: "Audio Reactive nic nie robi".
         private AudioSpectrumFrame latestAudioFrame = AudioSpectrumFrame.Silence(AudioAnalyzer.SpectrumBinCount);
+        private RgbColor[] latestAudioLedFrame = Array.Empty<RgbColor>();
         private readonly object audioFrameLock = new object();
 
         // Aktualny tryb generatora i pełna konfiguracja (czułość, decay, próg beatu, kolory) -
@@ -154,6 +155,19 @@ namespace AmbilightEngine.Core.Pipeline
         private AudioReactiveSettings currentAudioSettings = new AudioReactiveSettings();
 
         public bool IsAudioReactiveModeActive => isAudioReactiveModeActive;
+
+        /// <summary>
+        /// Zwraca migawkę ostatniej analizy widma audio oraz wyrenderowanej ramki LED (do podglądu na żywo w UI).
+        /// </summary>
+        public (AudioSpectrumFrame Frame, RgbColor[] LedColors) GetLatestAudioTelemetrySnapshot()
+        {
+            lock (audioFrameLock)
+            {
+                var copy = new RgbColor[latestAudioLedFrame.Length];
+                Array.Copy(latestAudioLedFrame, copy, latestAudioLedFrame.Length);
+                return (latestAudioFrame, copy);
+            }
+        }
 
         private CustomAmbientEffectGenerator? customEffectGenerator;
         private CustomDiyEffectRenderer? customDiyRenderer;
@@ -775,6 +789,14 @@ namespace AmbilightEngine.Core.Pipeline
                         modeSnapshot = currentAudioMode;
 
                         RgbColor[] ledFrame = audioEffectGenerator!.GenerateFrame(frameSnapshot, modeSnapshot, settingsSnapshot);
+                        lock (audioFrameLock)
+                        {
+                            if (latestAudioLedFrame.Length != ledFrame.Length)
+                            {
+                                latestAudioLedFrame = new RgbColor[ledFrame.Length];
+                            }
+                            Array.Copy(ledFrame, latestAudioLedFrame, ledFrame.Length);
+                        }
                         SendAndRememberFrame(ledFrame);
 
                         await Task.Delay(AudioReactiveFrameIntervalMs, token).ConfigureAwait(false);
