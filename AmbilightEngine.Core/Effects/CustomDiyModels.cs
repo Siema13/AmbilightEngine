@@ -59,6 +59,32 @@ namespace AmbilightEngine.Core.Effects
         Multiply = 3
     }
 
+    public enum DiyGradientMotionMode
+    {
+        None = 0,
+        Flow = 1,
+        PingPong = 2,
+        SymmetricalMirror = 3,
+        PulseExpand = 4,
+        WaveDistort = 5,
+        ColorCycle = 6,
+        BreathFade = 7
+    }
+
+    public enum DiyGradientDirection
+    {
+        Clockwise = 0,
+        CounterClockwise = 1,
+        CenterOut = 2,
+        EdgesIn = 3,
+        LeftToRight = 4,
+        RightToLeft = 5,
+        TopToBottom = 6,
+        BottomToTop = 7,
+        Diagonal = 8,
+        RadialCorners = 9
+    }
+
     public sealed class DiyGradientStop
     {
         public double Offset { get; set; }
@@ -91,6 +117,11 @@ namespace AmbilightEngine.Core.Effects
         public int Smoothness { get; set; } = 40;
         public int RepeatCount { get; set; } = 1;
         public bool ReverseDirection { get; set; }
+        public DiyGradientMotionMode GradientMotion { get; set; } = DiyGradientMotionMode.None;
+        public DiyGradientDirection GradientDirection { get; set; } = DiyGradientDirection.Clockwise;
+        public int GradientSpeed { get; set; } = 50;
+        public int GradientScale { get; set; } = 100;
+        public List<DiyGradientStop> GradientStops { get; set; } = new();
         public List<DiyAnimationFrame> Frames { get; set; } = new();
 
         public static DiyEffectLayer CreateGradientLayer(string name, int ledCount, IReadOnlyList<DiyGradientStop> stops)
@@ -172,6 +203,35 @@ namespace AmbilightEngine.Core.Effects
             byte g = (byte)Math.Clamp(left.G + (right.G - left.G) * localT, 0, 255);
             byte b = (byte)Math.Clamp(left.B + (right.B - left.B) * localT, 0, 255);
             return (r, g, b);
+        }
+
+        /// <summary>
+        /// Próbkuje gradient w sposób cykliczny (bezszwowy powrót od ostatniego koloru do pierwszego).
+        /// </summary>
+        public static (byte R, byte G, byte B) SampleGradientCyclic(IReadOnlyList<DiyGradientStop> stops, double t)
+        {
+            if (stops is null || stops.Count == 0)
+            {
+                return (255, 255, 255);
+            }
+
+            if (stops.Count == 1)
+            {
+                return (stops[0].R, stops[0].G, stops[0].B);
+            }
+
+            double wrapped = ((t % 1.0) + 1.0) % 1.0;
+            double scaled = wrapped * stops.Count;
+            int idx0 = (int)Math.Floor(scaled) % stops.Count;
+            int idx1 = (idx0 + 1) % stops.Count;
+            double localT = scaled - Math.Floor(scaled);
+
+            DiyGradientStop a = stops[idx0];
+            DiyGradientStop b = stops[idx1];
+            byte r = (byte)Math.Clamp(a.R + (b.R - a.R) * localT, 0, 255);
+            byte g = (byte)Math.Clamp(a.G + (b.G - a.G) * localT, 0, 255);
+            byte bl = (byte)Math.Clamp(a.B + (b.B - a.B) * localT, 0, 255);
+            return (r, g, bl);
         }
     }
 }

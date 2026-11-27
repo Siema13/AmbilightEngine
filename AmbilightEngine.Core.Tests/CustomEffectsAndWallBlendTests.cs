@@ -199,4 +199,64 @@ public sealed class CustomEffectsAndWallBlendTests
 
         Assert.True(result[0].R > 120 && result[0].B > 130, $"Warstwa Add powinna połączyć R i B, uzyskano RGB({result[0].R},{result[0].G},{result[0].B})");
     }
+
+    [Theory]
+    [InlineData(DiyGradientMotionMode.Flow, DiyGradientDirection.Clockwise)]
+    [InlineData(DiyGradientMotionMode.Flow, DiyGradientDirection.CounterClockwise)]
+    [InlineData(DiyGradientMotionMode.PingPong, DiyGradientDirection.LeftToRight)]
+    [InlineData(DiyGradientMotionMode.PingPong, DiyGradientDirection.RightToLeft)]
+    [InlineData(DiyGradientMotionMode.SymmetricalMirror, DiyGradientDirection.CenterOut)]
+    [InlineData(DiyGradientMotionMode.SymmetricalMirror, DiyGradientDirection.EdgesIn)]
+    [InlineData(DiyGradientMotionMode.PulseExpand, DiyGradientDirection.TopToBottom)]
+    [InlineData(DiyGradientMotionMode.WaveDistort, DiyGradientDirection.BottomToTop)]
+    [InlineData(DiyGradientMotionMode.ColorCycle, DiyGradientDirection.Diagonal)]
+    [InlineData(DiyGradientMotionMode.BreathFade, DiyGradientDirection.RadialCorners)]
+    public void CustomDiyEffectRenderer_AllGradientMotionsAndDirectionsProduceDynamicOutput(
+        DiyGradientMotionMode gradMotion,
+        DiyGradientDirection gradDirection)
+    {
+        CustomDiyEffectConfig cfg = CustomDiyEffectConfig.CreateDefault(32);
+        cfg.Layers[0].MotionMode = DiyMotionMode.Static;
+        cfg.Layers[0].GradientMotion = gradMotion;
+        cfg.Layers[0].GradientDirection = gradDirection;
+        cfg.Layers[0].GradientSpeed = 75;
+        cfg.Layers[0].GradientScale = 150;
+
+        var renderer = new CustomDiyEffectRenderer(32);
+        RgbColor[] first = renderer.RenderFrame(cfg, 0.05).ToArray();
+        bool changed = false;
+        for (int f = 0; f < 20; f++)
+        {
+            RgbColor[] next = renderer.RenderFrame(cfg, 0.08);
+            Assert.Equal(32, next.Length);
+            if (!first.SequenceEqual(next))
+            {
+                changed = true;
+            }
+        }
+
+        Assert.True(changed, $"Tryb gradientu {gradMotion}/{gradDirection} powinien animować się w czasie.");
+    }
+
+    [Fact]
+    public void CustomDiyEffectRenderer_GradientDirectionOppositeFlowsDiffer()
+    {
+        CustomDiyEffectConfig cfgLeft = CustomDiyEffectConfig.CreateDefault(24);
+        cfgLeft.Layers[0].MotionMode = DiyMotionMode.Static;
+        cfgLeft.Layers[0].GradientMotion = DiyGradientMotionMode.Flow;
+        cfgLeft.Layers[0].GradientDirection = DiyGradientDirection.LeftToRight;
+
+        CustomDiyEffectConfig cfgRight = CustomDiyEffectConfig.CreateDefault(24);
+        cfgRight.Layers[0].MotionMode = DiyMotionMode.Static;
+        cfgRight.Layers[0].GradientMotion = DiyGradientMotionMode.Flow;
+        cfgRight.Layers[0].GradientDirection = DiyGradientDirection.RightToLeft;
+
+        var r1 = new CustomDiyEffectRenderer(24);
+        var r2 = new CustomDiyEffectRenderer(24);
+
+        RgbColor[] f1 = r1.RenderFrame(cfgLeft, 0.1);
+        RgbColor[] f2 = r2.RenderFrame(cfgRight, 0.1);
+
+        Assert.False(f1.SequenceEqual(f2));
+    }
 }

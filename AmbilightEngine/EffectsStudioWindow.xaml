@@ -167,6 +167,71 @@
                                     HorizontalAlignment="Stretch"
                                     Style="{StaticResource MaterialTonalButtonStyle}"
                                     Click="ApplyGradientToFrameButton_Click" />
+
+                            <!-- Ruch i kierunek samego gradientu -->
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="Ruch gradientu" Foreground="#CBD5E1" FontSize="11" />
+                                    <ComboBox x:Name="GradientMotionComboBox"
+                                              HorizontalAlignment="Stretch"
+                                              SelectionChanged="GradientMotionComboBox_SelectionChanged">
+                                        <ComboBoxItem Content="Statyczny (z klatki)" Tag="None" />
+                                        <ComboBoxItem Content="Płynny przepływ (Flow)" Tag="Flow" />
+                                        <ComboBoxItem Content="Odbicie (Ping-Pong)" Tag="PingPong" />
+                                        <ComboBoxItem Content="Lustro symetryczne" Tag="SymmetricalMirror" />
+                                        <ComboBoxItem Content="Pulsacja / Rozciąganie" Tag="PulseExpand" />
+                                        <ComboBoxItem Content="Falowanie gradientu" Tag="WaveDistort" />
+                                        <ComboBoxItem Content="Przesuw fazy kolorów" Tag="ColorCycle" />
+                                        <ComboBoxItem Content="Oddychające przenikanie" Tag="BreathFade" />
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="3">
+                                    <TextBlock Text="Kierunek gradientu" Foreground="#CBD5E1" FontSize="11" />
+                                    <ComboBox x:Name="GradientDirectionComboBox"
+                                              HorizontalAlignment="Stretch"
+                                              SelectionChanged="GradientDirectionComboBox_SelectionChanged">
+                                        <ComboBoxItem Content="Zgodnie z zegarem" Tag="Clockwise" />
+                                        <ComboBoxItem Content="Przeciwnie do zegara" Tag="CounterClockwise" />
+                                        <ComboBoxItem Content="Od środka na zewnątrz" Tag="CenterOut" />
+                                        <ComboBoxItem Content="Od krawędzi do środka" Tag="EdgesIn" />
+                                        <ComboBoxItem Content="Z lewej do prawej" Tag="LeftToRight" />
+                                        <ComboBoxItem Content="Z prawej do lewej" Tag="RightToLeft" />
+                                        <ComboBoxItem Content="Z góry na dół" Tag="TopToBottom" />
+                                        <ComboBoxItem Content="Z dołu do góry" Tag="BottomToTop" />
+                                        <ComboBoxItem Content="Po przekątnej" Tag="Diagonal" />
+                                        <ComboBoxItem Content="Promieniście od narożników" Tag="RadialCorners" />
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Prędkość gradientu" Foreground="#CBD5E1" FontSize="11" />
+                                        <TextBlock x:Name="GradientSpeedValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="50%" />
+                                    </Grid>
+                                    <Slider x:Name="GradientSpeedSlider" Minimum="5" Maximum="100" Value="50"
+                                            ValueChanged="GradientSlider_ValueChanged" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Skala gradientu" Foreground="#CBD5E1" FontSize="11" />
+                                        <TextBlock x:Name="GradientScaleValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="100%" />
+                                    </Grid>
+                                    <Slider x:Name="GradientScaleSlider" Minimum="25" Maximum="300" StepFrequency="25" Value="100"
+                                            ValueChanged="GradientSlider_ValueChanged" />
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
 
                         <Border Height="1" Background="#24FFFFFF" Margin="0,2" />

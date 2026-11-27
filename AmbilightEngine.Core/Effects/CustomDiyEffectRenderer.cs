@@ -13,6 +13,7 @@ namespace AmbilightEngine.Core.Effects
         private sealed class LayerRuntimeState
         {
             public double MotionPhase;
+            public double GradientPhase;
             public double TimelineMs;
             public float[]? TwinkleEnergy;
             public float[]? RainEnergy;
@@ -22,6 +23,7 @@ namespace AmbilightEngine.Core.Effects
 
         private readonly RgbColor[] compositeBuffer;
         private readonly RgbColor[] layerBuffer;
+        private readonly uint[] dynamicGradientFrame;
         private readonly List<LayerRuntimeState> layerStates = new();
         private readonly Random rng = new(4242);
 
@@ -30,6 +32,7 @@ namespace AmbilightEngine.Core.Effects
             if (ledCount <= 0) throw new ArgumentOutOfRangeException(nameof(ledCount));
             compositeBuffer = new RgbColor[ledCount];
             layerBuffer = new RgbColor[ledCount];
+            dynamicGradientFrame = new uint[ledCount];
         }
 
         public RgbColor[] RenderFrame(CustomDiyEffectConfig config, double deltaSeconds)
@@ -61,6 +64,11 @@ namespace AmbilightEngine.Core.Effects
                     30,
                     1,
                     config.ReverseDirection,
+                    DiyGradientMotionMode.None,
+                    DiyGradientDirection.Clockwise,
+                    50,
+                    100,
+                    config.GradientStops,
                     dt,
                     layerStates[0],
                     compositeBuffer);
@@ -77,6 +85,10 @@ namespace AmbilightEngine.Core.Effects
                     continue;
                 }
 
+                IReadOnlyList<DiyGradientStop> stops = layer.GradientStops is { Count: >= 2 }
+                    ? layer.GradientStops
+                    : config.GradientStops;
+
                 RenderSingleLayer(
                     layer.Frames,
                     layer.MotionMode,
@@ -86,6 +98,11 @@ namespace AmbilightEngine.Core.Effects
                     layer.Smoothness,
                     layer.RepeatCount,
                     layer.ReverseDirection,
+                    layer.GradientMotion,
+                    layer.GradientDirection,
+                    layer.GradientSpeed,
+                    layer.GradientScale,
+                    stops,
                     dt,
                     layerStates[l],
                     layerBuffer);
@@ -121,11 +138,17 @@ namespace AmbilightEngine.Core.Effects
             int smoothnessPercent,
             int repeatCount,
             bool reverseDirection,
+            DiyGradientMotionMode gradientMotion,
+            DiyGradientDirection gradientDirection,
+            int gradientSpeedPercent,
+            int gradientScalePercent,
+            IReadOnlyList<DiyGradientStop> gradientStops,
             float dt,
             LayerRuntimeState state,
             RgbColor[] target)
         {
             float speedScale = Math.Clamp(speedPercent, 1, 100) / 50f;
+            float gradSpeedScale = Math.Clamp(gradientSpeedPercent, 1, 100) / 50f;
             float intensity = Math.Clamp(intensityPercent, 5, 100) / 100f;
             float density = Math.Clamp(densityPercent, 5, 100) / 100f;
             float smoothness = Math.Clamp(smoothnessPercent, 0, 100) / 100f;
@@ -133,6 +156,7 @@ namespace AmbilightEngine.Core.Effects
             double dir = reverseDirection ? -1.0 : 1.0;
 
             state.MotionPhase += dt * speedScale * dir;
+            state.GradientPhase += dt * gradSpeedScale * 0.45;
             state.TimelineMs += dt * 1000.0 * speedScale;
 
             if (mode == DiyMotionMode.KeyframeSequence && frames.Count > 1)
@@ -141,7 +165,20 @@ namespace AmbilightEngine.Core.Effects
             }
             else
             {
-                ApplyMotionToFrame(frames[0].LedColors, mode, state.MotionPhase, intensity, density, repeats, state, target);
+                IReadOnlyList<uint> sourceColors = frames[0].LedColors;
+                if (gradientMotion != DiyGradientMotionMode.None && gradientStops is { Count: >= 2 })
+                {
+                    BuildDynamicGradientFrame(
+                        gradientStops,
+                        gradientMotion,
+                        gradientDirection,
+                        state.GradientPhase,
+                        gradientScalePercent,
+                        dynamicGradientFrame);
+                    sourceColors = dynamicGradientFrame;
+                }
+
+                ApplyMotionToFrame(sourceColors, mode, state.MotionPhase, intensity, density, repeats, state, target);
             }
 
             // Miękkość / temporal smoothing per warstwa (0 = ostre/natychmiastowe, 100 = bardzo miękkie)
@@ -855,6 +892,143 @@ namespace AmbilightEngine.Core.Effects
                         break;
                     }
             }
+        }
+
+        private static void BuildDynamicGradientFrame(
+            IReadOnlyList<DiyGradientStop> stops,
+            DiyGradientMotionMode motion,
+            DiyGradientDirection direction,
+            double phase,
+            int scalePercent,
+            uint[] destination)
+        {
+            int n = destination.Length;
+            double scale = Math.Clamp(scalePercent, 25, 300) / 100.0;
+
+            for (int i = 0; i < n; i++)
+            {
+                double coord = GetGradientCoordForLed(i, n, direction) * scale;
+                double t;
+                float brightness = 1.0f;
+                bool useCyclic = true;
+
+                switch (motion)
+                {
+                    case DiyGradientMotionMode.Flow:
+                        t = coord - phase;
+                        break;
+
+                    case DiyGradientMotionMode.PingPong:
+                        {
+                            double swing = 0.5 - 0.5 * Math.Cos(phase * Math.PI * 1.4);
+                            t = Math.Clamp((coord % 1.0 + 1.0) % 1.0 * 0.65 + swing * 0.35, 0.0, 1.0);
+                            useCyclic = false;
+                            break;
+                        }
+
+                    case DiyGradientMotionMode.SymmetricalMirror:
+                        {
+                            double u = ((coord - phase) % 1.0 + 1.0) % 1.0;
+                            t = 1.0 - Math.Abs(2.0 * u - 1.0);
+                            useCyclic = false;
+                            break;
+                        }
+
+                    case DiyGradientMotionMode.PulseExpand:
+                        {
+                            double pulse = 0.55 + 0.45 * Math.Sin(phase * 2.2);
+                            double centered = (coord - 0.5 * scale) / Math.Max(0.25, pulse) + 0.5;
+                            t = centered - phase * 0.25;
+                            break;
+                        }
+
+                    case DiyGradientMotionMode.WaveDistort:
+                        {
+                            double wave = 0.18 * Math.Sin(coord * Math.PI * 2.0 + phase * 3.0);
+                            t = coord - phase * 0.55 + wave;
+                            break;
+                        }
+
+                    case DiyGradientMotionMode.ColorCycle:
+                        t = coord * 0.35 + phase * 0.85;
+                        break;
+
+                    case DiyGradientMotionMode.BreathFade:
+                        {
+                            brightness = 0.32f + 0.68f * (0.5f + 0.5f * MathF.Sin((float)(phase * 2.4)));
+                            t = coord - phase * 0.3;
+                            break;
+                        }
+
+                    case DiyGradientMotionMode.None:
+                    default:
+                        t = Math.Clamp(coord, 0.0, 1.0);
+                        useCyclic = false;
+                        break;
+                }
+
+                (byte r, byte g, byte b) = useCyclic
+                    ? CustomDiyEffectConfig.SampleGradientCyclic(stops, t)
+                    : CustomDiyEffectConfig.SampleGradient(stops, t);
+
+                if (brightness < 0.999f)
+                {
+                    r = (byte)Math.Clamp(r * brightness, 0f, 255f);
+                    g = (byte)Math.Clamp(g * brightness, 0f, 255f);
+                    b = (byte)Math.Clamp(b * brightness, 0f, 255f);
+                }
+
+                destination[i] = CustomDiyEffectConfig.PackRgb(r, g, b);
+            }
+        }
+
+        private static double GetGradientCoordForLed(int index, int ledCount, DiyGradientDirection direction)
+        {
+            if (ledCount <= 1) return 0.0;
+
+            double t = index / (double)ledCount;
+            if (direction == DiyGradientDirection.Clockwise) return t;
+            if (direction == DiyGradientDirection.CounterClockwise) return 1.0 - t;
+            if (direction == DiyGradientDirection.CenterOut) return Math.Abs(t * 2.0 - 1.0);
+            if (direction == DiyGradientDirection.EdgesIn) return 1.0 - Math.Abs(t * 2.0 - 1.0);
+
+            // Rzutowanie obwodu 16:9 (góra -> prawa -> dół -> lewa) na współrzędne 2D [0..1] x [0..1]
+            const double w = 16.0;
+            const double h = 9.0;
+            const double perimeter = 2.0 * (w + h);
+            double dist = t * perimeter;
+            double x, y;
+            if (dist < w)
+            {
+                x = dist / w;
+                y = 0.0;
+            }
+            else if (dist < w + h)
+            {
+                x = 1.0;
+                y = (dist - w) / h;
+            }
+            else if (dist < 2.0 * w + h)
+            {
+                x = 1.0 - (dist - (w + h)) / w;
+                y = 1.0;
+            }
+            else
+            {
+                x = 0.0;
+                y = 1.0 - (dist - (2.0 * w + h)) / h;
+            }
+
+            return direction switch
+            {
+                DiyGradientDirection.LeftToRight => x,
+                DiyGradientDirection.RightToLeft => 1.0 - x,
+                DiyGradientDirection.TopToBottom => y,
+                DiyGradientDirection.BottomToTop => 1.0 - y,
+                DiyGradientDirection.Diagonal => (x + y) * 0.5,
+                DiyGradientDirection.RadialCorners => Math.Clamp(Math.Sqrt((x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5)) / 0.70710678, 0.0, 1.0),
+                _ => t
+            };
         }
 
         private static RgbColor ShiftHue(RgbColor c, float shiftDeg)

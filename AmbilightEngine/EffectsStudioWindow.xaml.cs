@@ -164,6 +164,13 @@ public sealed partial class EffectsStudioWindow : Window
                     Smoothness = l.Smoothness,
                     RepeatCount = l.RepeatCount,
                     ReverseDirection = l.ReverseDirection,
+                    GradientMotion = l.GradientMotion,
+                    GradientDirection = l.GradientDirection,
+                    GradientSpeed = l.GradientSpeed,
+                    GradientScale = l.GradientScale,
+                    GradientStops = l.GradientStops
+                        .Select(g => new DiyGradientStop { Offset = g.Offset, R = g.R, G = g.G, B = g.B })
+                        .ToList(),
                     Frames = l.Frames.Select(f => CloneFrame(f, targetLedCount)).ToList()
                 })
                 .ToList()
@@ -260,6 +267,13 @@ public sealed partial class EffectsStudioWindow : Window
             LayerBlendModeComboBox.SelectedIndex = Math.Clamp((int)layer.BlendMode, 0, 3);
             LayerOpacitySlider.Value = Math.Clamp(layer.OpacityPercent, 0, 100);
             LayerOpacityValueText.Text = $"{layer.OpacityPercent}%";
+
+            GradientMotionComboBox.SelectedIndex = Math.Clamp((int)layer.GradientMotion, 0, 7);
+            GradientDirectionComboBox.SelectedIndex = Math.Clamp((int)layer.GradientDirection, 0, 9);
+            GradientSpeedSlider.Value = Math.Clamp(layer.GradientSpeed, 5, 100);
+            GradientSpeedValueText.Text = $"{(int)GradientSpeedSlider.Value}%";
+            GradientScaleSlider.Value = Math.Clamp(layer.GradientScale, 25, 300);
+            GradientScaleValueText.Text = $"{(int)GradientScaleSlider.Value}%";
 
             RebuildGradientStopsUi();
             RebuildLayersListUi();
@@ -879,6 +893,45 @@ public sealed partial class EffectsStudioWindow : Window
         if (isSyncingUi || workingConfig is null) return;
 
         GetSelectedLayer().ReverseDirection = ReverseDirectionToggle.IsOn;
+        PushLiveToEngineIfEnabled();
+    }
+
+    private void GradientMotionComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isSyncingUi || workingConfig is null) return;
+
+        DiyEffectLayer layer = GetSelectedLayer();
+        layer.GradientMotion = (DiyGradientMotionMode)Math.Clamp(GradientMotionComboBox.SelectedIndex, 0, 7);
+        LedStudioCanvas.Invalidate();
+        PushLiveToEngineIfEnabled();
+    }
+
+    private void GradientDirectionComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isSyncingUi || workingConfig is null) return;
+
+        DiyEffectLayer layer = GetSelectedLayer();
+        layer.GradientDirection = (DiyGradientDirection)Math.Clamp(GradientDirectionComboBox.SelectedIndex, 0, 9);
+        LedStudioCanvas.Invalidate();
+        PushLiveToEngineIfEnabled();
+    }
+
+    private void GradientSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (GradientSpeedValueText is not null && GradientSpeedSlider is not null)
+        {
+            GradientSpeedValueText.Text = $"{(int)Math.Round(GradientSpeedSlider.Value)}%";
+        }
+        if (GradientScaleValueText is not null && GradientScaleSlider is not null)
+        {
+            GradientScaleValueText.Text = $"{(int)Math.Round(GradientScaleSlider.Value)}%";
+        }
+
+        if (isSyncingUi || workingConfig is null) return;
+
+        DiyEffectLayer layer = GetSelectedLayer();
+        layer.GradientSpeed = (int)Math.Round(GradientSpeedSlider!.Value);
+        layer.GradientScale = (int)Math.Round(GradientScaleSlider!.Value);
         PushLiveToEngineIfEnabled();
     }
 
