@@ -153,7 +153,7 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3NavigationPanelBrush", sidebarSurface, tintOpacity: isDarkMode ? 0.16 : 0.28, tintLuminosityOpacity: isDarkMode ? 0.28 : 0.42);
             SetBrushColor(resources, "M3SurfaceVariantBrush", sidebarSurface);
             double btnTintOpacity = Math.Clamp(0.28 + (1.0 - buttonBlur) * 0.25, 0.14, 0.65);
-            double btnBlurAmount = Math.Clamp(buttonBlur * 38.0, 0.0, 48.0);
+            double btnBlurAmount = Math.Clamp(buttonBlur * 55.0, 0.0, 60.0);
             SetBrushColor(resources, "M3InnerTileBrush", innerTile, btnTintOpacity, null, btnBlurAmount);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);
@@ -295,9 +295,9 @@ namespace AmbilightEngine.Services
             double cardBlur = Math.Clamp(settings.UiCardBlur, 0.0, 1.0);
             double buttonBlur = Math.Clamp(settings.UiButtonBlur, 0.0, 1.0);
             double btnTintOpacity = Math.Clamp(0.22 + cardOpacitySetting * 0.45, 0.12, 0.72);
-            double btnBlurAmount = Math.Clamp(buttonBlur * 38.0, 0.0, 48.0);
+            double btnBlurAmount = Math.Clamp(buttonBlur * 55.0, 0.0, 60.0);
 
-            SetBrushColor(resources, "M3SurfaceContainerHighBrush", rawCardSurface, cardGlassOpacity, cardLuminosity, cardBlur * 56.0);
+            SetBrushColor(resources, "M3SurfaceContainerHighBrush", rawCardSurface, cardGlassOpacity, cardLuminosity, cardBlur * 85.0);
             SetBrushColor(resources, "M3NavigationPanelBrush", rawContentBackground, cardGlassOpacity, cardLuminosity);
             ApplyCardStyle(
                 settings.UiCardStyle,
@@ -413,8 +413,8 @@ namespace AmbilightEngine.Services
                 _ => baseCardColor
             };
 
-            // Prawdziwy promien rozmycia Gaussa (0..56 px) sterowany suwakiem Blur kart oraz zmieszanie koloru tafli (Krycie kart + Moc stylu)
-            double gaussianBlurAmount = Math.Clamp(blur * 56.0, 0.0, 64.0);
+            // Prawdziwy promien rozmycia Gaussa (0..85 px) sterowany suwakiem Blur kart oraz zmieszanie koloru tafli (Krycie kart + Moc stylu)
+            double gaussianBlurAmount = Math.Clamp(blur * 85.0, 0.0, 100.0);
             double effectiveOpacity = normalized switch
             {
                 "Frosted" => Math.Clamp(tintOpacity * 0.65 + 0.14 * strength, 0.06, 0.88),

@@ -1064,7 +1064,7 @@ namespace AmbilightEngine
             using var blur = new GaussianBlurEffect
             {
                 Source = commandList,
-                BlurAmount = 115f,
+                BlurAmount = 40f,
                 BorderMode = EffectBorderMode.Soft,
                 Optimization = EffectOptimization.Speed
             };

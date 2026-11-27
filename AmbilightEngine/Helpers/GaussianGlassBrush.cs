@@ -56,7 +56,7 @@ namespace AmbilightEngine.Helpers
         {
             if (d is GaussianGlassBrush brush && brush.CompositionBrush is CompositionEffectBrush effectBrush)
             {
-                effectBrush.Properties.InsertScalar("Blur.BlurAmount", (float)Math.Clamp((double)e.NewValue, 0.0, 90.0));
+                effectBrush.Properties.InsertScalar("Blur.BlurAmount", (float)Math.Clamp((double)e.NewValue, 0.0, 120.0));
             }
         }
 
@@ -91,9 +91,9 @@ namespace AmbilightEngine.Helpers
             var blurEffect = new GaussianBlurEffect
             {
                 Name = "Blur",
-                BlurAmount = (float)Math.Clamp(BlurAmount, 0.0, 90.0),
-                BorderMode = EffectBorderMode.Hard,
-                Optimization = EffectOptimization.Balanced,
+                BlurAmount = (float)Math.Clamp(BlurAmount, 0.0, 120.0),
+                BorderMode = EffectBorderMode.Soft,
+                Optimization = EffectOptimization.Speed,
                 Source = backdropSource
             };
 
