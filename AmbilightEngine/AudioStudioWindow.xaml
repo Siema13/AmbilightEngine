@@ -293,8 +293,15 @@
                                                           PointerReleased="StripCenterCanvas_PointerReleased" />
                                 </Border>
 
-                                <Slider x:Name="StripOffsetSlider" Minimum="0" Maximum="100" StepFrequency="1" Value="16"
-                                        ValueChanged="StripOffsetSlider_ValueChanged" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Slider x:Name="StripOffsetSlider" Minimum="0" Maximum="100" StepFrequency="1" Value="16"
+                                            ValueChanged="StripOffsetSlider_ValueChanged" />
+                                    <Button Grid.Column="1" Content="Domyślny (16%)" Click="ResetStripOffsetButton_Click" Padding="8,3" FontSize="11" />
+                                </Grid>
                             </StackPanel>
                         </StackPanel>
                     </Border>

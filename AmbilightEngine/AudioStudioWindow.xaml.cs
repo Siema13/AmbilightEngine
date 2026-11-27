@@ -598,12 +598,12 @@ public sealed partial class AudioStudioWindow : Window
         PushChangesToEngine();
     }
 
-    private int GetBaseMarkerPercent()
+    private void ResetStripOffsetButton_Click(object sender, RoutedEventArgs e)
     {
-        return workingSettings.Direction is AudioEffectDirection.MirrorCenter or AudioEffectDirection.MirrorEdges
-            ? 50
-            : 0;
+        StripOffsetSlider.Value = 16;
     }
+
+    private int GetBaseMarkerPercent() => 0;
 
     private static Point GetPerimeterPointForFraction(double frac, float left, float top, float rectW, float rectH)
     {

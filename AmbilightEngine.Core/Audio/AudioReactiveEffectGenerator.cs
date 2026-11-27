@@ -262,11 +262,10 @@ namespace AmbilightEngine.Core.Audio
             int length = source.Length;
             var result = new RgbColor[length];
 
-            double half = (length - 1) / 2.0;
-
             for (int led = 0; led < length; led++)
             {
                 int sourceIndex;
+                double cyclicDist = length > 1 ? Math.Min(led, length - led) / (length / 2.0) : 0.0;
 
                 switch (direction)
                 {
@@ -275,17 +274,13 @@ namespace AmbilightEngine.Core.Audio
                         break;
 
                     case AudioEffectDirection.MirrorEdges:
-                        // Początek efektu na obu końcach paska, koniec na środku.
-                        sourceIndex = half > 0
-                            ? (int)Math.Round(Math.Min(led, length - 1 - led) / half * (length - 1))
-                            : 0;
+                        // Odległość od punktu startu (0% + StripOffsetPercent) do przeciwległego środka.
+                        sourceIndex = (int)Math.Round(Math.Clamp(1.0 - cyclicDist, 0.0, 1.0) * (length - 1));
                         break;
 
                     case AudioEffectDirection.MirrorCenter:
-                        // Początek efektu na środku paska, koniec na obu końcach.
-                        sourceIndex = half > 0
-                            ? (int)Math.Round(Math.Abs(led - half) / half * (length - 1))
-                            : 0;
+                        // Środek symetrii w punkcie 0% + StripOffsetPercent (np. 16% = środek górnej krawędzi).
+                        sourceIndex = (int)Math.Round(Math.Clamp(cyclicDist, 0.0, 1.0) * (length - 1));
                         break;
 
                     default:
