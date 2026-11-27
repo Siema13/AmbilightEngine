@@ -60,13 +60,13 @@
     <SolidColorBrush x:Key="M3SurfaceContainerBrush" Color="{StaticResource M3SurfaceContainerColor}" />
     <AcrylicBrush x:Key="M3SurfaceContainerHighBrush"
       TintColor="{StaticResource M3SurfaceContainerHighColor}"
-      TintOpacity="0.82"
-      TintLuminosityOpacity="0.88"
+      TintOpacity="0.28"
+      TintLuminosityOpacity="0.46"
       FallbackColor="{StaticResource M3SurfaceContainerHighColor}" />
     <AcrylicBrush x:Key="M3NavigationPanelBrush"
       TintColor="{StaticResource M3SurfaceVariantColor}"
-      TintOpacity="0.85"
-      TintLuminosityOpacity="0.90"
+      TintOpacity="0.32"
+      TintLuminosityOpacity="0.48"
       FallbackColor="{StaticResource M3SurfaceVariantColor}" />
     <SolidColorBrush x:Key="M3SurfaceVariantBrush" Color="{StaticResource M3SurfaceVariantColor}" />
     <SolidColorBrush x:Key="M3InnerTileBrush" Color="{StaticResource M3InnerTileColor}" />
@@ -117,11 +117,12 @@
     <!-- Cień karty i przycisku -->
     <ThemeShadow x:Key="CardShadow" />
 
-    <!-- Globalny górny highlight szkła 3D (światło z góry -> miękkie zanikanie w dół) -->
-    <LinearGradientBrush x:Key="M3GlassBorderBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#72FFFFFF" Offset="0.0" />
-        <GradientStop Color="#2CFFFFFF" Offset="0.18" />
-        <GradientStop Color="#0EFFFFFF" Offset="1.0" />
+    <!-- Globalny kierunkowy highlight szkła 3D / Liquid Glass (połysk po przekątnej z odbiciem na dolnej krawędzi) -->
+    <LinearGradientBrush x:Key="M3GlassBorderBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#78FFFFFF" Offset="0.0" />
+        <GradientStop Color="#24FFFFFF" Offset="0.24" />
+        <GradientStop Color="#0BFFFFFF" Offset="0.68" />
+        <GradientStop Color="#36FFFFFF" Offset="1.0" />
     </LinearGradientBrush>
 
     <!-- Karta Bento z efektem 3D i przestrzennym oddechem -->
@@ -133,7 +134,7 @@
         <Setter Property="Padding" Value="18" />
         <Setter Property="Margin" Value="0,0,0,14" />
         <Setter Property="Shadow" Value="{StaticResource CardShadow}" />
-        <Setter Property="helpers:CardElevationHelper.Elevation" Value="40" />
+        <Setter Property="helpers:CardElevationHelper.Elevation" Value="48" />
     </Style>
 
     <Style x:Key="CardStyle" TargetType="Border" BasedOn="{StaticResource MaterialCardStyle}" />
@@ -147,7 +148,7 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="0,0,0,14" />
         <Setter Property="Shadow" Value="{StaticResource CardShadow}" />
-        <Setter Property="helpers:CardElevationHelper.Elevation" Value="36" />
+        <Setter Property="helpers:CardElevationHelper.Elevation" Value="42" />
     </Style>
 
     <Style x:Key="MaterialPrimaryButtonStyle" TargetType="Button">

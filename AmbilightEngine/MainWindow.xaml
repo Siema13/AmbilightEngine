@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tb="using:H.NotifyIcon"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
     mc:Ignorable="d">
 
     <!-- Tło okna (DesktopAcrylicController) zarządzane w code-behind dla prawdziwego efektu szkła -->
@@ -35,6 +36,12 @@
             <RowDefinition Height="48" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+
+        <!-- Rozlana poświata Ambilight + miękkie światło w tle pod wszystkimi kartami (rozmywane przez szkło Acrylic) -->
+        <canvas:CanvasControl x:Name="AmbientBackdropCanvas"
+                              Grid.RowSpan="2"
+                              IsHitTestVisible="False"
+                              Draw="AmbientBackdropCanvas_Draw" />
 
         <tb:TaskbarIcon x:Name="TrayIcon"
                         IconSource="/Assets/AppIcon.ico"

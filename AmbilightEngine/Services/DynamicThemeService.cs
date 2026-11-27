@@ -302,54 +302,57 @@ namespace AmbilightEngine.Services
             // Aktualizacja M3GlassBorderBrush w miejscu (LinearGradientBrush zachowuje powiazania StaticResource)
             if (resources.TryGetValue("M3GlassBorderBrush", out var borderRes) &&
                 borderRes is LinearGradientBrush lgb &&
-                lgb.GradientStops.Count >= 3)
+                lgb.GradientStops.Count >= 4)
             {
                 switch (normalized)
                 {
                     case "Smoked":
-                        // Calkowicie bez ramek - czyste przydymione szklo
-                        lgb.GradientStops[0].Color = Color.FromArgb(0, 255, 255, 255);
-                        lgb.GradientStops[1].Color = Color.FromArgb(0, 255, 255, 255);
-                        lgb.GradientStops[2].Color = Color.FromArgb(0, 255, 255, 255);
+                        // Ciemny glassmorphism: cienki, ostry polysk 1px na krawedziach po przekatnej
+                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(148, 255, 255, 255) : Color.FromArgb(175, 255, 255, 255);
+                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(36, 255, 255, 255) : Color.FromArgb(52, 255, 255, 255);
+                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(18, 255, 255, 255) : Color.FromArgb(24, 15, 23, 42);
+                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(72, 255, 255, 255) : Color.FromArgb(88, 255, 255, 255);
                         break;
 
                     case "Glass3D":
-                        // Wyrazny gorny specular highlight 1px
-                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(114, 255, 255, 255) : Color.FromArgb(190, 255, 255, 255);
-                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(44, 255, 255, 255) : Color.FromArgb(70, 255, 255, 255);
-                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(14, 255, 255, 255) : Color.FromArgb(24, 15, 23, 42);
+                        // Krystaliczne szklo 3D z mocnym specular highlightem i odbiciem
+                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(205, 255, 255, 255) : Color.FromArgb(225, 255, 255, 255);
+                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(54, 255, 255, 255) : Color.FromArgb(85, 255, 255, 255);
+                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(22, 255, 255, 255) : Color.FromArgb(32, 15, 23, 42);
+                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(96, 255, 255, 255) : Color.FromArgb(120, 255, 255, 255);
                         break;
 
                     case "Frosted":
                     default:
-                        // Mleczne mrozone szklo - bez twardej ramki, ledwo wyczuwalny gorny blask
-                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(28, 255, 255, 255) : Color.FromArgb(140, 255, 255, 255);
-                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(8, 255, 255, 255) : Color.FromArgb(20, 255, 255, 255);
-                        lgb.GradientStops[2].Color = Color.FromArgb(0, 255, 255, 255);
+                        // Mleczne szklo Liquid Glass: miekki jedwabisty blask bez ostrej ramki
+                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(105, 255, 255, 255) : Color.FromArgb(185, 255, 255, 255);
+                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(26, 255, 255, 255) : Color.FromArgb(44, 255, 255, 255);
+                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(8, 255, 255, 255) : Color.FromArgb(12, 255, 255, 255);
+                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(46, 255, 255, 255) : Color.FromArgb(96, 255, 255, 255);
                         break;
                 }
             }
 
-            // Dopasowanie mlecznosci/przydymienia samej tafli szkla
+            // Dopasowanie mlecznosci, przydymienia i przepuszczalnosci swiatla pod kartami
             Color effectiveTint = normalized switch
             {
-                "Frosted" => isDarkMode ? Lighten(baseCardColor, 0.14) : Lighten(baseCardColor, 0.08),
-                "Smoked" => isDarkMode ? Darken(baseCardColor, 0.28) : Darken(baseCardColor, 0.04),
+                "Frosted" => isDarkMode ? Lighten(baseCardColor, 0.22) : Lighten(baseCardColor, 0.14),
+                "Smoked" => isDarkMode ? Darken(baseCardColor, 0.36) : Darken(baseCardColor, 0.08),
                 _ => baseCardColor
             };
 
             double effectiveOpacity = normalized switch
             {
-                "Frosted" => Math.Clamp(tintOpacity + 0.06, 0.10, 0.85),
-                "Smoked" => Math.Clamp(tintOpacity + 0.08, 0.12, 0.88),
-                _ => tintOpacity
+                "Frosted" => Math.Clamp(tintOpacity * 0.85 + 0.08, 0.14, 0.68),
+                "Smoked" => Math.Clamp(tintOpacity * 0.95 + 0.18, 0.24, 0.78),
+                _ => Math.Clamp(tintOpacity * 0.72 + 0.04, 0.10, 0.58)
             };
 
             double effectiveLuminosity = normalized switch
             {
-                "Frosted" => Math.Clamp(tintLuminosity + 0.18, 0.25, 0.88),
-                "Smoked" => Math.Clamp(tintLuminosity - 0.14, 0.08, 0.72),
-                _ => tintLuminosity
+                "Frosted" => Math.Clamp(tintLuminosity * 0.92 + 0.16, 0.34, 0.82),
+                "Smoked" => Math.Clamp(tintLuminosity * 0.65 + 0.04, 0.12, 0.55),
+                _ => Math.Clamp(tintLuminosity * 0.74 + 0.06, 0.16, 0.65)
             };
 
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", effectiveTint, effectiveOpacity, effectiveLuminosity);

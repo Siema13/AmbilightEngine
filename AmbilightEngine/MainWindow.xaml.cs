@@ -1,10 +1,15 @@
 using System;
 using System.Linq;
 using System.Windows.Input;
+using AmbilightEngine.Core.Hardware;
+using AmbilightEngine.Core.Processing;
 using AmbilightEngine.Core.SystemState;
 using AmbilightEngine.Models;
 using AmbilightEngine.Pages;
 using AmbilightEngine.Services;
+using Microsoft.Graphics.Canvas;
+using Microsoft.Graphics.Canvas.Effects;
+using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
@@ -87,6 +92,7 @@ namespace AmbilightEngine
             SetTitleBar(AppTitleBar);
 
             ApplyConfiguredTheme();
+            EnsureAmbientBackdropSubscribed();
 
             Closed += MainWindow_Closed;
             Activated += MainWindow_Activated;
@@ -334,6 +340,9 @@ namespace AmbilightEngine
                     ? SystemBackdropTheme.Dark
                     : SystemBackdropTheme.Light;
             }
+
+            EnsureAmbientBackdropSubscribed();
+            AmbientBackdropCanvas?.Invalidate();
         }
 
         public void RefreshSidebarWledInfo()
@@ -804,9 +813,183 @@ namespace AmbilightEngine
             SettingsService.Save(Settings);
             startupRegistrationService.Apply(Settings.StartWithWindows, Settings.StartMinimizedToTray);
             DisposeMqttIntegration();
+            ReleaseAmbientBackdropSubscription();
             EngineHost.Dispose();
             acrylicController?.Dispose();
             OsdService?.Dispose();
+        }
+
+        private IDisposable? ambientBackdropSubscription;
+        private string? ambientSubscribedIp;
+        private readonly Windows.UI.Color[] ambientLedZones = new Windows.UI.Color[6];
+        private bool hasAmbientLiveLedColors;
+        private long lastAmbientInvalidateTickMs;
+
+        private void EnsureAmbientBackdropSubscribed()
+        {
+            string? ip = Settings.EspIpAddress;
+            if (ambientBackdropSubscription is not null &&
+                string.Equals(ambientSubscribedIp, ip, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            ReleaseAmbientBackdropSubscription();
+            if (string.IsNullOrWhiteSpace(ip))
+            {
+                return;
+            }
+
+            ambientSubscribedIp = ip;
+            ambientBackdropSubscription = WledLivePreviewHub.Instance.Subscribe(
+                ip,
+                OnAmbientBackdropColorsReceived,
+                _ => { });
+        }
+
+        private void ReleaseAmbientBackdropSubscription()
+        {
+            ambientBackdropSubscription?.Dispose();
+            ambientBackdropSubscription = null;
+            ambientSubscribedIp = null;
+        }
+
+        private void OnAmbientBackdropColorsReceived(RgbColor[] colors)
+        {
+            if (colors is null || colors.Length == 0 || !isWindowVisible)
+            {
+                return;
+            }
+
+            long now = Environment.TickCount64;
+            if (now - lastAmbientInvalidateTickMs < 48)
+            {
+                return;
+            }
+
+            lastAmbientInvalidateTickMs = now;
+            int n = colors.Length;
+            int[] sampleIndices =
+            {
+                0,
+                Math.Min(n - 1, n / 6),
+                Math.Min(n - 1, n / 3),
+                Math.Min(n - 1, n / 2),
+                Math.Min(n - 1, (n * 2) / 3),
+                Math.Min(n - 1, (n * 5) / 6)
+            };
+
+            var sampled = new Windows.UI.Color[6];
+            bool anyLit = false;
+            for (int i = 0; i < 6; i++)
+            {
+                RgbColor c = colors[sampleIndices[i]];
+                byte max = Math.Max(c.R, Math.Max(c.G, c.B));
+                if (max >= 10)
+                {
+                    anyLit = true;
+                }
+                sampled[i] = Windows.UI.Color.FromArgb(255, c.R, c.G, c.B);
+            }
+
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                hasAmbientLiveLedColors = anyLit;
+                for (int i = 0; i < 6; i++)
+                {
+                    // Plynne wygladzanie przejsc poświaty pod kartami
+                    ambientLedZones[i] = LerpColor(ambientLedZones[i], sampled[i], 0.35f);
+                }
+                AmbientBackdropCanvas?.Invalidate();
+            });
+        }
+
+        private void AmbientBackdropCanvas_Draw(CanvasControl sender, CanvasDrawEventArgs args)
+        {
+            float width = (float)sender.ActualWidth;
+            float height = (float)sender.ActualHeight;
+            if (width <= 2f || height <= 2f)
+            {
+                return;
+            }
+
+            bool isDarkMode = DynamicThemeService.ResolveIsDarkMode(Settings.ThemeMode);
+            Windows.UI.Color primaryAccent = GetThemeResourceColor("M3PrimaryColor", Windows.UI.Color.FromArgb(255, 99, 102, 241));
+            Windows.UI.Color secondaryAccent = Settings.UseCustomTheme
+                ? Windows.UI.Color.FromArgb(255, Settings.CustomBackgroundAccentR, Settings.CustomBackgroundAccentG, Settings.CustomBackgroundAccentB)
+                : GetThemeResourceColor("M3TertiaryColor", Windows.UI.Color.FromArgb(255, 236, 72, 153));
+
+            double intensity = Settings.UseCustomTheme
+                ? Math.Clamp(Settings.UiBackgroundStyleIntensity > 1.0 ? Settings.UiBackgroundStyleIntensity / 100.0 : Settings.UiBackgroundStyleIntensity, 0.15, 1.0)
+                : 0.85;
+
+            byte baseAlpha = (byte)Math.Clamp((isDarkMode ? 78 : 64) * intensity, 22, 120);
+            byte ledAlpha = (byte)Math.Clamp((isDarkMode ? 115 : 88) * intensity, 35, 155);
+
+            using var commandList = new CanvasCommandList(sender);
+            using (CanvasDrawingSession cl = commandList.CreateDrawingSession())
+            {
+                // Bazowe miekkie plamy swiatla motywu (zeby szklo zawsze mialo glebie, nawet gdy LED-y sa wygaszone)
+                cl.FillEllipse(width * 0.18f, height * 0.22f, width * 0.26f, height * 0.28f,
+                    Windows.UI.Color.FromArgb(baseAlpha, primaryAccent.R, primaryAccent.G, primaryAccent.B));
+                cl.FillEllipse(width * 0.82f, height * 0.76f, width * 0.28f, height * 0.30f,
+                    Windows.UI.Color.FromArgb((byte)(baseAlpha * 0.85), secondaryAccent.R, secondaryAccent.G, secondaryAccent.B));
+
+                // Rozlana poswiata z aktualnych stref LED Ambilight
+                if (hasAmbientLiveLedColors)
+                {
+                    (float x, float y)[] anchors =
+                    {
+                        (width * 0.10f, height * 0.50f),
+                        (width * 0.28f, height * 0.14f),
+                        (width * 0.68f, height * 0.14f),
+                        (width * 0.90f, height * 0.48f),
+                        (width * 0.70f, height * 0.88f),
+                        (width * 0.30f, height * 0.86f)
+                    };
+
+                    for (int i = 0; i < 6; i++)
+                    {
+                        Windows.UI.Color z = ambientLedZones[i];
+                        byte max = Math.Max(z.R, Math.Max(z.G, z.B));
+                        if (max < 10)
+                        {
+                            continue;
+                        }
+
+                        byte a = (byte)Math.Clamp((max / 255.0) * ledAlpha, 12, ledAlpha);
+                        cl.FillEllipse(anchors[i].x, anchors[i].y, width * 0.22f, height * 0.25f,
+                            Windows.UI.Color.FromArgb(a, z.R, z.G, z.B));
+                    }
+                }
+            }
+
+            using var blur = new GaussianBlurEffect
+            {
+                Source = commandList,
+                BlurAmount = 115f,
+                BorderMode = EffectBorderMode.Soft,
+                Optimization = EffectOptimization.Speed
+            };
+            args.DrawingSession.DrawImage(blur);
+        }
+
+        private static Windows.UI.Color GetThemeResourceColor(string key, Windows.UI.Color fallback)
+        {
+            if (Application.Current.Resources.TryGetValue(key, out var val) && val is Windows.UI.Color c)
+            {
+                return c;
+            }
+            return fallback;
+        }
+
+        private static Windows.UI.Color LerpColor(Windows.UI.Color from, Windows.UI.Color to, float t)
+        {
+            return Windows.UI.Color.FromArgb(
+                255,
+                (byte)(from.R + (to.R - from.R) * t),
+                (byte)(from.G + (to.G - from.G) * t),
+                (byte)(from.B + (to.B - from.B) * t));
         }
 
         private void InitializeGlobalHotkeys()
