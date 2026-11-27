@@ -119,6 +119,9 @@ namespace AmbilightEngine.Core.Audio
         // Liczba segmentów: efekt jest generowany raz i powielany na tyle odcinków paska.
         public int SegmentCount { get; set; } = 1;
 
+        // Ręczne przesunięcie punktu początkowego / środka symetrii na obwodzie paska (0..100%).
+        public int StripOffsetPercent { get; set; } = 0;
+
         // Ograniczenia jasności końcowej w procentach. Minimum tworzy stałe delikatne
         // podświetlenie (kolorem podstawowym) tam, gdzie efekt jest czarny, maksimum ogranicza
         // szczytową jasność.

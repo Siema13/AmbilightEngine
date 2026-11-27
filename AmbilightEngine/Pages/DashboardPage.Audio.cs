@@ -108,6 +108,8 @@ public sealed partial class DashboardPage
     // Suwaki sekcji "Układ i jasność" (kierunek jest osobną listą rozwijaną).
     private static readonly AudioParam[] LayoutAndBrightnessParams =
     {
+        new("Przesunięcie środka / startu (%)", "Obraca układ efektu wzdłuż paska, żeby dokładnie ustawić środek na ekranie.",
+            0, 100, 1, "F0", s => s.StripOffsetPercent, (s, v) => s.StripOffsetPercent = (int)Math.Round(v)),
         new("Liczba segmentów", "Efekt jest powielany na tyle odcinków paska.",
             1, 8, 1, "F0", s => s.SegmentCount, (s, v) => s.SegmentCount = (int)Math.Round(v)),
         new("Jasność minimalna (%)", "Stałe, delikatne podświetlenie kolorem podstawowym tam, gdzie efekt jest czarny.",

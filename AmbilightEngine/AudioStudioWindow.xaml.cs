@@ -227,6 +227,8 @@ public sealed partial class AudioStudioWindow : Window
             AudioDirectionComboBox.SelectedIndex = Math.Clamp((int)workingSettings.Direction, 0, 3);
             SegmentCountSlider.Value = Math.Clamp(workingSettings.SegmentCount, 1, 8);
             SegmentCountValueText.Text = $"{(int)SegmentCountSlider.Value}×";
+            StripOffsetSlider.Value = Math.Clamp(workingSettings.StripOffsetPercent, 0, 100);
+            StripOffsetValueText.Text = $"{(int)StripOffsetSlider.Value}%";
 
             SyncColorPickers();
             SyncMacroSlidersOnly();
@@ -569,6 +571,24 @@ public sealed partial class AudioStudioWindow : Window
 
         workingSettings.SegmentCount = (int)Math.Round(e.NewValue);
         PushChangesToEngine();
+    }
+
+    private void StripOffsetSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (StripOffsetValueText is not null)
+        {
+            StripOffsetValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+        }
+        if (isSyncingUi) return;
+
+        workingSettings.StripOffsetPercent = Math.Clamp((int)Math.Round(e.NewValue), 0, 100);
+        PushChangesToEngine();
+    }
+
+    private void StripOffsetQuickButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string raw || !int.TryParse(raw, out int pct)) return;
+        StripOffsetSlider.Value = Math.Clamp(pct, 0, 100);
     }
 
     private void MacroSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)

@@ -207,6 +207,12 @@ namespace AmbilightEngine.Core.Audio
                 result = ApplyDirection(result, settings.Direction);
             }
 
+            int offsetPercent = ((settings.StripOffsetPercent % 100) + 100) % 100;
+            if (offsetPercent != 0)
+            {
+                result = ApplyStripOffset(result, offsetPercent);
+            }
+
             ApplyBrightnessLimits(result, settings);
 
             return result;
@@ -272,6 +278,24 @@ namespace AmbilightEngine.Core.Audio
                 }
 
                 result[led] = source[Math.Clamp(sourceIndex, 0, length - 1)];
+            }
+
+            return result;
+        }
+
+        private static RgbColor[] ApplyStripOffset(RgbColor[] source, int offsetPercent)
+        {
+            int length = source.Length;
+            if (length <= 1) return source;
+
+            int shift = (int)Math.Round(offsetPercent / 100.0 * length) % length;
+            if (shift == 0) return source;
+
+            var result = new RgbColor[length];
+            for (int led = 0; led < length; led++)
+            {
+                int srcIdx = ((led - shift) % length + length) % length;
+                result[led] = source[srcIdx];
             }
 
             return result;

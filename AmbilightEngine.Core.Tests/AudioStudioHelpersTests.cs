@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using AmbilightEngine.Core.Audio;
+using AmbilightEngine.Core.Processing;
 using Xunit;
 
 namespace AmbilightEngine.Core.Tests;
@@ -74,5 +75,27 @@ public sealed class AudioStudioHelpersTests
         Assert.InRange(gain, 0.70f, 2.10f);
         Assert.InRange(beatThr, 0.10f, 0.42f);
         Assert.True(sens > 1.2f, $"Cichy sygnał powinien zwiększyć czułość, otrzymano {sens}");
+    }
+
+    [Fact]
+    public void StripOffsetPercent_RotatesGeneratedAudioFrameAroundStrip()
+    {
+        var spectrum = new float[AudioAnalyzer.SpectrumBinCount];
+        for (int i = 0; i < spectrum.Length / 4; i++) spectrum[i] = 1.0f;
+
+        var frame = new AudioSpectrumFrame(0.8f, 0.9f, 0.2f, 0.1f, spectrum, true);
+
+        var genZero = new AudioReactiveEffectGenerator(20);
+        var genHalf = new AudioReactiveEffectGenerator(20);
+
+        var sZero = new AudioReactiveSettings { Direction = AudioEffectDirection.MirrorCenter, StripOffsetPercent = 0 };
+        var sHalf = new AudioReactiveSettings { Direction = AudioEffectDirection.MirrorCenter, StripOffsetPercent = 50 };
+
+        RgbColor[] outZero = genZero.GenerateFrame(frame, AudioReactiveMode.SpectrumBar, sZero);
+        RgbColor[] outHalf = genHalf.GenerateFrame(frame, AudioReactiveMode.SpectrumBar, sHalf);
+
+        // Przesunięcie o 50% paska (10 diod z 20) musi obrócić układ
+        Assert.Equal(outZero[0], outHalf[10]);
+        Assert.Equal(outZero[10], outHalf[0]);
     }
 }

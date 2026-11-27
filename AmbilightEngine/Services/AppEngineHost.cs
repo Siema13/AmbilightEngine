@@ -2253,7 +2253,8 @@ namespace AmbilightEngine
                 MidColorB = source.MidColorB,
                 TrebleColorR = source.TrebleColorR,
                 TrebleColorG = source.TrebleColorG,
-                TrebleColorB = source.TrebleColorB
+                TrebleColorB = source.TrebleColorB,
+                StripOffsetPercent = source.StripOffsetPercent
             };
         }
 
