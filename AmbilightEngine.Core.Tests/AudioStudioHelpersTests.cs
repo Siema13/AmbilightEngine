@@ -152,4 +152,40 @@ public sealed class AudioStudioHelpersTests
             Assert.Equal(32, output.Length);
         }
     }
+
+    [Fact]
+    public void AudioAnalyzer_DetectsKickBassImpulseAfterQuietBackground()
+    {
+        var analyzer = new AudioAnalyzer();
+        int detectedBeats = 0;
+        analyzer.FrameAnalyzed += frame =>
+        {
+            if (frame.BeatDetected) detectedBeats++;
+        };
+
+        var format = NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(48000, 1);
+        var quiet = new float[1024];
+        for (int i = 0; i < quiet.Length; i++)
+        {
+            quiet[i] = 0.01f * System.MathF.Sin(2f * System.MathF.PI * 60f * i / 48000f);
+        }
+
+        // Rozgrzewka historii (8 bloków po 1024 próbki)
+        for (int b = 0; b < 8; b++)
+        {
+            analyzer.OnSamplesAvailable(quiet, quiet.Length, format);
+        }
+
+        Assert.Equal(0, detectedBeats);
+
+        // Wyraźne uderzenie basu 75 Hz
+        var kick = new float[2048];
+        for (int i = 0; i < kick.Length; i++)
+        {
+            kick[i] = 0.65f * System.MathF.Sin(2f * System.MathF.PI * 75f * i / 48000f);
+        }
+        analyzer.OnSamplesAvailable(kick, kick.Length, format);
+
+        Assert.True(detectedBeats >= 1, "AudioAnalyzer powinien wykryć wyraźne uderzenie basu po cichym tle.");
+    }
 }

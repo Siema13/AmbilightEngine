@@ -15,52 +15,32 @@ namespace AmbilightEngine.Core.Audio
     // zamiast względem sztywnej stałej.
     public sealed class AudioAnalyzer
     {
-        // 2048 próbek przy typowym 48kHz to ~42ms na blok - wystarczająco częste dla płynnych
-        // efektów świetlnych (>20 analiz/s), a jednocześnie daje sensowną rozdzielczość
-        // częstotliwościową (48000/2048 ≈ 23Hz na "słupek" FFT) do rozróżnienia basu od reszty.
         private const int FftSize = 2048;
+        private const int HopSize = FftSize / 2;
 
-        // Liczba używalnych binów FFT (FftSize / 2) - publiczna, żeby PipelineManager mógł
-        // zainicjalizować startową (ciszę) ramkę AudioSpectrumFrame.Silence(...) z tablicą
-        // Spectrum o właściwej długości, zanim pierwsza realna analiza FFT nadejdzie.
         public const int SpectrumBinCount = FftSize / 2;
 
-        // Współczynnik opadania szczytu auto-gain między kolejnymi blokami - bliski 1.0 oznacza
-        // bardzo wolne "zapominanie" poprzednich głośnych fragmentów, żeby ciche pasaże utworu
-        // nie powodowały gwałtownego przesterowania efektu do maksimum. Stała niezależna od
-        // Sensitivity użytkownika - to osobny mechanizm (auto-gain vs ręczne wzmocnienie).
         private const float PeakDecayFactor = 0.992f;
-
-        // Domyślny próg wzrostu energii basu wymagany do wykrycia beatu - używany, gdy wywołujący
-        // nie ustawił jawnie BeatThreshold (patrz właściwość BeatThreshold poniżej). Ta sama
-        // wartość co domyślna AudioReactiveSettings.BeatThreshold - zachowuje poprzednie
-        // zachowanie dla każdego kodu, który jeszcze nie ustawia tego pola.
         private const float DefaultBeatThreshold = 0.22f;
-
-        // Minimalna wartość szczytu auto-gain - zabezpiecza przed dzieleniem przez ~0 w ciszy
-        // (co powodowałoby, że najmniejszy szum tła wygląda jak pełna głośność).
         private const float MinPeakFloor = 0.02f;
 
-        // Granice pasm (Hz): dolna granica basu i górna granica wysokich tonów są stałe,
-        // środkowe granice (bas/środek i środek/wysokie) konfiguruje użytkownik.
         private const double BassLowerHz = 20;
         private const double TrebleUpperHz = 16000;
         private const int DefaultBassMaxHz = 250;
         private const int DefaultMidMaxHz = 2000;
 
-        // NAPRAWA "słabe/niestabilne wykrywanie beatu": poprzednia wersja porównywała energię
-        // basu tylko z JEDNĄ poprzednią klatką (~42ms wcześniej) - to jest bardzo czułe na
-        // zwykły szum FFT między sąsiednimi blokami (fałszywe wykrycia w ciszy/na szumie) i
-        // jednocześnie zawodne przy realnym uderzeniu basu rozłożonym na 2-3 klatki (żadna
-        // pojedyncza klatka nie musiała przekroczyć progu). Zamiast tego liczymy KRÓTKOTERMINOWĄ
-        // ruchomą średnią energii basu z ostatnich ~430ms (BassHistorySize klatek) i wykrywamy
-        // beat, gdy aktualna wartość wystrzeliwuje istotnie POWYŻEJ tej średniej - klasyczne
-        // podejście "onset detection" używane też w LedFx/podobnych analizatorach audio.
-        private const int BassHistorySize = 10;
+        private const int BassHistorySize = 16;
         private readonly float[] bassHistory = new float[BassHistorySize];
         private int bassHistoryFill;
         private int bassHistoryCount;
         private float bassHistorySum;
+
+        private readonly float[] fluxHistory = new float[BassHistorySize];
+        private int fluxHistoryFill;
+        private int fluxHistoryCount;
+        private float fluxHistorySum;
+        private readonly float[] prevKickMagnitudes = new float[SpectrumBinCount];
+        private float prevNormalizedBass;
 
         private readonly object stateLock = new object();
         private readonly float[] monoBuffer = new float[FftSize];
@@ -155,7 +135,10 @@ namespace AmbilightEngine.Core.Audio
                     if (monoBufferFill == FftSize)
                     {
                         AnalyzeFilledBuffer(format.SampleRate);
-                        monoBufferFill = 0;
+                        // 50% overlap (hop = 1024 próbek): przesuwamy drugą połowę bufora na początek,
+                        // żeby każdy atak stopy trafił w środek okna Hanna i był wykrywany co ~21 ms.
+                        Array.Copy(monoBuffer, HopSize, monoBuffer, 0, HopSize);
+                        monoBufferFill = HopSize;
                     }
                 }
             }
@@ -238,8 +221,22 @@ namespace AmbilightEngine.Core.Audio
                 normalizedSpectrum[bin] = Clamp01(magnitudes[bin] / spectrumPeak * bandGain);
             }
 
-            bool beatDetected = DetectBeat(normalizedBass);
-            PushBassHistory(normalizedBass);
+            // Spectral flux w paśmie stopy / niskiego basu (30..250 Hz): mierzy wyłącznie nagły
+            // przyrost energii ataku między kolejnymi oknami (odporne na ciągłe buczenie basu).
+            int kickFromBin = Math.Max(1, (int)(30.0 / hzPerBin));
+            int kickToBin = Math.Min(usableBins - 1, (int)(Math.Max(160, bassMaxHz) / hzPerBin));
+            float kickFlux = 0f;
+            for (int bin = kickFromBin; bin <= kickToBin; bin++)
+            {
+                float normMag = magnitudes[bin] / spectrumPeak;
+                float diff = normMag - prevKickMagnitudes[bin];
+                if (diff > 0f) kickFlux += diff;
+                prevKickMagnitudes[bin] = normMag;
+            }
+
+            bool beatDetected = DetectBeat(normalizedBass, kickFlux, normalizedRms);
+            PushBassHistory(normalizedBass, kickFlux);
+            prevNormalizedBass = normalizedBass;
 
             var frame = new AudioSpectrumFrame(
                 normalizedRms,
@@ -252,40 +249,47 @@ namespace AmbilightEngine.Core.Audio
             FrameAnalyzed?.Invoke(frame);
         }
 
-        // Dopisuje najnowszą znormalizowaną energię basu do bufora kroczącego (ring buffer),
-        // aktualizując sumę w O(1) - odjęcie wartości WYCHODZĄCEJ z okna i dodanie NOWEJ,
-        // zamiast przeliczania sumy od zera przy każdej klatce.
-        private void PushBassHistory(float normalizedBass)
+        private void PushBassHistory(float normalizedBass, float kickFlux)
         {
             bassHistorySum -= bassHistory[bassHistoryFill];
             bassHistory[bassHistoryFill] = normalizedBass;
             bassHistorySum += normalizedBass;
-
             bassHistoryFill = (bassHistoryFill + 1) % BassHistorySize;
             if (bassHistoryCount < BassHistorySize) bassHistoryCount++;
+
+            fluxHistorySum -= fluxHistory[fluxHistoryFill];
+            fluxHistory[fluxHistoryFill] = kickFlux;
+            fluxHistorySum += kickFlux;
+            fluxHistoryFill = (fluxHistoryFill + 1) % BassHistorySize;
+            if (fluxHistoryCount < BassHistorySize) fluxHistoryCount++;
         }
 
-        private bool DetectBeat(float normalizedBass)
+        private bool DetectBeat(float normalizedBass, float kickFlux, float normalizedRms)
         {
-            // Beat = gwałtowny wzrost energii basu względem KRÓTKOTERMINOWEJ ŚREDNIEJ z ostatnich
-            // ~430ms (nie tylko poprzedniej klatki) - odróżnia realne uderzenie od zwykłego szumu
-            // FFT między sąsiednimi blokami, i jest odporne na to, że narastanie uderzenia basu
-            // może być rozłożone na kilka klatek. RiseThreshold jest konfigurowalne (pole
-            // beatThreshold, ustawiane przez SetLiveParameters) - MinimumLevel pozostaje stałe,
-            // bo to zabezpieczenie przed łapaniem "beatów" w ciszy, niezależne od Sensitivity.
-            float riseThreshold = beatThreshold;
-            const float MinimumLevel = 0.35f;
+            // Bramka ciszy: ignorujemy szum tła przy bardzo niskim sygnale.
+            if (normalizedRms < 0.015f || normalizedBass < 0.16f) return false;
+            if (bassHistoryCount < 6 || fluxHistoryCount < 6) return false;
 
-            if (normalizedBass < MinimumLevel) return false;
+            float avgBass = bassHistorySum / bassHistoryCount;
+            float avgFlux = fluxHistorySum / fluxHistoryCount;
 
-            // Dopóki nie zebrano choć kilku próbek historii, średnia byłaby niereprezentatywna
-            // (np. sama pierwsza cisza) - w tym okresie rozgrzewki nie wykrywamy beatów, żeby
-            // uniknąć fałszywego wykrycia na starcie odtwarzania.
-            if (bassHistoryCount < BassHistorySize) return false;
+            // Odchylenie standardowe energii basu — pozwala adaptować czułość do dynamiki utworu.
+            float varSum = 0f;
+            for (int i = 0; i < bassHistoryCount; i++)
+            {
+                float d = bassHistory[i] - avgBass;
+                varSum += d * d;
+            }
+            float stdBass = MathF.Sqrt(varSum / bassHistoryCount);
 
-            float movingAverage = bassHistorySum / BassHistorySize;
+            // Próg sterowany przez BeatThreshold (0.22 domyślnie): niższy w cichszych utworach,
+            // wyższy przy dużej zmienności, ale bez ślepoty przy gęstym ciągłym basie.
+            float scale = Math.Clamp(beatThreshold / DefaultBeatThreshold, 0.35f, 2.5f);
+            bool energyOnset = normalizedBass >= prevNormalizedBass * 0.96f &&
+                               (normalizedBass - avgBass) >= Math.Max(0.06f, beatThreshold * 0.55f + stdBass * 0.55f * scale);
+            bool fluxOnset = kickFlux > Math.Max(0.10f, avgFlux * (1.45f + 0.55f * scale));
 
-            if (normalizedBass - movingAverage < riseThreshold) return false;
+            if (!energyOnset && !fluxOnset) return false;
 
             var now = DateTime.UtcNow;
             if (now - lastBeatAt < MinBeatInterval) return false;
