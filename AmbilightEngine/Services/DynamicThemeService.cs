@@ -47,14 +47,20 @@ namespace AmbilightEngine.Services
                 .ToList();
         }
 
-        public void ApplyTheme(string themeName, bool isDarkMode, string cardStyle = "Frosted")
+        public void ApplyTheme(
+            string themeName,
+            bool isDarkMode,
+            string cardStyle = "Frosted",
+            double cardStyleStrength = 0.65,
+            double cardBlur = 0.65,
+            double buttonBlur = 0.60)
         {
             if (!SourceColors.TryGetValue(themeName, out var sourceColor))
             {
                 sourceColor = SourceColors["Indigo"];
             }
 
-            ApplyFromSourceColor(sourceColor, isDarkMode, cardStyle);
+            ApplyFromSourceColor(sourceColor, isDarkMode, cardStyle, cardStyleStrength, cardBlur, buttonBlur);
 
             if (Application.Current is App app && app.MainAppWindow != null)
             {
@@ -62,7 +68,13 @@ namespace AmbilightEngine.Services
             }
         }
 
-        public void ApplyFromSourceColor(Color sourceColor, bool isDarkMode, string cardStyle = "Frosted")
+        public void ApplyFromSourceColor(
+            Color sourceColor,
+            bool isDarkMode,
+            string cardStyle = "Frosted",
+            double cardStyleStrength = 0.65,
+            double cardBlur = 0.65,
+            double buttonBlur = 0.60)
         {
             uint argb = (uint)((sourceColor.A << 24) | (sourceColor.R << 16) | (sourceColor.G << 8) | sourceColor.B);
             var palette = CorePalette.Of(argb);
@@ -140,14 +152,23 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: isDarkMode ? 0.22 : 0.36, tintLuminosityOpacity: isDarkMode ? 0.38 : 0.52);
             SetBrushColor(resources, "M3NavigationPanelBrush", sidebarSurface, tintOpacity: isDarkMode ? 0.16 : 0.28, tintLuminosityOpacity: isDarkMode ? 0.28 : 0.42);
             SetBrushColor(resources, "M3SurfaceVariantBrush", sidebarSurface);
-            SetBrushColor(resources, "M3InnerTileBrush", innerTile);
+            double btnTintOpacity = Math.Clamp(0.68 - buttonBlur * 0.52, 0.12, 0.78);
+            double btnLuminosity = Math.Clamp(0.76 - buttonBlur * 0.48, 0.18, 0.85);
+            SetBrushColor(resources, "M3InnerTileBrush", innerTile, btnTintOpacity, btnLuminosity);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);
             SetBrushColor(resources, "M3OutlineBrush", outline);
             SetBrushColor(resources, "M3CardBorderBrush", cardBorder);
 
             UpdateDefaultWindowBackgroundBrush(resources, surface, sidebarSurface, isDarkMode);
-            ApplyCardStyle(cardStyle, isDarkMode, surfaceContainerHigh, tintOpacity: isDarkMode ? 0.22 : 0.36, tintLuminosity: isDarkMode ? 0.38 : 0.52);
+            ApplyCardStyle(
+                cardStyle,
+                isDarkMode,
+                surfaceContainerHigh,
+                tintOpacity: isDarkMode ? 0.22 : 0.36,
+                tintLuminosity: isDarkMode ? 0.38 : 0.52,
+                cardStyleStrength: cardStyleStrength,
+                cardBlur: cardBlur);
             ApplySystemAccentColors(sourceColor, isDarkMode);
         }
 
@@ -271,11 +292,23 @@ namespace AmbilightEngine.Services
                 ? Color.FromArgb((byte)Math.Clamp(alpha + 25, 40, 235), Darken(rawCardSurface, 0.25).R, Darken(rawCardSurface, 0.25).G, Darken(rawCardSurface, 0.25).B)
                 : Color.FromArgb((byte)Math.Clamp(alpha + 35, 60, 245), Lighten(rawCardSurface, 0.1).R, Lighten(rawCardSurface, 0.1).G, Lighten(rawCardSurface, 0.1).B);
 
+            double cardBlur = Math.Clamp(settings.UiCardBlur, 0.0, 1.0);
+            double buttonBlur = Math.Clamp(settings.UiButtonBlur, 0.0, 1.0);
+            double btnTintOpacity = Math.Clamp(0.72 - buttonBlur * 0.54, 0.12, 0.82);
+            double btnLuminosity = Math.Clamp(0.78 - buttonBlur * 0.50, 0.16, 0.86);
+
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", rawCardSurface, cardGlassOpacity, cardLuminosity);
             SetBrushColor(resources, "M3NavigationPanelBrush", rawContentBackground, cardGlassOpacity, cardLuminosity);
-            ApplyCardStyle(settings.UiCardStyle, isDarkMode, rawCardSurface, cardGlassOpacity, cardLuminosity);
+            ApplyCardStyle(
+                settings.UiCardStyle,
+                isDarkMode,
+                rawCardSurface,
+                cardGlassOpacity,
+                cardLuminosity,
+                settings.UiCardStyleStrength,
+                cardBlur);
             SetBrushColor(resources, "M3SurfaceVariantBrush", rawContentBackground);
-            SetBrushColor(resources, "M3InnerTileBrush", innerTile);
+            SetBrushColor(resources, "M3InnerTileBrush", innerTile, btnTintOpacity, btnLuminosity);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);
             SetBrushColor(resources, "M3OutlineBrush", outline);
@@ -296,65 +329,103 @@ namespace AmbilightEngine.Services
             }
         }
 
-        public static void ApplyCardStyle(string? cardStyle, bool isDarkMode, Color baseCardColor, double tintOpacity, double tintLuminosity)
+        public static void ApplyCardStyle(
+            string? cardStyle,
+            bool isDarkMode,
+            Color baseCardColor,
+            double tintOpacity,
+            double tintLuminosity,
+            double cardStyleStrength = 0.65,
+            double cardBlur = 0.65)
         {
             var resources = Application.Current.Resources;
             string normalized = string.IsNullOrWhiteSpace(cardStyle) ? "Frosted" : cardStyle;
+            double strength = Math.Clamp(cardStyleStrength, 0.0, 1.0);
+            double blur = Math.Clamp(cardBlur, 0.0, 1.0);
+            double edgeScale = 0.25 + strength * 1.15;
 
             // Aktualizacja M3GlassBorderBrush w miejscu (LinearGradientBrush zachowuje powiazania StaticResource)
             if (resources.TryGetValue("M3GlassBorderBrush", out var borderRes) &&
                 borderRes is LinearGradientBrush lgb &&
                 lgb.GradientStops.Count >= 4)
             {
+                static byte ScaleAlpha(int baseAlpha, double scale) => (byte)Math.Clamp(baseAlpha * scale, 0, 245);
+
                 switch (normalized)
                 {
                     case "Smoked":
                         // Ciemny glassmorphism: blask u gory i na dole, wygaszony srodek
-                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(108, 255, 255, 255) : Color.FromArgb(145, 255, 255, 255);
-                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(8, 255, 255, 255) : Color.FromArgb(14, 255, 255, 255);
-                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(4, 255, 255, 255) : Color.FromArgb(8, 15, 23, 42);
-                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(46, 255, 255, 255) : Color.FromArgb(68, 255, 255, 255);
+                        lgb.GradientStops[0].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(108, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(145, edgeScale), 255, 255, 255);
+                        lgb.GradientStops[1].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(8, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(14, edgeScale), 255, 255, 255);
+                        lgb.GradientStops[2].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(4, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(8, edgeScale), 15, 23, 42);
+                        lgb.GradientStops[3].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(46, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(68, edgeScale), 255, 255, 255);
                         break;
 
                     case "Glass3D":
                         // Wyrazisty blask gora-dol jak na wzorze Frosted Glass Button
-                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(172, 255, 255, 255) : Color.FromArgb(215, 255, 255, 255);
-                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(14, 255, 255, 255) : Color.FromArgb(24, 255, 255, 255);
-                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(8, 255, 255, 255) : Color.FromArgb(14, 15, 23, 42);
-                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(74, 255, 255, 255) : Color.FromArgb(110, 255, 255, 255);
+                        lgb.GradientStops[0].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(172, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(215, edgeScale), 255, 255, 255);
+                        lgb.GradientStops[1].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(14, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(24, edgeScale), 255, 255, 255);
+                        lgb.GradientStops[2].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(8, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(14, edgeScale), 15, 23, 42);
+                        lgb.GradientStops[3].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(74, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(110, edgeScale), 255, 255, 255);
                         break;
 
                     case "Frosted":
                     default:
                         // Mleczne szklo bez twardej ramki po bokach, delikatny polysk gora-dol
-                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(82, 255, 255, 255) : Color.FromArgb(165, 255, 255, 255);
-                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(6, 255, 255, 255) : Color.FromArgb(14, 255, 255, 255);
-                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(3, 255, 255, 255) : Color.FromArgb(6, 255, 255, 255);
-                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(36, 255, 255, 255) : Color.FromArgb(76, 255, 255, 255);
+                        lgb.GradientStops[0].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(82, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(165, edgeScale), 255, 255, 255);
+                        lgb.GradientStops[1].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(6, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(14, edgeScale), 255, 255, 255);
+                        lgb.GradientStops[2].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(3, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(6, edgeScale), 255, 255, 255);
+                        lgb.GradientStops[3].Color = isDarkMode
+                            ? Color.FromArgb(ScaleAlpha(36, edgeScale), 255, 255, 255)
+                            : Color.FromArgb(ScaleAlpha(76, edgeScale), 255, 255, 255);
                         break;
                 }
             }
 
             // Dopasowanie mlecznosci, przydymienia i przepuszczalnosci swiatla pod kartami
+            double tintShift = 0.4 + strength * 0.9;
             Color effectiveTint = normalized switch
             {
-                "Frosted" => isDarkMode ? Lighten(baseCardColor, 0.22) : Lighten(baseCardColor, 0.14),
-                "Smoked" => isDarkMode ? Darken(baseCardColor, 0.36) : Darken(baseCardColor, 0.08),
+                "Frosted" => isDarkMode ? Lighten(baseCardColor, 0.16 * tintShift) : Lighten(baseCardColor, 0.10 * tintShift),
+                "Smoked" => isDarkMode ? Darken(baseCardColor, Math.Clamp(0.28 * tintShift, 0.05, 0.65)) : Darken(baseCardColor, 0.06 * tintShift),
                 _ => baseCardColor
             };
 
+            double blurFactor = 1.25 - blur * 0.65;
             double effectiveOpacity = normalized switch
             {
-                "Frosted" => Math.Clamp(tintOpacity * 0.85 + 0.08, 0.14, 0.68),
-                "Smoked" => Math.Clamp(tintOpacity * 0.95 + 0.18, 0.24, 0.78),
-                _ => Math.Clamp(tintOpacity * 0.72 + 0.04, 0.10, 0.58)
+                "Frosted" => Math.Clamp((tintOpacity * 0.85 + 0.08) * blurFactor, 0.08, 0.85),
+                "Smoked" => Math.Clamp((tintOpacity * 0.95 + 0.18) * blurFactor, 0.12, 0.90),
+                _ => Math.Clamp((tintOpacity * 0.72 + 0.04) * blurFactor, 0.06, 0.75)
             };
 
             double effectiveLuminosity = normalized switch
             {
-                "Frosted" => Math.Clamp(tintLuminosity * 0.92 + 0.16, 0.34, 0.82),
-                "Smoked" => Math.Clamp(tintLuminosity * 0.65 + 0.04, 0.12, 0.55),
-                _ => Math.Clamp(tintLuminosity * 0.74 + 0.06, 0.16, 0.65)
+                "Frosted" => Math.Clamp((tintLuminosity * 0.92 + 0.16) * (0.75 + strength * 0.35) * blurFactor, 0.18, 0.88),
+                "Smoked" => Math.Clamp((tintLuminosity * 0.65 + 0.04) * blurFactor, 0.08, 0.65),
+                _ => Math.Clamp((tintLuminosity * 0.74 + 0.06) * blurFactor, 0.10, 0.75)
             };
 
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", effectiveTint, effectiveOpacity, effectiveLuminosity);

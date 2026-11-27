@@ -181,6 +181,21 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
+
+                            <StackPanel Spacing="6">
+                                <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="60" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Moc stylu kart" Style="{StaticResource SliderLabelTextStyle}" />
+                                    <TextBlock x:Name="CardStyleStrengthValueText" Style="{StaticResource SliderValueTextStyle}" Text="65%" />
+                                </Grid>
+                                <Slider x:Name="CardStyleStrengthSlider"
+                                        Minimum="0" Maximum="100"
+                                        StepFrequency="1"
+                                        ValueChanged="CardStyleStrengthSlider_ValueChanged" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -246,6 +261,32 @@
                                             Minimum="0" Maximum="100"
                                             StepFrequency="1"
                                             ValueChanged="CardOpacitySlider_ValueChanged" />
+
+                                    <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Blur kart" Style="{StaticResource SliderLabelTextStyle}" />
+                                        <TextBlock x:Name="CardBlurValueText" Style="{StaticResource SliderValueTextStyle}" Text="65%" />
+                                    </Grid>
+                                    <Slider x:Name="CardBlurSlider"
+                                            Minimum="0" Maximum="100"
+                                            StepFrequency="1"
+                                            ValueChanged="CardBlurSlider_ValueChanged" />
+
+                                    <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Blur przycisków" Style="{StaticResource SliderLabelTextStyle}" />
+                                        <TextBlock x:Name="ButtonBlurValueText" Style="{StaticResource SliderValueTextStyle}" Text="60%" />
+                                    </Grid>
+                                    <Slider x:Name="ButtonBlurSlider"
+                                            Minimum="0" Maximum="100"
+                                            StepFrequency="1"
+                                            ValueChanged="ButtonBlurSlider_ValueChanged" />
                                 </StackPanel>
 
                                 <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />

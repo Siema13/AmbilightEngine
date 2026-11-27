@@ -69,7 +69,11 @@
       TintLuminosityOpacity="0.48"
       FallbackColor="{StaticResource M3SurfaceVariantColor}" />
     <SolidColorBrush x:Key="M3SurfaceVariantBrush" Color="{StaticResource M3SurfaceVariantColor}" />
-    <SolidColorBrush x:Key="M3InnerTileBrush" Color="{StaticResource M3InnerTileColor}" />
+    <AcrylicBrush x:Key="M3InnerTileBrush"
+      TintColor="{StaticResource M3InnerTileColor}"
+      TintOpacity="0.34"
+      TintLuminosityOpacity="0.48"
+      FallbackColor="{StaticResource M3InnerTileColor}" />
     <SolidColorBrush x:Key="M3OnSurfaceBrush" Color="{StaticResource M3OnSurfaceColor}" />
     <SolidColorBrush x:Key="M3OnSurfaceVariantBrush" Color="{StaticResource M3OnSurfaceVariantColor}" />
     <SolidColorBrush x:Key="M3OutlineBrush" Color="{StaticResource M3OutlineColor}" />

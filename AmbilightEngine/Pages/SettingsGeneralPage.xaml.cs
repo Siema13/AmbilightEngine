@@ -80,6 +80,15 @@ namespace AmbilightEngine.Pages
             CardOpacitySlider.Value = mainWindow.Settings.UiCardOpacity * 100.0;
             CardOpacityValueText.Text = $"{(int)Math.Round(mainWindow.Settings.UiCardOpacity * 100.0)}%";
 
+            CardStyleStrengthSlider.Value = mainWindow.Settings.UiCardStyleStrength * 100.0;
+            CardStyleStrengthValueText.Text = $"{(int)Math.Round(mainWindow.Settings.UiCardStyleStrength * 100.0)}%";
+
+            CardBlurSlider.Value = mainWindow.Settings.UiCardBlur * 100.0;
+            CardBlurValueText.Text = $"{(int)Math.Round(mainWindow.Settings.UiCardBlur * 100.0)}%";
+
+            ButtonBlurSlider.Value = mainWindow.Settings.UiButtonBlur * 100.0;
+            ButtonBlurValueText.Text = $"{(int)Math.Round(mainWindow.Settings.UiButtonBlur * 100.0)}%";
+
             CustomThemePanel.Visibility = mainWindow.Settings.UseCustomTheme
                 ? Visibility.Visible
                 : Visibility.Collapsed;
@@ -274,6 +283,42 @@ namespace AmbilightEngine.Pages
             ScheduleThemeSliderApply();
         }
 
+        private void CardStyleStrengthSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+        {
+            if (mainWindow is null || isInitializing)
+            {
+                return;
+            }
+
+            mainWindow.Settings.UiCardStyleStrength = Math.Round(e.NewValue / 100.0, 2);
+            CardStyleStrengthValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+            ScheduleThemeSliderApply();
+        }
+
+        private void CardBlurSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+        {
+            if (mainWindow is null || isInitializing)
+            {
+                return;
+            }
+
+            mainWindow.Settings.UiCardBlur = Math.Round(e.NewValue / 100.0, 2);
+            CardBlurValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+            ScheduleThemeSliderApply();
+        }
+
+        private void ButtonBlurSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+        {
+            if (mainWindow is null || isInitializing)
+            {
+                return;
+            }
+
+            mainWindow.Settings.UiButtonBlur = Math.Round(e.NewValue / 100.0, 2);
+            ButtonBlurValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+            ScheduleThemeSliderApply();
+        }
+
         private void ScheduleThemeSliderApply()
         {
             glassOpacityDebounceTimer?.Stop();
@@ -296,7 +341,7 @@ namespace AmbilightEngine.Pages
             }
 
             mainWindow.SettingsService.Save(mainWindow.Settings);
-            ApplyCustomThemeLive();
+            mainWindow.ApplyConfiguredTheme();
         }
 
         private void BackgroundStyleButton_Click(object sender, RoutedEventArgs e)
