@@ -17,14 +17,14 @@
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollMode="Auto"
                       VerticalScrollBarVisibility="Auto">
-            <StackPanel Padding="32,24,32,32"
-                        Spacing="24"
+            <StackPanel Padding="24,20,24,28"
+                        Spacing="16"
                         MaxWidth="1440"
                         HorizontalAlignment="Stretch">
 
-                <StackPanel Spacing="4">
-                    <TextBlock Text="Ogólne" Style="{StaticResource PageTitleTextStyle}" />
-                    <TextBlock Text="Wygląd aplikacji i podstawowe ustawienia interfejsu."
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Ogólne i motyw" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Text="Tryb jasny/ciemny, presety akcentów, własne kolory, szkło Acrylic oraz powiadomienia."
                                Style="{StaticResource SectionSubTextStyle}" />
                 </StackPanel>
 
@@ -33,69 +33,155 @@
                 <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
 
                     <Border x:Name="ThemePresetCard" Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="Preset motywu" Style="{StaticResource SectionHeaderTextStyle}" />
-                            <TextBlock Text="Wybierz gotowy wariant kolorystyczny dla całej aplikacji."
-                                       Style="{StaticResource SectionSubTextStyle}" />
-
-                            <Grid ColumnSpacing="12" RowSpacing="12">
+                        <StackPanel Spacing="14">
+                            <!-- Tryb wyglądu: Ciemny / Jasny / Systemowy -->
+                            <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Button x:Name="ThemeBlueButton" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"
-                        Content="Blue" Tag="Blue"
-                        Style="{StaticResource ThemePresetButtonStyle}"
-                        Click="ThemePresetButton_Click" />
-                                <Button x:Name="ThemeIndigoButton" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
-                        Content="Indigo" Tag="Indigo"
-                        Style="{StaticResource ThemePresetButtonStyle}"
-                        Click="ThemePresetButton_Click" />
-                                <Button x:Name="ThemeTealButton" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch"
-                        Content="Teal" Tag="Teal"
-                        Style="{StaticResource ThemePresetButtonStyle}"
-                        Click="ThemePresetButton_Click" />
-                                <Button x:Name="ThemeGreenButton" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch"
-                        Content="Green" Tag="Green"
-                        Style="{StaticResource ThemePresetButtonStyle}"
-                        Click="ThemePresetButton_Click" />
-                                <Button x:Name="ThemeOrangeButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
-                        Content="Orange" Tag="Orange"
-                        Style="{StaticResource ThemePresetButtonStyle}"
-                        Click="ThemePresetButton_Click" />
-                                <Button x:Name="ThemePurpleButton" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch"
-                        Content="Purple" Tag="Purple"
-                        Style="{StaticResource ThemePresetButtonStyle}"
-                        Click="ThemePresetButton_Click" />
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Tryb wyglądu" Style="{StaticResource SectionHeaderTextStyle}" />
+                                    <TextBlock Text="Wybierz ciemny, jasny lub dopasowany do systemu Windows."
+                                               Style="{StaticResource SectionSubTextStyle}" />
+                                </StackPanel>
+
+                                <Border Grid.Column="1"
+                                        CornerRadius="8"
+                                        Padding="4"
+                                        Background="{ThemeResource M3InnerTileBrush}"
+                                        BorderBrush="{ThemeResource M3CardBorderBrush}"
+                                        BorderThickness="1"
+                                        VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Button x:Name="ThemeModeDarkButton" Content="Ciemny" Tag="Dark"
+                                                Click="ThemeModeButton_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                                        <Button x:Name="ThemeModeLightButton" Content="Jasny" Tag="Light"
+                                                Click="ThemeModeButton_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                                        <Button x:Name="ThemeModeSystemButton" Content="System" Tag="System"
+                                                Click="ThemeModeButton_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                                    </StackPanel>
+                                </Border>
                             </Grid>
+
+                            <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
+
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Preset akcentu" Style="{StaticResource SectionHeaderTextStyle}" />
+                                <TextBlock Text="Gotowe warianty kolorystyczne dla przycisków, pasków i aktywnych zakładek."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+
+                                <Grid ColumnSpacing="10" RowSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <Button x:Name="ThemeIndigoButton" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"
+                                            Tag="Indigo" Style="{StaticResource ThemePresetButtonStyle}" Click="ThemePresetButton_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse Width="10" Height="10" Fill="#FF6366F1" />
+                                            <TextBlock Text="Indigo" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="ThemeBlueButton" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
+                                            Tag="Blue" Style="{StaticResource ThemePresetButtonStyle}" Click="ThemePresetButton_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse Width="10" Height="10" Fill="#FF3B82F6" />
+                                            <TextBlock Text="Blue" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="ThemeCyanButton" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch"
+                                            Tag="Cyan" Style="{StaticResource ThemePresetButtonStyle}" Click="ThemePresetButton_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse Width="10" Height="10" Fill="#FF06B6D4" />
+                                            <TextBlock Text="Cyan" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="ThemeTealButton" Grid.Row="0" Grid.Column="3" HorizontalAlignment="Stretch"
+                                            Tag="Teal" Style="{StaticResource ThemePresetButtonStyle}" Click="ThemePresetButton_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse Width="10" Height="10" Fill="#FF14B8A6" />
+                                            <TextBlock Text="Teal" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="ThemeGreenButton" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch"
+                                            Tag="Green" Style="{StaticResource ThemePresetButtonStyle}" Click="ThemePresetButton_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse Width="10" Height="10" Fill="#FF22C55E" />
+                                            <TextBlock Text="Green" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="ThemeOrangeButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
+                                            Tag="Orange" Style="{StaticResource ThemePresetButtonStyle}" Click="ThemePresetButton_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse Width="10" Height="10" Fill="#FFF59E0B" />
+                                            <TextBlock Text="Orange" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="ThemeRoseButton" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch"
+                                            Tag="Rose" Style="{StaticResource ThemePresetButtonStyle}" Click="ThemePresetButton_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse Width="10" Height="10" Fill="#FFF43F5E" />
+                                            <TextBlock Text="Rose" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button x:Name="ThemePurpleButton" Grid.Row="1" Grid.Column="3" HorizontalAlignment="Stretch"
+                                            Tag="Purple" Style="{StaticResource ThemePresetButtonStyle}" Click="ThemePresetButton_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse Width="10" Height="10" Fill="#FF8B5CF6" />
+                                            <TextBlock Text="Purple" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
                     <Border x:Name="CustomThemeCard" Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="Motyw niestandardowy" Style="{StaticResource SectionHeaderTextStyle}" />
-                            <TextBlock Text="Tryb własny włącza ręczne sterowanie warstwą wizualną aplikacji."
-                                       Style="{StaticResource SectionSubTextStyle}" />
+                        <StackPanel Spacing="14">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Motyw niestandardowy" Style="{StaticResource SectionHeaderTextStyle}" />
+                                    <TextBlock Text="Włącz ręczne sterowanie kolorami interfejsu, szkłem Acrylic i stylem tła."
+                                               Style="{StaticResource SectionSubTextStyle}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="UseCustomThemeSwitch"
+                                              Grid.Column="1"
+                                              OnContent="Włączony"
+                                              OffContent="Wyłączony"
+                                              MinWidth="0"
+                                              Toggled="UseCustomThemeSwitch_Toggled" />
+                            </Grid>
 
-                            <ToggleSwitch x:Name="UseCustomThemeSwitch"
-                                          Header="Użyj własnego motywu"
-                                          Toggled="UseCustomThemeSwitch_Toggled" />
+                            <StackPanel x:Name="CustomThemePanel" Spacing="14">
+                                <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
 
-                            <StackPanel x:Name="CustomThemePanel" Spacing="16">
-
-                                <StackPanel Spacing="8">
+                                <StackPanel Spacing="6">
                                     <Grid Style="{StaticResource SliderLabelRowGridStyle}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="60" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="Siła szkła / acrylic" Style="{StaticResource SliderLabelTextStyle}" />
-                                        <TextBlock x:Name="GlassOpacityValueText" Style="{StaticResource SliderValueTextStyle}" Text="70%" />
+                                        <TextBlock x:Name="GlassOpacityValueText" Style="{StaticResource SliderValueTextStyle}" Text="28%" />
                                     </Grid>
                                     <Slider x:Name="GlassOpacitySlider"
                                             Minimum="0" Maximum="100"
@@ -103,55 +189,113 @@
                                             ValueChanged="GlassOpacitySlider_ValueChanged" />
                                 </StackPanel>
 
-                                <StackPanel Spacing="8">
-                                    <TextBlock Text="Kolory interfejsu" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <TextBlock Text="Wpływają na elementy widoczne na wszystkich trzech kolumnach: nawigację, karty i przyciski."
-                                               Style="{StaticResource SectionSubTextStyle}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="16">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="Akcent interfejsu" Style="{StaticResource SectionSubTextStyle}" />
-                                            <Border x:Name="AccentPreview" Width="40" Height="40" CornerRadius="8" BorderThickness="1"
-            BorderBrush="{ThemeResource M3OutlineBrush}" Background="Transparent" />
-                                            <Button Content="Zmień" Style="{StaticResource MaterialTonalButtonStyle}" Click="AccentColorButton_Click" />
-                                        </StackPanel>
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="Tło kart i paneli" Style="{StaticResource SectionSubTextStyle}" />
-                                            <Border x:Name="CardSurfacePreview" Width="40" Height="40" CornerRadius="8" BorderThickness="1"
-            BorderBrush="{ThemeResource M3OutlineBrush}" Background="Transparent" />
-                                            <Button Content="Zmień" Style="{StaticResource MaterialTonalButtonStyle}" Click="CardSurfaceColorButton_Click" />
-                                        </StackPanel>
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="Tło paneli nawigacji" Style="{StaticResource SectionSubTextStyle}" />
-                                            <Border x:Name="ContentBackgroundPreview" Width="40" Height="40" CornerRadius="8" BorderThickness="1"
-            BorderBrush="{ThemeResource M3OutlineBrush}" Background="Transparent" />
-                                            <Button Content="Zmień" Style="{StaticResource MaterialTonalButtonStyle}" Click="ContentBackgroundColorButton_Click" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </StackPanel>
+                                <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
 
                                 <StackPanel Spacing="8">
-                                    <TextBlock Text="Kolory tła aplikacji" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <TextBlock Text="Wpływają wyłącznie na gradient widoczny za interfejsem, sterowany wybranym poniżej stylem tła."
-                                               Style="{StaticResource SectionSubTextStyle}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="16">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="Baza tła gradientu" Style="{StaticResource SectionSubTextStyle}" />
-                                            <Border x:Name="WindowBackgroundPreview" Width="40" Height="40" CornerRadius="8" BorderThickness="1"
-            BorderBrush="{ThemeResource M3OutlineBrush}" Background="Transparent" />
-                                            <Button Content="Zmień" Style="{StaticResource MaterialTonalButtonStyle}" Click="WindowBackgroundColorButton_Click" />
-                                        </StackPanel>
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="Akcent gradientu tła" Style="{StaticResource SectionSubTextStyle}" />
-                                            <Border x:Name="BackgroundAccentPreview" Width="40" Height="40" CornerRadius="8" BorderThickness="1"
-            BorderBrush="{ThemeResource M3OutlineBrush}" Background="Transparent" />
-                                            <Button Content="Zmień" Style="{StaticResource MaterialTonalButtonStyle}" Click="BackgroundAccentColorButton_Click" />
-                                        </StackPanel>
-                                    </StackPanel>
+                                    <TextBlock Text="Kolory interfejsu i tła" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <Grid ColumnSpacing="12" RowSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MetricTileBorderStyle}">
+                                            <Grid ColumnSpacing="8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0" Padding="0" Background="Transparent" BorderThickness="0" Click="AccentColorButton_Click">
+                                                    <Border x:Name="AccentPreview" Width="32" Height="32" CornerRadius="8" BorderThickness="1"
+                                                            BorderBrush="{ThemeResource M3CardBorderBrush}" Background="Transparent" />
+                                                </Button>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Akcent" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock Text="Przyciski i focus" Style="{StaticResource CaptionTextStyle}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource MetricTileBorderStyle}">
+                                            <Grid ColumnSpacing="8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0" Padding="0" Background="Transparent" BorderThickness="0" Click="CardSurfaceColorButton_Click">
+                                                    <Border x:Name="CardSurfacePreview" Width="32" Height="32" CornerRadius="8" BorderThickness="1"
+                                                            BorderBrush="{ThemeResource M3CardBorderBrush}" Background="Transparent" />
+                                                </Button>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Karty" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock Text="Tło kafelków" Style="{StaticResource CaptionTextStyle}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource MetricTileBorderStyle}">
+                                            <Grid ColumnSpacing="8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0" Padding="0" Background="Transparent" BorderThickness="0" Click="ContentBackgroundColorButton_Click">
+                                                    <Border x:Name="ContentBackgroundPreview" Width="32" Height="32" CornerRadius="8" BorderThickness="1"
+                                                            BorderBrush="{ThemeResource M3CardBorderBrush}" Background="Transparent" />
+                                                </Button>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Nawigacja" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock Text="Panel boczny" Style="{StaticResource CaptionTextStyle}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource MetricTileBorderStyle}">
+                                            <Grid ColumnSpacing="8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0" Padding="0" Background="Transparent" BorderThickness="0" Click="WindowBackgroundColorButton_Click">
+                                                    <Border x:Name="WindowBackgroundPreview" Width="32" Height="32" CornerRadius="8" BorderThickness="1"
+                                                            BorderBrush="{ThemeResource M3CardBorderBrush}" Background="Transparent" />
+                                                </Button>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Baza tła" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock Text="Gradient okna" Style="{StaticResource CaptionTextStyle}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MetricTileBorderStyle}">
+                                            <Grid ColumnSpacing="8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0" Padding="0" Background="Transparent" BorderThickness="0" Click="BackgroundAccentColorButton_Click">
+                                                    <Border x:Name="BackgroundAccentPreview" Width="32" Height="32" CornerRadius="8" BorderThickness="1"
+                                                            BorderBrush="{ThemeResource M3CardBorderBrush}" Background="Transparent" />
+                                                </Button>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Akcent tła" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock Text="Aurora / Halo" Style="{StaticResource CaptionTextStyle}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
                                 </StackPanel>
+
+                                <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
 
                                 <StackPanel Spacing="8">
                                     <TextBlock Text="Styl tła" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <Grid ColumnSpacing="12" RowSpacing="12">
+                                    <Grid ColumnSpacing="10" RowSpacing="10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
@@ -164,45 +308,25 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
                                         <Button x:Name="PureDarkStyleButton" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"
-                            Style="{StaticResource MaterialTonalButtonStyle}"
-                            Content="Pure Dark" Tag="PureDark"
-                            Click="BackgroundStyleButton_Click" />
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Pure Dark" Tag="PureDark" Click="BackgroundStyleButton_Click" />
                                         <Button x:Name="SoftGradientStyleButton" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
-                            Style="{StaticResource MaterialTonalButtonStyle}"
-                            Content="Soft Gradient" Tag="SoftGradient"
-                            Click="BackgroundStyleButton_Click" />
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Soft Gradient" Tag="SoftGradient" Click="BackgroundStyleButton_Click" />
                                         <Button x:Name="AmbientHaloStyleButton" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch"
-                            Style="{StaticResource MaterialTonalButtonStyle}"
-                            Content="Ambient Halo" Tag="AmbientHalo"
-                            Click="BackgroundStyleButton_Click" />
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Ambient Halo" Tag="AmbientHalo" Click="BackgroundStyleButton_Click" />
                                         <Button x:Name="GraphiteStyleButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch"
-                            Style="{StaticResource MaterialTonalButtonStyle}"
-                            Content="Graphite" Tag="Graphite"
-                            Click="BackgroundStyleButton_Click" />
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Graphite" Tag="Graphite" Click="BackgroundStyleButton_Click" />
                                         <Button x:Name="DeepSpaceStyleButton" Grid.Row="2" Grid.Column="0" HorizontalAlignment="Stretch"
-                            Style="{StaticResource MaterialTonalButtonStyle}"
-                            Content="Deep Space" Tag="DeepSpace"
-                            Click="BackgroundStyleButton_Click" />
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Deep Space" Tag="DeepSpace" Click="BackgroundStyleButton_Click" />
                                         <Button x:Name="WarmDuskStyleButton" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch"
-                            Style="{StaticResource MaterialTonalButtonStyle}"
-                            Content="Warm Dusk" Tag="WarmDusk"
-                            Click="BackgroundStyleButton_Click" />
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Warm Dusk" Tag="WarmDusk" Click="BackgroundStyleButton_Click" />
                                         <Button x:Name="AuroraStyleButton" Grid.Row="3" Grid.Column="0" HorizontalAlignment="Stretch"
-                            Style="{StaticResource MaterialTonalButtonStyle}"
-                            Content="Aurora" Tag="Aurora"
-                            Click="BackgroundStyleButton_Click" />
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Aurora" Tag="Aurora" Click="BackgroundStyleButton_Click" />
                                         <Button x:Name="StudioStyleButton" Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch"
-                            Style="{StaticResource MaterialTonalButtonStyle}"
-                            Content="Studio" Tag="Studio"
-                            Click="BackgroundStyleButton_Click" />
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Studio" Tag="Studio" Click="BackgroundStyleButton_Click" />
                                         <Button x:Name="ContrastLayeredStyleButton" Grid.Row="4" Grid.Column="0" HorizontalAlignment="Stretch"
-                            Style="{StaticResource MaterialTonalButtonStyle}"
-                            Content="Contrast Layered" Tag="ContrastLayered"
-                            Click="BackgroundStyleButton_Click" />
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Contrast Layered" Tag="ContrastLayered" Click="BackgroundStyleButton_Click" />
                                         <Button x:Name="VelvetGlowStyleButton" Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch"
-                            Style="{StaticResource MaterialTonalButtonStyle}"
-                            Content="Velvet Glow" Tag="VelvetGlow"
-                            Click="BackgroundStyleButton_Click" />
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Velvet Glow" Tag="VelvetGlow" Click="BackgroundStyleButton_Click" />
                                     </Grid>
                                 </StackPanel>
                             </StackPanel>
@@ -210,24 +334,50 @@
                     </Border>
 
                     <Border x:Name="OsdCard" Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="Powiadomienia ekranowe (OSD)" Style="{StaticResource SectionHeaderTextStyle}" />
-                            <TextBlock Text="Krótkie potwierdzenie na ekranie po użyciu skrótu globalnego: zmiana trybu, Blackout, jasność główna, preset bieli lub scena Quick Palette."
-                                       Style="{StaticResource SectionSubTextStyle}" />
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Powiadomienia ekranowe (OSD)" Style="{StaticResource SectionHeaderTextStyle}" />
+                                <TextBlock Text="Krótkie potwierdzenie na ekranie po użyciu skrótu globalnego: tryb, Blackout, jasność lub scena."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
                             <ToggleSwitch x:Name="OsdEnabledSwitch"
-                                          Header="Pokazuj powiadomienia OSD"
+                                          Grid.Column="1"
+                                          OnContent="Włączone"
+                                          OffContent="Wyłączone"
+                                          MinWidth="0"
                                           Toggled="OsdEnabledSwitch_Toggled" />
-                        </StackPanel>
+                        </Grid>
                     </Border>
 
                     <Border x:Name="AboutCard" Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="Informacje" Style="{StaticResource SectionHeaderTextStyle}" />
-                            <TextBlock Text="Ta sekcja steruje głównie wyglądem i sposobem prezentacji interfejsu."
-                                       Style="{StaticResource SectionSubTextStyle}" />
-                            <TextBlock Text="Wersja aplikacji" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <TextBlock Text="Ambilight Engine 1.0" Style="{StaticResource SectionSubTextStyle}" />
-                        </StackPanel>
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Ambilight Engine" Style="{StaticResource SectionHeaderTextStyle}" />
+                                <TextBlock Text="Silnik synchronizacji oświetlenia LED z obrazem i dźwiękiem (WinUI 3 / Fluent 2026)."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <Border Grid.Column="1"
+                                    CornerRadius="6"
+                                    Padding="10,4"
+                                    Background="{ThemeResource M3InnerTileBrush}"
+                                    BorderBrush="{ThemeResource M3CardBorderBrush}"
+                                    BorderThickness="1"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="v1.21"
+                                           FontSize="11"
+                                           FontFamily="Consolas"
+                                           FontWeight="SemiBold"
+                                           Foreground="{ThemeResource M3OnSurfaceVariantBrush}" />
+                            </Border>
+                        </Grid>
                     </Border>
 
                 </StackPanel>

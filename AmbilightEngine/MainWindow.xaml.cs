@@ -52,7 +52,14 @@ namespace AmbilightEngine
             // wywołania ForceCreate() - bez tego natywna ikona w zasobniku nigdy nie
             // powstaje. Wywołane zaraz po InitializeComponent, przed resztą
             // inicjalizacji, żeby ikona była gotowa możliwie najwcześniej.
-            TrayIcon.ForceCreate();
+            try
+            {
+                TrayIcon.ForceCreate();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DIAG] TrayIcon.ForceCreate nie powiodło się: {ex.Message}");
+            }
 
             ShowCommand = new RelayCommand(() => RestoreWindow());
             ToggleWindowVisibilityCommand = new RelayCommand(() => ToggleWindowVisibility());
@@ -64,16 +71,6 @@ namespace AmbilightEngine
 
             SettingsService = new SettingsService();
             Settings = SettingsService.Load();
-            bool isDarkMode = Application.Current.RequestedTheme == ApplicationTheme.Dark;
-
-            if (Settings.UseCustomTheme)
-            {
-                ThemeService.ApplyCustomTheme(Settings, isDarkMode);
-            }
-            else
-            {
-                ThemeService.ApplyTheme(Settings.AccentThemeName, isDarkMode);
-            }
 
             EngineHost = new AppEngineHost(Settings);
             SettingsApplyService = new SettingsApplyService(SettingsService, EngineHost);
@@ -82,15 +79,14 @@ namespace AmbilightEngine
             startupRegistrationService.Apply(Settings.StartWithWindows, Settings.StartMinimizedToTray);
 
             EngineHost.StatusChanged += EngineHost_StatusChanged;
+            EngineHost.ProfileChanged += EngineHost_ProfileChanged;
             UpdateGlobalStatus(EngineHost.CurrentStatus);
+            RefreshSidebarWledInfo();
 
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(AppTitleBar);
 
-            // Mica jest domyślnie aktywne tylko wtedy, gdy użytkownik nie korzysta z motywu niestandardowego.
-            // Motyw niestandardowy wymaga jednolitego, w pełni kontrolowanego koloru tła okna,
-            // a Mica z definicji nadpisuje go systemowym, rozmytym efektem.
-            UpdateBackdropForCustomTheme(Settings.UseCustomTheme);
+            ApplyConfiguredTheme();
 
             Closed += MainWindow_Closed;
             Activated += MainWindow_Activated;
@@ -98,6 +94,7 @@ namespace AmbilightEngine
             NavView.SelectedItem = NavView.MenuItems[0];
             ContentFrame.Navigate(typeof(DashboardPage));
             UpdateTrayToolTip(EngineHost.CurrentStatus);
+            StartStatusRefreshTimer();
 
             // NOWOŚĆ: połączenie z WLED (JSON API + DDP) startuje automatycznie razem
             // z aplikacją, niezależnie od tego, czy przechwytywanie ekranu jest aktywne.
@@ -272,6 +269,11 @@ namespace AmbilightEngine
         }
         public bool ShouldStartMinimizedToTray(string[] args)
         {
+            if (args.Any(a => string.Equals(a, "--show", StringComparison.OrdinalIgnoreCase)))
+            {
+                return false;
+            }
+
             bool hasTrayArgument = args.Any(a => string.Equals(a, "--tray", StringComparison.OrdinalIgnoreCase));
             return Settings.StartMinimizedToTray || hasTrayArgument;
         }
@@ -302,6 +304,79 @@ namespace AmbilightEngine
             HideWindowToTray();
         }
 
+        private DispatcherTimer? statusRefreshTimer;
+
+        public void ApplyConfiguredTheme()
+        {
+            RootGrid.RequestedTheme = Settings.ThemeMode switch
+            {
+                "Light" => ElementTheme.Light,
+                "Dark" => ElementTheme.Dark,
+                _ => ElementTheme.Default
+            };
+
+            bool isDarkMode = DynamicThemeService.ResolveIsDarkMode(Settings.ThemeMode);
+
+            if (Settings.UseCustomTheme)
+            {
+                ThemeService.ApplyCustomTheme(Settings, isDarkMode);
+            }
+            else
+            {
+                ThemeService.ApplyTheme(Settings.AccentThemeName, isDarkMode);
+            }
+
+            UpdateBackdropForCustomTheme(Settings.UseCustomTheme);
+
+            if (backdropConfiguration is not null)
+            {
+                backdropConfiguration.Theme = isDarkMode
+                    ? SystemBackdropTheme.Dark
+                    : SystemBackdropTheme.Light;
+            }
+        }
+
+        public void RefreshSidebarWledInfo()
+        {
+            int ledCount = Settings.UseCustomZoneLayout
+                ? Settings.TopLedCount + Settings.BottomLedCount + Settings.LeftLedCount + Settings.RightLedCount
+                : Settings.LedCount;
+
+            string ip = string.IsNullOrWhiteSpace(Settings.EspIpAddress) ? "Brak IP" : Settings.EspIpAddress;
+            NavWledDetailsText.Text = $"{ip} · {ledCount} LED";
+
+            bool isWledConnected = EngineHost.IsRunning;
+            NavWledStatusText.Text = isWledConnected ? "Połączono" : "Rozłączono";
+            NavWledStatusText.Foreground = isWledConnected
+                ? (Brush)Application.Current.Resources["M3SuccessBrush"]
+                : (Brush)Application.Current.Resources["M3OnSurfaceVariantBrush"];
+        }
+
+        private void StartStatusRefreshTimer()
+        {
+            statusRefreshTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
+            statusRefreshTimer.Tick += (_, _) =>
+            {
+                double fps = EngineHost.CaptureFps > 0 ? EngineHost.CaptureFps : EngineHost.SendFps;
+                GlobalFpsText.Text = EngineHost.IsCapturing || EngineHost.CurrentStatus.State == EngineRunState.Running
+                    ? $"{Math.Round(fps):0} FPS"
+                    : "0 FPS";
+                RefreshSidebarWledInfo();
+            };
+            statusRefreshTimer.Start();
+        }
+
+        private void EngineHost_ProfileChanged(string profileName)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                TitleProfileNameText.Text = string.IsNullOrWhiteSpace(profileName) ? "Domyślny" : profileName;
+            });
+        }
+
         // Przełącza pomiędzy systemowym efektem Mica a jednolitym, niestandardowym tłem okna.
         // Wywoływane przy starcie aplikacji oraz za każdym razem, gdy użytkownik zmienia
         // ustawienie "Użyj własnego motywu", kolor tła okna lub styl tła w Ustawieniach ogólnych.
@@ -310,7 +385,8 @@ namespace AmbilightEngine
             if (useCustomTheme)
             {
                 DisableMicaBackdrop();
-                RootGrid.Background = BuildCustomBackgroundBrush();
+                bool isDarkMode = DynamicThemeService.ResolveIsDarkMode(Settings.ThemeMode);
+                RootGrid.Background = BuildCustomBackgroundBrush(isDarkMode);
             }
             else
             {
@@ -319,7 +395,7 @@ namespace AmbilightEngine
             }
         }
 
-        private Brush BuildCustomBackgroundBrush()
+        private Brush BuildCustomBackgroundBrush(bool isDarkMode)
         {
             var baseColor = Windows.UI.Color.FromArgb(
                 255,
@@ -332,6 +408,47 @@ namespace AmbilightEngine
                 Settings.CustomBackgroundAccentR,
                 Settings.CustomBackgroundAccentG,
                 Settings.CustomBackgroundAccentB);
+
+            if (!isDarkMode)
+            {
+                baseColor = DynamicThemeService.AdaptSurfaceForThemeMode(baseColor, false, isCard: false);
+                return Settings.CustomBackgroundStyle switch
+                {
+                    "PureDark" => new SolidColorBrush(baseColor),
+                    "SoftGradient" => new LinearGradientBrush
+                    {
+                        StartPoint = new Windows.Foundation.Point(0, 0),
+                        EndPoint = new Windows.Foundation.Point(1, 1),
+                        GradientStops =
+                        {
+                            new GradientStop { Color = Lighten(baseColor, 0.25), Offset = 0 },
+                            new GradientStop { Color = baseColor, Offset = 1 }
+                        }
+                    },
+                    "AmbientHalo" or "Studio" or "VelvetGlow" => new RadialGradientBrush
+                    {
+                        Center = new Windows.Foundation.Point(0.5, 0.35),
+                        RadiusX = 0.9,
+                        RadiusY = 0.9,
+                        GradientStops =
+                        {
+                            new GradientStop { Color = Blend(baseColor, accentColor, 0.14), Offset = 0 },
+                            new GradientStop { Color = baseColor, Offset = 0.65 },
+                            new GradientStop { Color = Lighten(baseColor, 0.2), Offset = 1 }
+                        }
+                    },
+                    _ => new LinearGradientBrush
+                    {
+                        StartPoint = new Windows.Foundation.Point(0, 0),
+                        EndPoint = new Windows.Foundation.Point(1, 1),
+                        GradientStops =
+                        {
+                            new GradientStop { Color = Lighten(baseColor, 0.2), Offset = 0 },
+                            new GradientStop { Color = Blend(baseColor, accentColor, 0.10), Offset = 1 }
+                        }
+                    }
+                };
+            }
 
             return Settings.CustomBackgroundStyle switch
             {
@@ -517,6 +634,13 @@ namespace AmbilightEngine
             };
 
             GlobalStatusDot.Fill = new SolidColorBrush(dotColor);
+
+            double fps = EngineHost.CaptureFps > 0 ? EngineHost.CaptureFps : EngineHost.SendFps;
+            GlobalFpsText.Text = status.State == EngineRunState.Running
+                ? $"{Math.Round(fps):0} FPS"
+                : "0 FPS";
+
+            RefreshSidebarWledInfo();
         }
 
         private void UpdateTrayToolTip(EngineStatusInfo status)
@@ -533,7 +657,14 @@ namespace AmbilightEngine
             if (RootGrid.Resources.TryGetValue("TrayIcon", out object trayObject) &&
                 trayObject is H.NotifyIcon.TaskbarIcon tray)
             {
-                tray.ToolTipText = $"Ambilight Engine - {statusText}";
+                try
+                {
+                    tray.ToolTipText = $"Ambilight Engine - {statusText}";
+                }
+                catch
+                {
+                    // Ignorujemy błąd aktualizacji podpowiedzi, jeśli ikona w zasobniku nie została utworzona.
+                }
             }
         }
 
@@ -570,7 +701,10 @@ namespace AmbilightEngine
 
             backdropConfiguration = new SystemBackdropConfiguration
             {
-                IsInputActive = true
+                IsInputActive = true,
+                Theme = DynamicThemeService.ResolveIsDarkMode(Settings.ThemeMode)
+                    ? SystemBackdropTheme.Dark
+                    : SystemBackdropTheme.Light
             };
 
             micaController = new MicaController();

@@ -191,7 +191,8 @@ namespace AmbilightEngine.Core.SystemState
         public double BlackBarMinRatio { get; set; } = 0.92;
 
         // --- Motyw ---
-        public string AccentThemeName { get; set; } = "Blue";
+        public string ThemeMode { get; set; } = "Dark";
+        public string AccentThemeName { get; set; } = "Indigo";
         public bool UseCustomTheme { get; set; } = false;
 
         public byte CustomAccentR { get; set; } = 0;

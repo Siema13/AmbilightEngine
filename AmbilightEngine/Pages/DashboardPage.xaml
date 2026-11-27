@@ -14,10 +14,10 @@
             <Grid
                 HorizontalAlignment="Stretch"
                 MaxWidth="1440"
-                Padding="32,24,32,32">
+                Padding="24,20,24,28">
 
                 <StackPanel
-                    Spacing="24"
+                    Spacing="16"
                     HorizontalAlignment="Stretch">
 
                     <!-- Nagłówek strony: tytuł po lewej, przycisk edycji układu w tej samej linii po prawej -->
@@ -27,14 +27,14 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel Spacing="4">
+                        <StackPanel Spacing="2">
                             <TextBlock
                                 Text="Panel główny"
                                 Style="{StaticResource PageTitleTextStyle}" />
 
                             <TextBlock
                                 Style="{StaticResource SectionSubTextStyle}"
-                                Text="Sterowanie silnikiem Ambilight, podgląd diod na żywo i szybkie sceny." />
+                                Text="Sterowanie silnikiem, podgląd diod na żywo i szybkie sceny." />
                         </StackPanel>
 
                         <StackPanel Grid.Column="1"
@@ -46,7 +46,7 @@
                                     Style="{StaticResource MaterialTonalButtonStyle}"
                                     Visibility="Collapsed">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon Glyph="&#xE72C;" FontSize="13" />
+                                    <FontIcon Glyph="&#xE72C;" FontSize="12" />
                                     <TextBlock Text="Domyślny" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
@@ -55,7 +55,7 @@
                                     Click="HeaderEditLayoutButton_Click"
                                     Style="{StaticResource MaterialTonalButtonStyle}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon x:Name="HeaderEditLayoutIcon" Glyph="&#xE70F;" FontSize="13" />
+                                    <FontIcon x:Name="HeaderEditLayoutIcon" Glyph="&#xE70F;" FontSize="12" />
                                     <TextBlock x:Name="HeaderEditLayoutLabel" Text="Układ" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
@@ -71,83 +71,83 @@
                         Title="Status silnika"
                         Message="" />
 
-                    <!-- HERO CARD: dokładnie jak w projekcie HTML — wyśrodkowany podgląd monitora z poświatą LED,
-                         pod nim przyciski Start/Stop + Blackout oraz pełnoszerokościowy suwak Jasności głównej -->
-                    <Border Style="{StaticResource CardStyle}" CornerRadius="16" Padding="20" Margin="0">
-                        <StackPanel Spacing="14">
+                    <!-- HERO CARD: dwukolumnowy układ jak w projekcie HTML (1.2fr podgląd monitora z poświatą LED | 1fr sterowanie) -->
+                    <Border Style="{StaticResource CardStyle}" CornerRadius="12" Padding="18" Margin="0">
+                        <Grid ColumnSpacing="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.2*" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Lewa kolumna: Podgląd monitora + poświata Ambilight -->
                             <preview:LedStripPreviewControl
                                 x:Name="WledPreviewControl"
-                                HorizontalAlignment="Stretch" />
+                                Grid.Column="0"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center" />
 
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                            <!-- Prawa kolumna: Szybkie sterowanie + Jasność główna -->
+                            <StackPanel Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        Spacing="14">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button x:Name="ToggleButton"
+                                            Content="Uruchom Ambilight"
+                                            Click="ToggleButtonClick"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            MinHeight="34" />
 
-                                <Button x:Name="ToggleButton"
-                                        Grid.Column="0"
-                                        Content="Wybierz monitor i uruchom Ambilight"
-                                        Click="ToggleButtonClick"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        MinHeight="36"
-                                        FontWeight="SemiBold" />
+                                    <Button x:Name="BlackoutButton"
+                                            Content="Blackout"
+                                            Click="BlackoutButton_Click"
+                                            Style="{StaticResource MaterialTonalButtonStyle}"
+                                            MinHeight="34" />
+                                </StackPanel>
 
-                                <Button x:Name="BlackoutButton"
-                                        Grid.Column="1"
-                                        Content="Blackout"
-                                        Click="BlackoutButton_Click"
-                                        Style="{StaticResource MaterialTonalButtonStyle}"
-                                        MinHeight="36" />
+                                <StackPanel Spacing="4">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Jasność główna"
+                                                   FontSize="12"
+                                                   FontWeight="Medium"
+                                                   Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock x:Name="MasterBrightnessValueText"
+                                                   Grid.Column="1"
+                                                   FontSize="12"
+                                                   FontFamily="Consolas"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   Text="100%" />
+                                    </Grid>
 
-                                <StackPanel Grid.Column="2"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Center"
-                                            Spacing="2">
+                                    <Slider x:Name="MasterBrightnessSlider"
+                                            Minimum="0"
+                                            Maximum="100"
+                                            StepFrequency="1"
+                                            ValueChanged="MasterBrightnessSlider_ValueChanged" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="4">
                                     <TextBlock x:Name="FpsText"
-                                               FontSize="12"
+                                               FontSize="11"
+                                               FontFamily="Consolas"
                                                FontWeight="SemiBold"
-                                               HorizontalAlignment="Right"
+                                               Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
                                                Text="FPS --" />
                                     <TextBlock x:Name="StatusText"
                                                Style="{StaticResource CaptionTextStyle}"
-                                               HorizontalAlignment="Right"
-                                               TextTrimming="CharacterEllipsis"
-                                               MaxWidth="260"
+                                               TextWrapping="Wrap"
                                                Text="Gotowy do startu" />
                                 </StackPanel>
-                            </Grid>
-
-                            <StackPanel Spacing="4">
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Jasność główna"
-                                               FontSize="12"
-                                               FontWeight="SemiBold"
-                                               Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock x:Name="MasterBrightnessValueText"
-                                               Grid.Column="1"
-                                               FontSize="13"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center"
-                                               Text="100%" />
-                                </Grid>
-
-                                <Slider x:Name="MasterBrightnessSlider"
-                                        Minimum="0"
-                                        Maximum="100"
-                                        StepFrequency="1"
-                                        ValueChanged="MasterBrightnessSlider_ValueChanged" />
                             </StackPanel>
-                        </StackPanel>
+                        </Grid>
                     </Border>
 
-                    <!-- SEGMENTED MODE BAR: 4 równomierne przyciski trybu (aktywny wyraźnie podświetlony akcentem) -->
+                    <!-- SEGMENTED MODE BAR: 4 równomierne przyciski trybu -->
                     <Border Style="{StaticResource CardStyle}" CornerRadius="12" Padding="6" Margin="0">
                         <Grid ColumnSpacing="6">
                             <Grid.ColumnDefinitions>
@@ -164,7 +164,8 @@
                                     Tag="VideoSync"
                                     HorizontalAlignment="Stretch"
                                     CornerRadius="8"
-                                    Padding="12,9"
+                                    Padding="12,8"
+                                    FontSize="12"
                                     FontWeight="SemiBold"
                                     BorderThickness="0" />
 
@@ -175,7 +176,8 @@
                                     Tag="StaticColor"
                                     HorizontalAlignment="Stretch"
                                     CornerRadius="8"
-                                    Padding="12,9"
+                                    Padding="12,8"
+                                    FontSize="12"
                                     FontWeight="SemiBold"
                                     BorderThickness="0" />
 
@@ -186,7 +188,8 @@
                                     Tag="WledEffects"
                                     HorizontalAlignment="Stretch"
                                     CornerRadius="8"
-                                    Padding="12,9"
+                                    Padding="12,8"
+                                    FontSize="12"
                                     FontWeight="SemiBold"
                                     BorderThickness="0" />
 
@@ -197,7 +200,8 @@
                                     Tag="AudioReactive"
                                     HorizontalAlignment="Stretch"
                                     CornerRadius="8"
-                                    Padding="12,9"
+                                    Padding="12,8"
+                                    FontSize="12"
                                     FontWeight="SemiBold"
                                     BorderThickness="0" />
                         </Grid>
@@ -694,12 +698,12 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:SceneProfile">
                                             <Border
-                                                    Background="{ThemeResource M3NavigationPanelBrush}"
+                                                    Background="{ThemeResource M3InnerTileBrush}"
                                                     BorderBrush="{ThemeResource M3CardBorderBrush}"
                                                     BorderThickness="1"
-                                                    CornerRadius="10"
+                                                    CornerRadius="8"
                                                     Margin="0,0,8,8"
-                                                    Padding="12,10">
+                                                    Padding="10,8">
                                                 <Grid ColumnSpacing="6">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -748,14 +752,20 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock
-                                            Text="Presety i playlisty WLED"
+                                            Text="Presety WLED"
                                             Style="{StaticResource SectionHeaderTextStyle}"
                                             VerticalAlignment="Center" />
-                                    <TextBlock x:Name="PresetsCountText"
-                                               Grid.Column="1"
-                                               Style="{StaticResource CaptionTextStyle}"
-                                               VerticalAlignment="Center"
-                                               Text="" />
+                                    <Border Grid.Column="1"
+                                            CornerRadius="6"
+                                            Padding="8,3"
+                                            Background="{ThemeResource M3SuccessContainerBrush}"
+                                            VerticalAlignment="Center">
+                                        <TextBlock x:Name="PresetsCountText"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{ThemeResource M3SuccessBrush}"
+                                                   Text="0 wczytanych" />
+                                    </Border>
                                 </Grid>
 
                                 <TextBlock

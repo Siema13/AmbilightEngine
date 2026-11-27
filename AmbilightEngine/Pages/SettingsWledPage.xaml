@@ -11,51 +11,67 @@
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollMode="Auto"
                   VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="32,24,32,32"
-                    Spacing="24"
+        <StackPanel Padding="24,20,24,28"
+                    Spacing="16"
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="2">
                 <TextBlock Text="WLED"
                            Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Połączenie z urządzeniem i parametry silnika Ambilight."
+                <TextBlock Text="Połączenie z kontrolerem WLED, wykrywanie mDNS i diagnostyka urządzenia."
                            Style="{StaticResource SectionSubTextStyle}" />
             </StackPanel>
+
             <preview:RearrangeableCardHost x:Name="CardHost" />
+
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="PolaczenieZUrzadzeniemWLEDCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="Połączenie z urządzeniem WLED"
-                                   Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Skonfiguruj adres IP, wykryj urządzenia WLED w sieci lokalnej (mDNS) i przetestuj połączenie."
-                                   Style="{StaticResource SectionSubTextStyle}" />
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Połączenie i wykrywanie (mDNS)"
+                                       Style="{StaticResource SectionHeaderTextStyle}" />
+                            <TextBlock Text="Wykryj kontrolery WLED automatycznie w sieci LAN lub wpisz adres IP."
+                                       Style="{StaticResource SectionSubTextStyle}" />
+                        </StackPanel>
 
-                        <TextBlock Text="Adres IP urządzenia WLED"
-                                   FontWeight="SemiBold" />
-                        <TextBox x:Name="IpAddressBox"
-                                 Style="{StaticResource SettingsTextBoxStyle}"
-                                 PlaceholderText="np. 192.168.1.38"
-                                 TextChanged="IpAddressBox_TextChanged" />
+                        <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
 
-                        <StackPanel Spacing="8">
+                        <!-- Wiersz ustawień: etykieta po lewej, pole IP po prawej -->
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Adres IP kontrolera"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <TextBox x:Name="IpAddressBox"
+                                     Grid.Column="1"
+                                     Width="180"
+                                     FontFamily="Consolas"
+                                     Style="{StaticResource SettingsTextBoxStyle}"
+                                     PlaceholderText="np. 192.168.1.38"
+                                     TextChanged="IpAddressBox_TextChanged" />
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="TestWledConnectionButton"
-                                    Content="Przetestuj połączenie z WLED"
+                                    Content="Testuj połączenie"
                                     Click="TestWledConnectionButton_Click"
                                     Style="{StaticResource AccentButtonStyle}" />
 
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <Button x:Name="DiscoverWledButton"
-                                        Content="Wykryj WLED w sieci"
-                                        Click="DiscoverWledButton_Click"
-                                        Style="{StaticResource MaterialTonalButtonStyle}" />
+                            <Button x:Name="DiscoverWledButton"
+                                    Content="Wykryj WLED w sieci"
+                                    Click="DiscoverWledButton_Click"
+                                    Style="{StaticResource MaterialTonalButtonStyle}" />
 
-                                <controls:ProgressRing x:Name="DiscoverProgressRing"
-                                                       Width="24"
-                                                       Height="24"
-                                                       IsActive="False"
-                                                       Visibility="Collapsed"
-                                                       VerticalAlignment="Center" />
-                            </StackPanel>
+                            <controls:ProgressRing x:Name="DiscoverProgressRing"
+                                                   Width="20"
+                                                   Height="20"
+                                                   IsActive="False"
+                                                   Visibility="Collapsed"
+                                                   VerticalAlignment="Center" />
                         </StackPanel>
 
                         <TextBlock x:Name="DiscoveryStatusText"
@@ -69,17 +85,42 @@
                                   SelectionChanged="DiscoveredWledListView_SelectionChanged">
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="hw:WledDiscoveredDevice">
-                                    <StackPanel Padding="4,6" Spacing="2">
-                                        <TextBlock Text="{x:Bind DisplayTitle}"
-                                                   FontWeight="SemiBold" />
-                                        <TextBlock Text="{x:Bind DisplayDetails}"
-                                                   Style="{StaticResource SectionSubTextStyle}" />
-                                    </StackPanel>
+                                    <Border Margin="0,2"
+                                            Padding="10,8"
+                                            CornerRadius="8"
+                                            Background="{ThemeResource M3InnerTileBrush}"
+                                            BorderBrush="{ThemeResource M3CardBorderBrush}"
+                                            BorderThickness="1">
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{x:Bind DisplayTitle}"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold" />
+                                                <TextBlock Text="{x:Bind DisplayDetails}"
+                                                           Style="{StaticResource CaptionTextStyle}" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1"
+                                                    CornerRadius="6"
+                                                    Padding="8,3"
+                                                    Background="{ThemeResource M3SuccessContainerBrush}"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="Wybierz"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{ThemeResource M3SuccessBrush}" />
+                                            </Border>
+                                        </Grid>
+                                    </Border>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
                     </StackPanel>
                 </Border>
+
                 <Border x:Name="DiagnostykaWLEDCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">
                         <Grid>
@@ -98,7 +139,7 @@
                                     Content="Odśwież"
                                     Click="RefreshWledDiagnosticsButton_Click"
                                     Style="{StaticResource MaterialTonalButtonStyle}"
-                                    VerticalAlignment="Top" />
+                                    VerticalAlignment="Center" />
                         </Grid>
 
                         <Grid ColumnSpacing="10" RowSpacing="10">
@@ -115,42 +156,42 @@
                             <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Status połączenia" Style="{StaticResource CaptionTextStyle}" />
-                                    <TextBlock x:Name="WledDiagnosticStatusText" Text="Brak danych" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="WledDiagnosticStatusText" Text="Brak danych" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
 
                             <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Urządzenie" Style="{StaticResource CaptionTextStyle}" />
-                                    <TextBlock x:Name="WledDeviceNameText" Text="-" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="WledDeviceNameText" Text="-" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Border>
 
                             <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Firmware" Style="{StaticResource CaptionTextStyle}" />
-                                    <TextBlock x:Name="WledVersionText" Text="-" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="WledVersionText" Text="-" FontSize="12" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Border>
 
                             <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Zasilanie" Style="{StaticResource CaptionTextStyle}" />
-                                    <TextBlock x:Name="WledPowerStateText" Text="-" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="WledPowerStateText" Text="-" FontSize="12" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Border>
 
                             <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Jasność WLED" Style="{StaticResource CaptionTextStyle}" />
-                                    <TextBlock x:Name="WledBrightnessText" Text="-" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="WledBrightnessText" Text="-" FontSize="12" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Border>
 
                             <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Liczba LED" Style="{StaticResource CaptionTextStyle}" />
-                                    <TextBlock x:Name="WledLedMatchText" Text="-" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="WledLedMatchText" Text="-" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
                         </Grid>

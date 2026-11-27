@@ -1,11 +1,15 @@
 using System;
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 namespace AmbilightEngine.Pages
 {
     public sealed partial class SettingsPage : Page
     {
+        private string activeTag = "general";
+
         public SettingsPage()
         {
             InitializeComponent();
@@ -14,57 +18,67 @@ namespace AmbilightEngine.Pages
 
         private void SettingsPage_Loaded(object sender, RoutedEventArgs e)
         {
-            if (SettingsSectionList.SelectedItem is null &&
-                SettingsSectionList.Items.Count > 0)
+            SelectTab(activeTag);
+        }
+
+        private void SettingsTab_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is string tag)
             {
-                SettingsSectionList.SelectedIndex = 0;
+                SelectTab(tag);
             }
         }
 
-        private void SettingsSectionList_SelectionChanged(
-            object sender,
-            SelectionChangedEventArgs e)
+        public void SelectTab(string tag)
         {
-            if (SettingsSectionList.SelectedItem is not ListViewItem selectedItem)
-            {
-                return;
-            }
-
-            string? tag = selectedItem.Tag?.ToString();
+            activeTag = tag;
+            UpdateTabVisuals();
 
             switch (tag)
             {
                 case "general":
                     NavigateTo(typeof(SettingsGeneralPage));
                     break;
-
                 case "wled":
                     NavigateTo(typeof(SettingsWledPage));
                     break;
-
                 case "image":
                     NavigateTo(typeof(SettingsImagePage));
                     break;
-
                 case "startup":
                     NavigateTo(typeof(SettingsStartupPage));
                     break;
-
                 case "mqtt":
                     NavigateTo(typeof(SettingsMqttPage));
                     break;
-
                 case "geometry":
                     NavigateTo(typeof(GeometryPage));
                     break;
-
                 case "hotkeys":
                     NavigateTo(typeof(HotkeysSettingsPage));
                     break;
-
                 default:
                     NavigateTo(typeof(SettingsGeneralPage));
                     break;
+            }
+        }
+
+        private void UpdateTabVisuals()
+        {
+            var activeBg = (Brush)Application.Current.Resources["M3PrimaryContainerBrush"];
+            var activeFg = (Brush)Application.Current.Resources["M3OnPrimaryContainerBrush"];
+            var inactiveBg = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            var inactiveFg = (Brush)Application.Current.Resources["M3OnSurfaceVariantBrush"];
+
+            foreach (UIElement child in SettingsTabBar.Children)
+            {
+                if (child is Button btn && btn.Tag is string tag)
+                {
+                    bool isActive = string.Equals(tag, activeTag, StringComparison.Ordinal);
+                    btn.Background = isActive ? activeBg : inactiveBg;
+                    btn.Foreground = isActive ? activeFg : inactiveFg;
+                    btn.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal;
+                }
             }
         }
 

@@ -26,6 +26,7 @@ namespace AmbilightEngine
         public App()
         {
             Log("App() konstruktor: start");
+            UnhandledException += (_, e) => Log($"UNHANDLED UI EXCEPTION: {e.Exception}");
             ProcessPowerThrottling.DisableThrottling();
             Log("App() konstruktor: ProcessPowerThrottling.DisableThrottling() OK");
             InitializeComponent();

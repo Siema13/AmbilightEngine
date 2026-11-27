@@ -14,15 +14,27 @@ namespace AmbilightEngine.Services
     {
         private static readonly Dictionary<string, Color> SourceColors = new()
         {
-            ["Indigo"] = Color.FromArgb(255, 103, 80, 164),
-            ["Blue"] = Color.FromArgb(255, 0, 103, 192),
-            ["Teal"] = Color.FromArgb(255, 0, 150, 136),
-            ["Green"] = Color.FromArgb(255, 67, 160, 71),
-            ["Orange"] = Color.FromArgb(255, 245, 124, 0),
-            ["Purple"] = Color.FromArgb(255, 122, 57, 187),
+            ["Indigo"] = Color.FromArgb(255, 99, 102, 241),
+            ["Blue"] = Color.FromArgb(255, 59, 130, 246),
+            ["Cyan"] = Color.FromArgb(255, 6, 182, 212),
+            ["Teal"] = Color.FromArgb(255, 20, 184, 166),
+            ["Green"] = Color.FromArgb(255, 34, 197, 94),
+            ["Orange"] = Color.FromArgb(255, 245, 158, 11),
+            ["Rose"] = Color.FromArgb(255, 244, 63, 94),
+            ["Purple"] = Color.FromArgb(255, 139, 92, 246),
         };
 
         public IReadOnlyList<string> AvailableThemes => SourceColors.Keys.ToList();
+
+        public static bool ResolveIsDarkMode(string? themeMode)
+        {
+            return themeMode switch
+            {
+                "Light" => false,
+                "Dark" => true,
+                _ => Application.Current.RequestedTheme == ApplicationTheme.Dark
+            };
+        }
 
         public List<ThemeOption> GetAvailableThemes()
         {
@@ -55,35 +67,61 @@ namespace AmbilightEngine.Services
             uint argb = (uint)((sourceColor.A << 24) | (sourceColor.R << 16) | (sourceColor.G << 8) | sourceColor.B);
             var palette = CorePalette.Of(argb);
 
-            Color primary = ToWinUiColor(palette.Primary.Tone((uint)(isDarkMode ? 80 : 40)));
-            Color onPrimary = ToWinUiColor(palette.Primary.Tone((uint)(isDarkMode ? 20 : 100)));
-            Color primaryContainer = ToWinUiColor(palette.Primary.Tone((uint)(isDarkMode ? 30 : 90)));
-            Color onPrimaryContainer = ToWinUiColor(palette.Primary.Tone((uint)(isDarkMode ? 90 : 10)));
+            Color primary = sourceColor;
+            Color onPrimary = Color.FromArgb(255, 255, 255, 255);
+            Color primaryContainer = Color.FromArgb(isDarkMode ? (byte)42 : (byte)32, sourceColor.R, sourceColor.G, sourceColor.B);
+            Color onPrimaryContainer = isDarkMode ? Lighten(sourceColor, 0.30) : Darken(sourceColor, 0.25);
 
-            Color secondary = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 80 : 40)));
+            Color secondary = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 75 : 45)));
             Color onSecondary = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 20 : 100)));
-            Color secondaryContainer = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 30 : 90)));
-            Color onSecondaryContainer = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 90 : 10)));
+            Color secondaryContainer = isDarkMode
+                ? Color.FromArgb(255, 30, 34, 48)
+                : Color.FromArgb(255, 238, 242, 248);
+            Color onSecondaryContainer = isDarkMode
+                ? Color.FromArgb(255, 226, 232, 240)
+                : Color.FromArgb(255, 30, 41, 59);
 
             Color surface = isDarkMode
-                ? Color.FromArgb(255, 20, 18, 24)
-                : Color.FromArgb(255, 255, 251, 254);
+                ? Color.FromArgb(255, 11, 12, 16)
+                : Color.FromArgb(255, 248, 250, 252);
 
             Color surfaceContainer = isDarkMode
-                ? Color.FromArgb(255, 33, 31, 38)
-                : Color.FromArgb(255, 243, 237, 247);
+                ? Color.FromArgb(255, 14, 16, 22)
+                : Color.FromArgb(255, 244, 246, 250);
 
             Color surfaceContainerHigh = isDarkMode
-                ? Color.FromArgb(255, 43, 41, 48)
-                : Color.FromArgb(255, 236, 230, 240);
+                ? Color.FromArgb(255, 21, 24, 33)
+                : Color.FromArgb(255, 255, 255, 255);
+
+            Color sidebarSurface = isDarkMode
+                ? Color.FromArgb(255, 17, 19, 27)
+                : Color.FromArgb(255, 238, 242, 247);
+
+            Color innerTile = isDarkMode
+                ? Color.FromArgb(255, 14, 16, 22)
+                : Color.FromArgb(255, 241, 245, 249);
 
             Color onSurface = isDarkMode
-                ? Color.FromArgb(255, 230, 224, 233)
-                : Color.FromArgb(255, 28, 27, 31);
+                ? Color.FromArgb(255, 241, 245, 249)
+                : Color.FromArgb(255, 15, 23, 42);
 
-            Color surfaceVariant = ToWinUiColor(palette.NeutralVariant.Tone((uint)(isDarkMode ? 30 : 90)));
-            Color onSurfaceVariant = ToWinUiColor(palette.NeutralVariant.Tone((uint)(isDarkMode ? 80 : 30)));
-            Color outline = ToWinUiColor(palette.NeutralVariant.Tone((uint)(isDarkMode ? 60 : 50)));
+            Color onSurfaceVariant = isDarkMode
+                ? Color.FromArgb(255, 148, 163, 184)
+                : Color.FromArgb(255, 100, 116, 139);
+
+            Color outline = isDarkMode
+                ? Color.FromArgb(255, 71, 85, 105)
+                : Color.FromArgb(255, 148, 163, 184);
+
+            Color cardBorder = isDarkMode
+                ? Color.FromArgb(32, 255, 255, 255)
+                : Color.FromArgb(26, 15, 23, 42);
+
+            Color successColor = isDarkMode
+                ? Color.FromArgb(255, 52, 211, 153)
+                : Color.FromArgb(255, 22, 163, 74);
+
+            Color successContainer = Color.FromArgb(38, successColor.R, successColor.G, successColor.B);
 
             var resources = Application.Current.Resources;
 
@@ -97,66 +135,108 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3SecondaryContainerBrush", secondaryContainer);
             SetBrushColor(resources, "M3OnSecondaryContainerBrush", onSecondaryContainer);
 
-            Color cardBorder = isDarkMode
-                ? Color.FromArgb(38, 255, 255, 255)
-                : Color.FromArgb(28, 0, 0, 0);
-
             SetBrushColor(resources, "M3SurfaceBrush", Color.FromArgb(0, 0, 0, 0));
-            SetBrushColor(resources, "M3SurfaceContainerBrush", Color.FromArgb(isDarkMode ? (byte)115 : (byte)185, surfaceContainer.R, surfaceContainer.G, surfaceContainer.B));
-            SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: 0.28, tintLuminosityOpacity: 0.45);
-            SetBrushColor(resources, "M3NavigationPanelBrush", surfaceContainer, tintOpacity: 0.22, tintLuminosityOpacity: 0.38);
-            SetBrushColor(resources, "M3SurfaceVariantBrush", surfaceVariant);
+            SetBrushColor(resources, "M3SurfaceContainerBrush", Color.FromArgb(isDarkMode ? (byte)215 : (byte)225, surfaceContainer.R, surfaceContainer.G, surfaceContainer.B));
+            SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: isDarkMode ? 0.82 : 0.88, tintLuminosityOpacity: isDarkMode ? 0.88 : 0.92);
+            SetBrushColor(resources, "M3NavigationPanelBrush", sidebarSurface, tintOpacity: isDarkMode ? 0.85 : 0.88, tintLuminosityOpacity: isDarkMode ? 0.90 : 0.92);
+            SetBrushColor(resources, "M3SurfaceVariantBrush", sidebarSurface);
+            SetBrushColor(resources, "M3InnerTileBrush", innerTile);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);
             SetBrushColor(resources, "M3OutlineBrush", outline);
             SetBrushColor(resources, "M3CardBorderBrush", cardBorder);
 
+            UpdateDefaultWindowBackgroundBrush(resources, surface, sidebarSurface, isDarkMode);
             ApplySystemAccentColors(sourceColor, isDarkMode);
         }
+
+        private static void UpdateDefaultWindowBackgroundBrush(ResourceDictionary resources, Color surface, Color sidebarSurface, bool isDarkMode)
+        {
+            if (resources.TryGetValue("M3WindowBackgroundBrush", out var resource) &&
+                resource is LinearGradientBrush lgb &&
+                lgb.GradientStops.Count >= 3)
+            {
+                lgb.GradientStops[0].Color = surface;
+                lgb.GradientStops[1].Color = sidebarSurface;
+                lgb.GradientStops[2].Color = isDarkMode ? Lighten(sidebarSurface, 0.04) : Darken(sidebarSurface, 0.03);
+            }
+        }
+
+        public static Color AdaptSurfaceForThemeMode(Color color, bool isDarkMode, bool isCard)
+        {
+            if (isDarkMode)
+            {
+                return color;
+            }
+
+            double luminance = (0.2126 * color.R + 0.7152 * color.G + 0.0722 * color.B) / 255.0;
+            if (luminance >= 0.45)
+            {
+                return color;
+            }
+
+            Color lightBase = isCard
+                ? Color.FromArgb(255, 255, 255, 255)
+                : Color.FromArgb(255, 241, 245, 249);
+            Color tinted = Lighten(color, 0.84);
+            double tintWeight = isCard ? 0.14 : 0.22;
+
+            return Color.FromArgb(
+                255,
+                (byte)Math.Clamp(lightBase.R + (tinted.R - lightBase.R) * tintWeight, 0, 255),
+                (byte)Math.Clamp(lightBase.G + (tinted.G - lightBase.G) * tintWeight, 0, 255),
+                (byte)Math.Clamp(lightBase.B + (tinted.B - lightBase.B) * tintWeight, 0, 255));
+        }
+
         private static Color Lighten(Color color, double amount)
         {
             return Color.FromArgb(
                 255,
-                (byte)(color.R + (255 - color.R) * amount),
-                (byte)(color.G + (255 - color.G) * amount),
-                (byte)(color.B + (255 - color.B) * amount));
+                (byte)Math.Clamp(color.R + (255 - color.R) * amount, 0, 255),
+                (byte)Math.Clamp(color.G + (255 - color.G) * amount, 0, 255),
+                (byte)Math.Clamp(color.B + (255 - color.B) * amount, 0, 255));
         }
 
         private static Color Darken(Color color, double amount)
         {
             return Color.FromArgb(
                 255,
-                (byte)(color.R * (1 - amount)),
-                (byte)(color.G * (1 - amount)),
-                (byte)(color.B * (1 - amount)));
+                (byte)Math.Clamp(color.R * (1 - amount), 0, 255),
+                (byte)Math.Clamp(color.G * (1 - amount), 0, 255),
+                (byte)Math.Clamp(color.B * (1 - amount), 0, 255));
         }
+
         public void ApplyCustomTheme(AmbilightSettings settings, bool isDarkMode)
         {
             var resources = Application.Current.Resources;
 
-            // 1. Pobieramy surowe kolory wybrane przez użytkownika
             Color accentColor = Color.FromArgb(255, settings.CustomAccentR, settings.CustomAccentG, settings.CustomAccentB);
             Color rawContentBackground = Color.FromArgb(255, settings.CustomContentBackgroundR, settings.CustomContentBackgroundG, settings.CustomContentBackgroundB);
             Color rawCardSurface = Color.FromArgb(255, settings.CustomCardSurfaceR, settings.CustomCardSurfaceG, settings.CustomCardSurfaceB);
 
-            // Generowanie palety dla elementów akcentujących (przyciski, slidery)
+            rawContentBackground = AdaptSurfaceForThemeMode(rawContentBackground, isDarkMode, isCard: false);
+            rawCardSurface = AdaptSurfaceForThemeMode(rawCardSurface, isDarkMode, isCard: true);
+
             uint argb = (uint)((accentColor.A << 24) | (accentColor.R << 16) | (accentColor.G << 8) | accentColor.B);
             var palette = CorePalette.Of(argb);
 
-            Color primary = ToWinUiColor(palette.Primary.Tone((uint)(isDarkMode ? 80 : 40)));
-            Color onPrimary = ToWinUiColor(palette.Primary.Tone((uint)(isDarkMode ? 20 : 100)));
-            Color primaryContainer = ToWinUiColor(palette.Primary.Tone((uint)(isDarkMode ? 30 : 90)));
-            Color onPrimaryContainer = ToWinUiColor(palette.Primary.Tone((uint)(isDarkMode ? 90 : 10)));
+            Color primary = accentColor;
+            Color onPrimary = Color.FromArgb(255, 255, 255, 255);
+            Color primaryContainer = Color.FromArgb(isDarkMode ? (byte)44 : (byte)32, accentColor.R, accentColor.G, accentColor.B);
+            Color onPrimaryContainer = isDarkMode ? Lighten(accentColor, 0.30) : Darken(accentColor, 0.25);
 
-            Color secondary = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 80 : 40)));
+            Color secondary = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 75 : 45)));
             Color onSecondary = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 20 : 100)));
-            Color secondaryContainer = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 30 : 90)));
-            Color onSecondaryContainer = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 90 : 10)));
+            Color secondaryContainer = isDarkMode
+                ? Darken(rawCardSurface, 0.15)
+                : Lighten(rawCardSurface, 0.15);
+            Color onSecondaryContainer = isDarkMode
+                ? Color.FromArgb(255, 226, 232, 240)
+                : Color.FromArgb(255, 30, 41, 59);
 
-            Color onSurface = isDarkMode ? Color.FromArgb(255, 230, 224, 233) : Color.FromArgb(255, 28, 27, 31);
-            Color surfaceVariant = ToWinUiColor(palette.NeutralVariant.Tone((uint)(isDarkMode ? 30 : 90)));
-            Color onSurfaceVariant = ToWinUiColor(palette.NeutralVariant.Tone((uint)(isDarkMode ? 80 : 30)));
-            Color outline = ToWinUiColor(palette.NeutralVariant.Tone((uint)(isDarkMode ? 60 : 50)));
+            Color onSurface = isDarkMode ? Color.FromArgb(255, 241, 245, 249) : Color.FromArgb(255, 15, 23, 42);
+            Color onSurfaceVariant = isDarkMode ? Color.FromArgb(255, 148, 163, 184) : Color.FromArgb(255, 100, 116, 139);
+            Color outline = isDarkMode ? Color.FromArgb(255, 71, 85, 105) : Color.FromArgb(255, 148, 163, 184);
 
             SetBrushColor(resources, "M3PrimaryBrush", primary);
             SetBrushColor(resources, "M3OnPrimaryBrush", onPrimary);
@@ -168,57 +248,49 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3SecondaryContainerBrush", secondaryContainer);
             SetBrushColor(resources, "M3OnSecondaryContainerBrush", onSecondaryContainer);
 
-            // FIX: Zbijamy tło paska nawigacji do czystej przezroczystości (Alpha = 0).
-            // To całkowicie odsłania gradient narysowany na warstwie RootGrid pod spodem.
             SetBrushColor(resources, "M3SurfaceBrush", Color.FromArgb(0, 0, 0, 0));
 
-            // FIX: Obliczanie deterministycznego kanału Alpha na podstawie suwaka
             double glassOpacity = Math.Clamp(settings.UiGlassOpacity > 1.0 ? settings.UiGlassOpacity / 100.0 : settings.UiGlassOpacity, 0.0, 1.0);
-
-            // 0% suwaka = Alpha 255 (lity kolor). 100% suwaka = Alpha 20 (ekstremalna przezroczystość)
             byte alpha = (byte)Math.Clamp(255 - (glassOpacity * 235), 0, 255);
 
             Color contentBg = Color.FromArgb(alpha, rawContentBackground.R, rawContentBackground.G, rawContentBackground.B);
-
             SetBrushColor(resources, "M3SurfaceContainerBrush", contentBg);
 
-            // Krzywa easingowa (wykładnik 0.32, jeszcze bardziej agresywna niż poprzednio):
-            // percepcja przezroczystości Acrylic nie jest liniowa - blur staje się widoczny
-            // dopiero poniżej TintOpacity ~0.4. Ta krzywa sprawia, że efekt jest zauważalny
-            // już od ~15-20% pozycji suwaka, a przy maksimum karta jest niemal w pełni przezroczysta.
             double easedGlass = Math.Pow(glassOpacity, 0.32);
-
-            // Rozszerzony zakres szkła: 0% = 0.85 (wyraźna karta), 100% = 0.05 (niemal czysty blur).
             double cardGlassOpacity = 0.85 - easedGlass * 0.80;
             double cardLuminosity = 0.45 - easedGlass * 0.40;
             Color cardBorder = isDarkMode
-                ? Color.FromArgb(38, 255, 255, 255)
-                : Color.FromArgb(28, 0, 0, 0);
+                ? Color.FromArgb(34, 255, 255, 255)
+                : Color.FromArgb(26, 15, 23, 42);
+
+            Color innerTile = isDarkMode
+                ? Color.FromArgb((byte)Math.Clamp(alpha + 25, 40, 235), Darken(rawCardSurface, 0.25).R, Darken(rawCardSurface, 0.25).G, Darken(rawCardSurface, 0.25).B)
+                : Color.FromArgb((byte)Math.Clamp(alpha + 35, 60, 245), Lighten(rawCardSurface, 0.1).R, Lighten(rawCardSurface, 0.1).G, Lighten(rawCardSurface, 0.1).B);
 
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", rawCardSurface, cardGlassOpacity, cardLuminosity);
             SetBrushColor(resources, "M3NavigationPanelBrush", rawContentBackground, cardGlassOpacity, cardLuminosity);
-            SetBrushColor(resources, "M3SurfaceVariantBrush", surfaceVariant);
+            SetBrushColor(resources, "M3SurfaceVariantBrush", rawContentBackground);
+            SetBrushColor(resources, "M3InnerTileBrush", innerTile);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);
             SetBrushColor(resources, "M3OutlineBrush", outline);
             SetBrushColor(resources, "M3CardBorderBrush", cardBorder);
 
-            // Podłączenie koloru akcentu do natywnych kontrolek WinUI (ToggleSwitch, Slider,
-            // CheckBox, ColorPicker) - dotąd korzystały wyłącznie z domyślnego, niebieskiego
-            // SystemAccentColor systemu Windows, ignorując wybór użytkownika.
+            Color successColor = isDarkMode
+                ? Color.FromArgb(255, 52, 211, 153)
+                : Color.FromArgb(255, 22, 163, 74);
+            Color successContainer = Color.FromArgb(38, successColor.R, successColor.G, successColor.B);
+            SetBrushColor(resources, "M3SuccessBrush", successColor);
+            SetBrushColor(resources, "M3SuccessContainerBrush", successContainer);
+
             ApplySystemAccentColors(accentColor, isDarkMode);
 
-            // FIX: Jawne wymuszenie na MainWindow odrysowania gradientu tła,
-            // by natychmiast reagował na zmiany w sekcji "Styl tła".
             if (Application.Current is App app && app.MainAppWindow != null)
             {
                 app.MainAppWindow.UpdateBackdropForCustomTheme(true);
             }
         }
 
-        // Podłącza wybrany kolor akcentu do zasobów SystemAccentColor* czytanych natywnie przez
-        // ToggleSwitch, Slider, CheckBox, RadioButton i ColorPicker. Bez tego te kontrolki
-        // ignorowały wybór użytkownika i zawsze pozostawały w domyślnym systemowym niebieskim.
         private static void ApplySystemAccentColors(Color accentColor, bool isDarkMode)
         {
             var resources = Application.Current.Resources;
@@ -230,7 +302,6 @@ namespace AmbilightEngine.Services
             Color dark2 = Darken(accentColor, 0.30);
             Color dark3 = Darken(accentColor, 0.45);
 
-            // Kolory bazowe akcentu - odczytywane głównie przy pierwszym załadowaniu motywu.
             resources["SystemAccentColor"] = accentColor;
             resources["SystemAccentColorLight1"] = light1;
             resources["SystemAccentColorLight2"] = light2;
@@ -239,10 +310,6 @@ namespace AmbilightEngine.Services
             resources["SystemAccentColorDark2"] = dark2;
             resources["SystemAccentColorDark3"] = dark3;
 
-            // FIX: To jest kluczowe. ToggleSwitch, Slider, RadioButton i CheckBox w WinUI 3
-            // nie czytają SystemAccentColor w czasie działania - używają tych czterech,
-            // już wyliczonych brushy. Trzeba je nadpisać jawnie jako SolidColorBrush,
-            // inaczej zmiana koloru "działa dziwnie" (widoczna tylko częściowo, na niektórych elementach).
             Color hoverColor = isDarkMode ? light1 : dark1;
             Color pressedColor = isDarkMode ? light2 : dark2;
             Color disabledColor = Color.FromArgb(92, 255, 255, 255);
@@ -253,8 +320,6 @@ namespace AmbilightEngine.Services
             SetOrCreateBrush(resources, "AccentFillColorDisabledBrush", disabledColor);
         }
 
-        // Nadpisuje istniejący SolidColorBrush albo tworzy nowy, jeśli klucz jeszcze nie istnieje
-        // w słowniku zasobów (np. przy pierwszym uruchomieniu, zanim WinUI go zainicjalizuje).
         private static void SetOrCreateBrush(ResourceDictionary resources, string key, Color color)
         {
             if (resources.TryGetValue(key, out var existing) && existing is SolidColorBrush brush)
@@ -267,10 +332,6 @@ namespace AmbilightEngine.Services
             }
         }
 
-        
-
-        // FIX: Mutacja DependencyProperty w locie (In-place mutation). 
-        // Zero wycieków pamięci, zero zrywanych wiązań XAML, absolutne bezpieczeństwo wątkowe.
         private static void SetBrushColor(ResourceDictionary resources, string key, Color color, double? tintOpacity = null, double? tintLuminosityOpacity = null)
         {
             try

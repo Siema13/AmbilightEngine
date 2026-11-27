@@ -3,32 +3,36 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:helpers="using:AmbilightEngine.Helpers">
 
-    <!-- Material-like palette, ciemny motyw pod Ambilight -->
-    <Color x:Key="M3PrimaryColor">#FF6750A4</Color>
+    <!-- Nowoczesna paleta Fluent 2026 / Bento (domyślnie ciemny motyw) -->
+    <Color x:Key="M3PrimaryColor">#FF6366F1</Color>
     <Color x:Key="M3OnPrimaryColor">#FFFFFFFF</Color>
-    <Color x:Key="M3PrimaryContainerColor">#FFEADDFF</Color>
-    <Color x:Key="M3OnPrimaryContainerColor">#FF21005D</Color>
+    <Color x:Key="M3PrimaryContainerColor">#266366F1</Color>
+    <Color x:Key="M3OnPrimaryContainerColor">#FF818CF8</Color>
 
-    <Color x:Key="M3SecondaryColor">#FF625B71</Color>
+    <Color x:Key="M3SecondaryColor">#FF64748B</Color>
     <Color x:Key="M3OnSecondaryColor">#FFFFFFFF</Color>
-    <Color x:Key="M3SecondaryContainerColor">#FFE8DEF8</Color>
-    <Color x:Key="M3OnSecondaryContainerColor">#FF1D192B</Color>
+    <Color x:Key="M3SecondaryContainerColor">#FF1E2230</Color>
+    <Color x:Key="M3OnSecondaryContainerColor">#FFE2E8F0</Color>
 
-    <Color x:Key="M3TertiaryColor">#FF7D5260</Color>
+    <Color x:Key="M3TertiaryColor">#FFEC4899</Color>
     <Color x:Key="M3OnTertiaryColor">#FFFFFFFF</Color>
-    <Color x:Key="M3TertiaryContainerColor">#FFFFD8E4</Color>
-    <Color x:Key="M3OnTertiaryContainerColor">#FF31111D</Color>
+    <Color x:Key="M3TertiaryContainerColor">#26EC4899</Color>
+    <Color x:Key="M3OnTertiaryContainerColor">#FFF472B6</Color>
 
-    <Color x:Key="M3SurfaceColor">#FF0F0E13</Color>
-    <Color x:Key="M3SurfaceContainerColor">#FF2A2733</Color>
-    <Color x:Key="M3SurfaceContainerHighColor">#FF3A3644</Color>
-    <Color x:Key="M3SurfaceVariantColor">#FF49454F</Color>
-    <Color x:Key="M3OnSurfaceColor">#FFE6E0E9</Color>
-    <Color x:Key="M3OnSurfaceVariantColor">#FFCAC4D0</Color>
-    <Color x:Key="M3OutlineColor">#FF938F99</Color>
-    <Color x:Key="M3ErrorColor">#FFB3261E</Color>
+    <Color x:Key="M3SurfaceColor">#FF0B0C10</Color>
+    <Color x:Key="M3SurfaceContainerColor">#FF0E1016</Color>
+    <Color x:Key="M3SurfaceContainerHighColor">#FF151821</Color>
+    <Color x:Key="M3SurfaceVariantColor">#FF11131B</Color>
+    <Color x:Key="M3InnerTileColor">#FF0E1016</Color>
+    <Color x:Key="M3OnSurfaceColor">#FFF1F5F9</Color>
+    <Color x:Key="M3OnSurfaceVariantColor">#FF94A3B8</Color>
+    <Color x:Key="M3OutlineColor">#FF475569</Color>
+    <Color x:Key="M3ErrorColor">#FFF87171</Color>
+    <Color x:Key="M3SuccessColor">#FF22C55E</Color>
+    <Color x:Key="M3SuccessContainerColor">#2622C55E</Color>
+    <Color x:Key="M3WarningColor">#FFFBBF24</Color>
 
-    <!-- Brushes - podmieniane w całości z code-behind przez SetBrush(), StaticResource tutaj jest OK -->
+    <!-- Brushes - podmieniane w locie przez DynamicThemeService -->
     <SolidColorBrush x:Key="M3PrimaryBrush" Color="{StaticResource M3PrimaryColor}" />
     <SolidColorBrush x:Key="M3OnPrimaryBrush" Color="{StaticResource M3OnPrimaryColor}" />
     <SolidColorBrush x:Key="M3PrimaryContainerBrush" Color="{StaticResource M3PrimaryContainerColor}" />
@@ -47,42 +51,43 @@
     <LinearGradientBrush x:Key="M3WindowBackgroundBrush"
                      StartPoint="0,0"
                      EndPoint="1,1">
-        <GradientStop Color="{StaticResource M3SurfaceColor}" Offset="0.0" />
-        <GradientStop Color="{StaticResource M3SurfaceContainerColor}" Offset="0.55" />
-        <GradientStop Color="{StaticResource M3PrimaryContainerColor}" Offset="1.0" />
+        <GradientStop Color="#FF0B0C10" Offset="0.0" />
+        <GradientStop Color="#FF0F1118" Offset="0.55" />
+        <GradientStop Color="#FF131624" Offset="1.0" />
     </LinearGradientBrush>
 
     <SolidColorBrush x:Key="M3SurfaceBrush" Color="{StaticResource M3SurfaceColor}" />
     <SolidColorBrush x:Key="M3SurfaceContainerBrush" Color="{StaticResource M3SurfaceContainerColor}" />
     <AcrylicBrush x:Key="M3SurfaceContainerHighBrush"
       TintColor="{StaticResource M3SurfaceContainerHighColor}"
-      TintOpacity="0.42"
-      TintLuminosityOpacity="0.62"
+      TintOpacity="0.82"
+      TintLuminosityOpacity="0.88"
       FallbackColor="{StaticResource M3SurfaceContainerHighColor}" />
     <AcrylicBrush x:Key="M3NavigationPanelBrush"
-      TintColor="{StaticResource M3SurfaceContainerColor}"
-      TintOpacity="0.35"
-      TintLuminosityOpacity="0.55"
-      FallbackColor="{StaticResource M3SurfaceContainerColor}" />
+      TintColor="{StaticResource M3SurfaceVariantColor}"
+      TintOpacity="0.85"
+      TintLuminosityOpacity="0.90"
+      FallbackColor="{StaticResource M3SurfaceVariantColor}" />
     <SolidColorBrush x:Key="M3SurfaceVariantBrush" Color="{StaticResource M3SurfaceVariantColor}" />
+    <SolidColorBrush x:Key="M3InnerTileBrush" Color="{StaticResource M3InnerTileColor}" />
     <SolidColorBrush x:Key="M3OnSurfaceBrush" Color="{StaticResource M3OnSurfaceColor}" />
     <SolidColorBrush x:Key="M3OnSurfaceVariantBrush" Color="{StaticResource M3OnSurfaceVariantColor}" />
     <SolidColorBrush x:Key="M3OutlineBrush" Color="{StaticResource M3OutlineColor}" />
-    <SolidColorBrush x:Key="M3CardBorderBrush" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="M3CardBorderBrush" Color="#1FFFFFFF" />
     <SolidColorBrush x:Key="M3ErrorBrush" Color="{StaticResource M3ErrorColor}" />
+    <SolidColorBrush x:Key="M3SuccessBrush" Color="{StaticResource M3SuccessColor}" />
+    <SolidColorBrush x:Key="M3SuccessContainerBrush" Color="{StaticResource M3SuccessContainerColor}" />
+    <SolidColorBrush x:Key="M3WarningBrush" Color="{StaticResource M3WarningColor}" />
 
-    <!-- Typografia -->
-    <!-- FIX (ujednolicenie UI): zmniejszone o ok. 15% wzgledem poprzednich wartosci (26/18/13/14),
-         aby caly interfejs zajal mniej miejsca przy tym samym ukladzie - wyglad (kolory, wagi
-         czcionek, hierarchia) pozostaje identyczny, zmienia sie tylko gestosc. -->
+    <!-- Typografia (kompaktowa hierarchia zgodna z prototypem) -->
     <Style x:Key="PageTitleTextStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontSize" Value="20" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
     </Style>
 
     <Style x:Key="SectionHeaderTextStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
     </Style>
@@ -94,13 +99,11 @@
     </Style>
 
     <Style x:Key="BodyStrongTextBlockStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
     </Style>
 
-    <!-- NOWY styl: dla drobnych podpisow/etykiet (dawniej hardkodowane FontSize="12" w kilku
-         stronach) - ujednolica wszystkie takie miejsca pod jedna nazwana wartoscia. -->
     <Style x:Key="CaptionTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceVariantBrush}" />
@@ -109,10 +112,7 @@
     <!-- Cień karty -->
     <ThemeShadow x:Key="CardShadow" />
 
-    <!-- Karta - kolor z motywu + realna elewacja (cień) -->
-    <!-- FIX (ujednolicenie UI): Padding 22->16 i Margin 18->12, CornerRadius bez zmian (16) -
-         zachowuje ten sam wyglad wizualny karty (zaokraglenie, cien), ale zmniejsza odstepy,
-         dzieki czemu wiecej tresci widac bez przewijania. -->
+    <!-- Karta Bento -->
     <Style x:Key="MaterialCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource M3CardBorderBrush}" />
@@ -121,134 +121,149 @@
         <Setter Property="Padding" Value="16" />
         <Setter Property="Margin" Value="0,0,0,12" />
         <Setter Property="Shadow" Value="{StaticResource CardShadow}" />
-        <Setter Property="helpers:CardElevationHelper.Elevation" Value="16" />
+        <Setter Property="helpers:CardElevationHelper.Elevation" Value="8" />
     </Style>
 
     <Style x:Key="CardStyle" TargetType="Border" BasedOn="{StaticResource MaterialCardStyle}" />
+
+    <!-- Karta z wierszami ustawień (Windows 11 Settings style) -->
+    <Style x:Key="SettingsListCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource M3CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
 
     <Style x:Key="MaterialPrimaryButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{ThemeResource M3PrimaryBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnPrimaryBrush}" />
         <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="14,6" />
-        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
     <Style x:Key="AccentButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialPrimaryButtonStyle}" />
 
     <Style x:Key="MaterialTonalButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{ThemeResource M3SecondaryContainerBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource M3OnSecondaryContainerBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource M3CardBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="14,6" />
-        <Setter Property="MinHeight" Value="34" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-    </Style>
-
-    <Style x:Key="MaterialTextBoxStyle" TargetType="TextBox">
-        <Setter Property="Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
+        <Setter Property="Background" Value="{ThemeResource M3InnerTileBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource M3CardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="12,6" />
-        <Setter Property="Margin" Value="0,3,0,6" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <Style x:Key="MaterialTextBoxStyle" TargetType="TextBox">
+        <Setter Property="Background" Value="{ThemeResource M3InnerTileBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource M3CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,2,0,4" />
     </Style>
 
     <Style x:Key="SettingsTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource MaterialTextBoxStyle}" />
 
     <Style x:Key="SettingsPasswordBoxStyle" TargetType="PasswordBox">
-        <Setter Property="Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
+        <Setter Property="Background" Value="{ThemeResource M3InnerTileBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource M3CardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="12,6" />
-        <Setter Property="Margin" Value="0,3,0,6" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,2,0,4" />
     </Style>
 
     <Style x:Key="MaterialComboBoxStyle" TargetType="ComboBox">
-        <Setter Property="Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
+        <Setter Property="Background" Value="{ThemeResource M3InnerTileBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource M3CardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Margin" Value="0,3,0,6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,2,0,4" />
     </Style>
 
     <Style x:Key="SettingsComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource MaterialComboBoxStyle}" />
 
     <Style x:Key="SettingsCheckBoxStyle" TargetType="CheckBox">
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
-        <Setter Property="Margin" Value="0,3,0,3" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,2,0,2" />
     </Style>
 
     <Style x:Key="ThemePresetButtonStyle" TargetType="Button">
-        <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Padding" Value="16,8" />
-        <Setter Property="MinWidth" Value="100" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="MinWidth" Value="90" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="BorderThickness" Value="1.5" />
-        <Setter Property="Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
+        <Setter Property="Background" Value="{ThemeResource M3InnerTileBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource M3OutlineBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource M3CardBorderBrush}" />
     </Style>
 
-    <!-- NOWOŚĆ (porządkowanie UI): przycisk-"swatch" koloru - zastępuje pełnowymiarowy ColorPicker
-         (spektrum + slidery RGB widoczne na stałe, ~250-300px wysokości) małym kwadratem wypełnionym
-         aktualnym kolorem. Pełny ColorPicker pozostaje dostępny, ale ukryty w Flyout otwieranym po
-         kliknięciu - identyczna funkcjonalność, drastycznie mniej zajętej przestrzeni w karcie. -->
     <Style x:Key="ColorSwatchButtonStyle" TargetType="Button">
-        <Setter Property="Width" Value="48" />
-        <Setter Property="Height" Value="32" />
+        <Setter Property="Width" Value="42" />
+        <Setter Property="Height" Value="28" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="BorderBrush" Value="{ThemeResource M3OutlineBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource M3CardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1.5" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
-    <!-- NOWOŚĆ (porządkowanie UI): styl dla wiersza "etykieta + wartość liczbowa" nad każdym
-         Sliderem - ujednolica 9 wcześniej powielonych bloków Grid (ColumnDefinitions */60,
-         TextBlock SemiBold + TextBlock z wartością wyrównaną do prawej). Redukuje duplikację
-         XAML bez zmiany zachowania runtime - te sam Grid, tylko nazwany. -->
     <Style x:Key="SliderLabelRowGridStyle" TargetType="Grid">
         <Setter Property="ColumnSpacing" Value="12" />
     </Style>
 
     <Style x:Key="SliderValueTextStyle" TargetType="TextBlock">
         <Setter Property="Grid.Column" Value="1" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
 
     <Style x:Key="SliderLabelTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceVariantBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- Nowoczesny kafelek metryki (2x2 / 2x3) używany w Diagnostyce WLED i kartach statusu -->
+    <!-- Kafelek metryki (2x2 / 2x3) w Diagnostyce WLED i kartach statusu -->
     <Style x:Key="MetricTileBorderStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource M3NavigationPanelBrush}" />
+        <Setter Property="Background" Value="{ThemeResource M3InnerTileBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource M3CardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="12,10" />
     </Style>
 
-    <!-- Przełącznik segmentowy (Segmented Control) oparty na RadioButton - zachowuje pełne
-         zdarzenia Checked/GroupName, ale renderuje się jako nowoczesny kafelek zamiast kółka. -->
+    <!-- Przełącznik segmentowy (Segmented Control) oparty na RadioButton -->
     <Style x:Key="SegmentedModeRadioStyle" TargetType="RadioButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceVariantBrush}" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="12,9" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -268,7 +283,7 @@
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="PointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="RootGrid.Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource M3InnerTileBrush}" />
                                         <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>

@@ -2,7 +2,7 @@
     x:Class="AmbilightEngine.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:Microsoft.UI.Xaml.Controls">
+    Background="{ThemeResource M3SurfaceContainerBrush}">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -10,35 +10,27 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Górny pasek kategorii ustawień: zastępuje dawną drugą kolumnę (260 px),
-             oddając pełną szerokość kartom na podstronach Ustawień. -->
+        <!-- Górny pasek zakładek (zgodny z projektem HTML: kompaktowe pigułki + linia podziału) -->
         <Border Grid.Row="0"
-                Padding="28,12,28,8"
-                Background="{ThemeResource M3NavigationPanelBrush}"
+                Padding="24,10,24,10"
+                Background="{ThemeResource M3SurfaceContainerBrush}"
                 BorderBrush="{ThemeResource M3CardBorderBrush}"
                 BorderThickness="0,0,0,1">
             <ScrollViewer HorizontalScrollMode="Auto"
                           HorizontalScrollBarVisibility="Auto"
                           VerticalScrollMode="Disabled"
                           VerticalScrollBarVisibility="Hidden">
-                <ListView x:Name="SettingsSectionList"
-                          SelectionChanged="SettingsSectionList_SelectionChanged"
-                          SelectionMode="Single"
-                          IsItemClickEnabled="False">
-                    <ListView.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <ItemsStackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ListView.ItemsPanel>
-
-                    <ListViewItem Content="Ogólne" Tag="general" Padding="14,6" />
-                    <ListViewItem Content="Obraz" Tag="image" Padding="14,6" />
-                    <ListViewItem Content="Geometria LED" Tag="geometry" Padding="14,6" />
-                    <ListViewItem Content="WLED" Tag="wled" Padding="14,6" />
-                    <ListViewItem Content="Uruchamianie" Tag="startup" Padding="14,6" />
-                    <ListViewItem Content="Skróty klawiszowe" Tag="hotkeys" Padding="14,6" />
-                    <ListViewItem Content="MQTT" Tag="mqtt" Padding="14,6" />
-                </ListView>
+                <StackPanel x:Name="SettingsTabBar"
+                            Orientation="Horizontal"
+                            Spacing="6">
+                    <Button x:Name="TabGeneral" Content="Ogólne" Tag="general" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                    <Button x:Name="TabImage" Content="Obraz" Tag="image" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                    <Button x:Name="TabGeometry" Content="Geometria LED" Tag="geometry" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                    <Button x:Name="TabWled" Content="WLED" Tag="wled" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                    <Button x:Name="TabStartup" Content="Uruchamianie" Tag="startup" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                    <Button x:Name="TabHotkeys" Content="Skróty klawiszowe" Tag="hotkeys" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                    <Button x:Name="TabMqtt" Content="MQTT" Tag="mqtt" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                </StackPanel>
             </ScrollViewer>
         </Border>
 

@@ -10,124 +10,231 @@
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollMode="Auto"
                   VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="32,24,32,32"
-                    Spacing="24"
+        <StackPanel Padding="24,20,24,28"
+                    Spacing="16"
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="2">
                 <TextBlock Text="MQTT / Home Assistant"
                            Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Konfiguracja integracji z brokerem MQTT oraz automatycznego wykrywania encji w Home Assistant."
+                <TextBlock Text="Integracja z lokalnym brokerem MQTT oraz automatyczne wykrywanie encji w Home Assistant."
                            Style="{StaticResource SectionSubTextStyle}" />
             </StackPanel>
+
             <controls:InfoBar x:Name="MqttInfoBar"
                               IsOpen="False"
                               IsClosable="True"
                               Severity="Informational"
                               Title="MQTT"
                               Message="Gotowe do konfiguracji." />
+
             <preview:RearrangeableCardHost x:Name="CardHost" />
+
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
-                <Border x:Name="PodstawowaKonfiguracjaCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Broker MQTT"
-                                   Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Połączenie z lokalnym brokerem MQTT i identyfikacja klienta."
-                                   Style="{StaticResource SectionSubTextStyle}" />
-
-                        <CheckBox x:Name="MqttEnabledCheckBox"
-                                  Content="Włącz obsługę MQTT"
-                                  Style="{StaticResource SettingsCheckBoxStyle}"
-                                  Checked="MqttEnabledCheckBox_Checked"
-                                  Unchecked="MqttEnabledCheckBox_Unchecked" />
-
-                        <Grid ColumnSpacing="12" RowSpacing="8">
+                <Border x:Name="PodstawowaKonfiguracjaCard" Style="{StaticResource SettingsListCardStyle}">
+                    <StackPanel>
+                        <Grid Padding="16,14" ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Obsługa MQTT" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Łączy Ambilight Engine z lokalnym brokerem (np. Mosquitto)."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <CheckBox x:Name="MqttEnabledCheckBox"
+                                      Grid.Column="1"
+                                      Content=""
+                                      MinWidth="0"
+                                      VerticalAlignment="Center"
+                                      Checked="MqttEnabledCheckBox_Checked"
+                                      Unchecked="MqttEnabledCheckBox_Unchecked" />
+                        </Grid>
 
-                            <TextBlock Grid.Row="0" Text="Host brokera" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="MqttHostBox"
-                                     Style="{StaticResource SettingsTextBoxStyle}"
-                                     TextChanged="MqttHostBox_TextChanged"
-                                     PlaceholderText="np. 192.168.1.10" />
+                        <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
 
-                            <TextBlock Grid.Row="1" Text="Port MQTT" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <controls:NumberBox Grid.Row="1" Grid.Column="1" x:Name="MqttPortBox"
-                                                 Minimum="1"
-                                                 Maximum="65535"
-                                                 SpinButtonPlacementMode="Inline"
-                                                 ValueChanged="MqttPortBox_ValueChanged" />
+                        <Grid Padding="16,12" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Host i port brokera" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Adres IP lub nazwa hosta oraz port TCP brokera MQTT."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBox x:Name="MqttHostBox"
+                                         Width="150"
+                                         FontFamily="Consolas"
+                                         Style="{StaticResource SettingsTextBoxStyle}"
+                                         TextChanged="MqttHostBox_TextChanged"
+                                         PlaceholderText="192.168.1.10" />
+                                <controls:NumberBox x:Name="MqttPortBox"
+                                                     Width="110"
+                                                     Minimum="1"
+                                                     Maximum="65535"
+                                                     SpinButtonPlacementMode="Compact"
+                                                     ValueChanged="MqttPortBox_ValueChanged" />
+                            </StackPanel>
+                        </Grid>
 
-                            <TextBlock Grid.Row="2" Text="Client ID" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="MqttClientIdBox"
+                        <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
+
+                        <Grid Padding="16,12" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Client ID" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Identyfikator klienta zgłaszany do brokera."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <TextBox x:Name="MqttClientIdBox"
+                                     Grid.Column="1"
+                                     Width="180"
+                                     FontFamily="Consolas"
                                      Style="{StaticResource SettingsTextBoxStyle}"
                                      TextChanged="MqttClientIdBox_TextChanged"
                                      PlaceholderText="AmbilightEngine" />
+                        </Grid>
 
-                            <TextBlock Grid.Row="3" Text="Topic prefix" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="3" Grid.Column="1" x:Name="MqttTopicPrefixBox"
+                        <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
+
+                        <Grid Padding="16,12" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Topic prefix" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Bazowy prefiks tematów MQTT aplikacji."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <TextBox x:Name="MqttTopicPrefixBox"
+                                     Grid.Column="1"
+                                     Width="180"
+                                     FontFamily="Consolas"
                                      Style="{StaticResource SettingsTextBoxStyle}"
                                      TextChanged="MqttTopicPrefixBox_TextChanged"
                                      PlaceholderText="ambilight" />
                         </Grid>
                     </StackPanel>
                 </Border>
-                <Border x:Name="UwierzytelnianieCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="Uwierzytelnianie i Home Assistant Discovery"
-                                   Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Dane logowania do brokera oraz automatyczna rejestracja encji światła i profili w Home Assistant."
-                                   Style="{StaticResource SectionSubTextStyle}" />
 
-                        <TextBlock Text="Login MQTT"
-                                   FontWeight="SemiBold" />
-                        <TextBox x:Name="MqttUsernameBox"
-                                 Style="{StaticResource SettingsTextBoxStyle}"
-                                 TextChanged="MqttUsernameBox_TextChanged" />
+                <Border x:Name="UwierzytelnianieCard" Style="{StaticResource SettingsListCardStyle}">
+                    <StackPanel>
+                        <Grid Padding="16,14" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Home Assistant MQTT Discovery" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Automatycznie tworzy encję Light oraz Select profili w Home Assistant."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <CheckBox x:Name="MqttDiscoveryEnabledCheckBox"
+                                      Grid.Column="1"
+                                      Content=""
+                                      MinWidth="0"
+                                      VerticalAlignment="Center"
+                                      Checked="MqttDiscoveryEnabledCheckBox_Changed"
+                                      Unchecked="MqttDiscoveryEnabledCheckBox_Changed" />
+                        </Grid>
 
-                        <TextBlock Text="Hasło MQTT"
-                                   FontWeight="SemiBold" />
-                        <PasswordBox x:Name="MqttPasswordBox"
-                                     Style="{StaticResource SettingsPasswordBoxStyle}"
-                                     PasswordChanged="MqttPasswordBox_PasswordChanged" />
+                        <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
 
-                        <CheckBox x:Name="MqttRetainStatusCheckBox"
-                                  Content="Publikuj statusy z flagą retain"
-                                  Style="{StaticResource SettingsCheckBoxStyle}"
-                                  Checked="MqttRetainStatusCheckBox_Checked"
-                                  Unchecked="MqttRetainStatusCheckBox_Unchecked" />
+                        <Grid Padding="16,12" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Prefix Discovery" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Domyślny prefiks integracji Home Assistant (homeassistant)."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <TextBox x:Name="MqttDiscoveryPrefixBox"
+                                     Grid.Column="1"
+                                     Width="180"
+                                     FontFamily="Consolas"
+                                     Style="{StaticResource SettingsTextBoxStyle}"
+                                     TextChanged="MqttDiscoveryPrefixBox_TextChanged"
+                                     PlaceholderText="homeassistant" />
+                        </Grid>
 
-                        <CheckBox x:Name="MqttDiscoveryEnabledCheckBox"
-                                  Content="Włącz Home Assistant MQTT Discovery (light + select profili)"
-                                  Style="{StaticResource SettingsCheckBoxStyle}"
-                                  Checked="MqttDiscoveryEnabledCheckBox_Changed"
-                                  Unchecked="MqttDiscoveryEnabledCheckBox_Changed" />
+                        <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
 
-                        <TextBlock Text="Prefix Home Assistant Discovery"
-                                   FontWeight="SemiBold" />
-                        <TextBox x:Name="MqttDiscoveryPrefixBox"
-                                 Style="{StaticResource SettingsTextBoxStyle}"
-                                 TextChanged="MqttDiscoveryPrefixBox_TextChanged"
-                                 PlaceholderText="homeassistant" />
+                        <Grid Padding="16,12" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Logowanie do brokera" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Opcjonalny login i hasło wymagane przez broker MQTT."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBox x:Name="MqttUsernameBox"
+                                         Width="130"
+                                         Style="{StaticResource SettingsTextBoxStyle}"
+                                         PlaceholderText="Login"
+                                         TextChanged="MqttUsernameBox_TextChanged" />
+                                <PasswordBox x:Name="MqttPasswordBox"
+                                             Width="130"
+                                             Style="{StaticResource SettingsPasswordBoxStyle}"
+                                             PlaceholderText="Hasło"
+                                             PasswordChanged="MqttPasswordBox_PasswordChanged" />
+                            </StackPanel>
+                        </Grid>
 
-                        <StackPanel Spacing="8" Margin="0,8,0,0">
-                            <Button x:Name="ApplyMqttButton"
-                                    Content="Zapisz i połącz z MQTT"
-                                    Click="ApplyMqttButton_Click"
-                                    Style="{StaticResource AccentButtonStyle}" />
-                            <Button x:Name="RepublishDiscoveryButton"
-                                    Content="Wyślij ponownie Discovery"
-                                    Click="RepublishDiscoveryButton_Click"
-                                    Style="{StaticResource MaterialTonalButtonStyle}" />
-                        </StackPanel>
+                        <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
+
+                        <Grid Padding="16,12" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Publikuj statusy z flagą retain" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Broker zachowuje ostatni stan po restarcie Home Assistant."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <CheckBox x:Name="MqttRetainStatusCheckBox"
+                                      Grid.Column="1"
+                                      Content=""
+                                      MinWidth="0"
+                                      VerticalAlignment="Center"
+                                      Checked="MqttRetainStatusCheckBox_Checked"
+                                      Unchecked="MqttRetainStatusCheckBox_Unchecked" />
+                        </Grid>
+
+                        <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
+
+                        <Grid Padding="16,12" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="● Encje Light + Profile gotowe do publikacji"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource M3SuccessBrush}"
+                                       VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="ApplyMqttButton"
+                                        Content="Zapisz i połącz"
+                                        Click="ApplyMqttButton_Click"
+                                        Style="{StaticResource AccentButtonStyle}" />
+                                <Button x:Name="RepublishDiscoveryButton"
+                                        Content="Wyślij Discovery"
+                                        Click="RepublishDiscoveryButton_Click"
+                                        Style="{StaticResource MaterialTonalButtonStyle}" />
+                            </StackPanel>
+                        </Grid>
                     </StackPanel>
                 </Border>
             </StackPanel>

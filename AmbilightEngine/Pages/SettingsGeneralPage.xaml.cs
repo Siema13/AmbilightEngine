@@ -78,11 +78,54 @@ namespace AmbilightEngine.Pages
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
+            UpdateThemeModeButtons();
             UpdateThemePresetButtons();
             UpdateBackgroundStyleButtons();
             UpdateColorPreviews();
             OsdEnabledSwitch.IsOn = mainWindow.Settings.OsdEnabled;
             isInitializing = false;
+        }
+
+        private void ThemeModeButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (mainWindow is null || sender is not Button button || button.Tag is not string mode)
+            {
+                return;
+            }
+
+            mainWindow.Settings.ThemeMode = mode;
+            mainWindow.SettingsService.Save(mainWindow.Settings);
+            mainWindow.ApplyConfiguredTheme();
+
+            UpdateThemeModeButtons();
+            UpdateThemePresetButtons();
+            UpdateBackgroundStyleButtons();
+        }
+
+        private void UpdateThemeModeButtons()
+        {
+            if (mainWindow is null)
+            {
+                return;
+            }
+
+            string current = string.IsNullOrWhiteSpace(mainWindow.Settings.ThemeMode)
+                ? "Dark"
+                : mainWindow.Settings.ThemeMode;
+
+            var activeBg = (Brush)Application.Current.Resources["M3PrimaryBrush"];
+            var activeFg = (Brush)Application.Current.Resources["M3OnPrimaryBrush"];
+            var inactiveBg = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            var inactiveFg = (Brush)Application.Current.Resources["M3OnSurfaceVariantBrush"];
+
+            Button[] buttons = { ThemeModeDarkButton, ThemeModeLightButton, ThemeModeSystemButton };
+            foreach (Button btn in buttons)
+            {
+                bool active = string.Equals(btn.Tag?.ToString(), current, StringComparison.OrdinalIgnoreCase);
+                btn.Background = active ? activeBg : inactiveBg;
+                btn.Foreground = active ? activeFg : inactiveFg;
+                btn.FontWeight = active ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
+            }
         }
 
         private void ThemePresetButton_Click(object sender, RoutedEventArgs e)
@@ -92,7 +135,7 @@ namespace AmbilightEngine.Pages
                 return;
             }
 
-            bool isDarkMode = Application.Current.RequestedTheme == ApplicationTheme.Dark;
+            bool isDarkMode = Services.DynamicThemeService.ResolveIsDarkMode(mainWindow.Settings.ThemeMode);
 
             mainWindow.Settings.UseCustomTheme = false;
             mainWindow.Settings.AccentThemeName = themeName;
@@ -129,7 +172,7 @@ namespace AmbilightEngine.Pages
             }
             else
             {
-                bool isDarkMode = Application.Current.RequestedTheme == ApplicationTheme.Dark;
+                bool isDarkMode = Services.DynamicThemeService.ResolveIsDarkMode(mainWindow.Settings.ThemeMode);
                 mainWindow.ThemeService.ApplyTheme(mainWindow.Settings.AccentThemeName, isDarkMode);
             }
 
@@ -394,11 +437,13 @@ namespace AmbilightEngine.Pages
                 return;
             }
 
-            SetThemeButtonState(ThemeBlueButton, "Blue");
             SetThemeButtonState(ThemeIndigoButton, "Indigo");
+            SetThemeButtonState(ThemeBlueButton, "Blue");
+            SetThemeButtonState(ThemeCyanButton, "Cyan");
             SetThemeButtonState(ThemeTealButton, "Teal");
             SetThemeButtonState(ThemeGreenButton, "Green");
             SetThemeButtonState(ThemeOrangeButton, "Orange");
+            SetThemeButtonState(ThemeRoseButton, "Rose");
             SetThemeButtonState(ThemePurpleButton, "Purple");
         }
 
@@ -410,15 +455,9 @@ namespace AmbilightEngine.Pages
                                 themeName,
                                 StringComparison.OrdinalIgnoreCase);
 
-            button.Background = new SolidColorBrush(isActive
-                ? Color.FromArgb(255, 42, 38, 56)
-                : Color.FromArgb(30, 255, 255, 255));
-
-            button.BorderBrush = new SolidColorBrush(isActive
-                ? Color.FromArgb(255, 124, 189, 255)
-                : Color.FromArgb(70, 255, 255, 255));
-
-            button.BorderThickness = new Thickness(isActive ? 2 : 1);
+            button.Background = (Brush)Application.Current.Resources[isActive ? "M3PrimaryContainerBrush" : "M3InnerTileBrush"];
+            button.BorderBrush = (Brush)Application.Current.Resources[isActive ? "M3PrimaryBrush" : "M3CardBorderBrush"];
+            button.BorderThickness = new Thickness(isActive ? 1.5 : 1);
         }
 
         private void UpdateBackgroundStyleButtons()
@@ -447,15 +486,9 @@ namespace AmbilightEngine.Pages
                 styleName,
                 StringComparison.OrdinalIgnoreCase);
 
-            button.Background = new SolidColorBrush(isActive
-                ? Color.FromArgb(255, 42, 38, 56)
-                : Color.FromArgb(30, 255, 255, 255));
-
-            button.BorderBrush = new SolidColorBrush(isActive
-                ? Color.FromArgb(255, 196, 185, 255)
-                : Color.FromArgb(70, 255, 255, 255));
-
-            button.BorderThickness = new Thickness(isActive ? 2 : 1);
+            button.Background = (Brush)Application.Current.Resources[isActive ? "M3PrimaryContainerBrush" : "M3InnerTileBrush"];
+            button.BorderBrush = (Brush)Application.Current.Resources[isActive ? "M3PrimaryBrush" : "M3CardBorderBrush"];
+            button.BorderThickness = new Thickness(isActive ? 1.5 : 1);
         }
 
         private void ApplyCustomThemeLive()
@@ -465,7 +498,7 @@ namespace AmbilightEngine.Pages
                 return;
             }
 
-            bool isDarkMode = Application.Current.RequestedTheme == ApplicationTheme.Dark;
+            bool isDarkMode = Services.DynamicThemeService.ResolveIsDarkMode(mainWindow.Settings.ThemeMode);
             mainWindow.ThemeService.ApplyCustomTheme(mainWindow.Settings, isDarkMode);
             UpdateThemePresetButtons();
         }

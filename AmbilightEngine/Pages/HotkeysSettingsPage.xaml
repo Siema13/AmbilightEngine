@@ -11,8 +11,8 @@
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollMode="Auto"
                   VerticalScrollBarVisibility="Auto">
-            <StackPanel Padding="32,24,32,32"
-                    Spacing="24"
+            <StackPanel Padding="24,20,24,28"
+                    Spacing="16"
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
                 <StackPanel Spacing="4">

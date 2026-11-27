@@ -7,22 +7,13 @@
     xmlns:tb="using:H.NotifyIcon"
     mc:Ignorable="d">
 
-    <!-- Rozmiar okna ustawiany ręcznie w kodzie (MainWindow.xaml.cs, SetInitialWindowSize) -
-         WinUI 3 nie udostępnia deklaratywnych Width/Height/MinWidth/MinHeight na elemencie
-         Window w XAML, trzeba to zrobić przez AppWindow.Resize po utworzeniu okna. -->
-
     <Window.SystemBackdrop>
         <MicaBackdrop Kind="Base" />
     </Window.SystemBackdrop>
 
     <Grid x:Name="RootGrid"
-          Background="{StaticResource M3WindowBackgroundBrush}">
+          Background="{ThemeResource M3WindowBackgroundBrush}">
 
-        <!-- Wszystkie elementy właściwości (Grid.Resources, Grid.RowDefinitions)
-             muszą być zgrupowane na początku, przed zwykłymi elementami potomnymi
-             typu <tb:TaskbarIcon>/<Grid>/<NavigationView> - inaczej XAML parser
-             zgłasza XLS0509, bo "zwykła" zawartość przerywa blok elementów
-             właściwości w środku. -->
         <Grid.Resources>
             <MenuFlyout x:Key="TrayMenuFlyout">
                 <MenuFlyoutItem Text="Pokaż"
@@ -47,75 +38,113 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        
-<tb:TaskbarIcon x:Name="TrayIcon"
-                IconSource="/Assets/AppIcon.ico"
-                ToolTipText="Ambilight Engine"
-                LeftClickCommand="{x:Bind ToggleWindowVisibilityCommand}"
-                ContextFlyout="{StaticResource TrayMenuFlyout}" />
+        <tb:TaskbarIcon x:Name="TrayIcon"
+                        IconSource="/Assets/AppIcon.ico"
+                        ToolTipText="Ambilight Engine"
+                        LeftClickCommand="{x:Bind ToggleWindowVisibilityCommand}"
+                        ContextFlyout="{StaticResource TrayMenuFlyout}" />
 
+        <!-- Kompaktowy pasek tytułu (wzór HTML: ikona + nazwa + pigułka profilu | pigułka statusu + FPS) -->
+        <Border Grid.Row="0"
+                Background="{ThemeResource M3NavigationPanelBrush}"
+                BorderBrush="{ThemeResource M3CardBorderBrush}"
+                BorderThickness="0,0,0,1">
+            <Grid x:Name="AppTitleBar"
+                  Height="48"
+                  Padding="16,0,148,0"
+                  Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-        <Grid x:Name="AppTitleBar"
-              Grid.Row="0"
-              Height="48"
-              Padding="16,0,140,0"
-              Background="Transparent">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <StackPanel Orientation="Horizontal"
-                        Spacing="10"
-                        VerticalAlignment="Center">
-                <Border Width="24"
-                        Height="24"
-                        CornerRadius="6"
-                        Background="{StaticResource M3PrimaryContainerBrush}"
-                        BorderBrush="{StaticResource M3CardBorderBrush}"
-                        BorderThickness="1">
-                    <FontIcon Glyph="&#xE7F4;"
-                              FontSize="13"
-                              Foreground="{StaticResource M3OnPrimaryContainerBrush}" />
-                </Border>
-                <TextBlock Text="Ambilight Engine"
-                           FontSize="14"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource M3OnSurfaceBrush}"
-                           VerticalAlignment="Center" />
-            </StackPanel>
-
-            <Button Grid.Column="1"
-                    Command="{x:Bind ToggleCommand}"
-                    ToolTipService.ToolTip="Kliknij, aby uruchomić lub zatrzymać Ambilight"
-                    VerticalAlignment="Center"
-                    Padding="12,5"
-                    CornerRadius="14"
-                    Background="{StaticResource M3SurfaceContainerHighBrush}"
-                    BorderBrush="{StaticResource M3CardBorderBrush}"
-                    BorderThickness="1">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Ellipse x:Name="GlobalStatusDot"
-                             Width="8"
-                             Height="8"
-                             Fill="#FF94A3B8"
-                             VerticalAlignment="Center" />
-                    <TextBlock x:Name="GlobalStatusText"
-                               Text="Gotowy"
-                               FontSize="12"
+                <StackPanel Orientation="Horizontal"
+                            Spacing="10"
+                            VerticalAlignment="Center">
+                    <Border Width="24"
+                            Height="24"
+                            CornerRadius="6"
+                            Background="{ThemeResource M3PrimaryContainerBrush}"
+                            BorderBrush="{ThemeResource M3PrimaryBrush}"
+                            BorderThickness="1">
+                        <FontIcon Glyph="&#xE7F4;"
+                                  FontSize="12"
+                                  Foreground="{ThemeResource M3OnPrimaryContainerBrush}" />
+                    </Border>
+                    <TextBlock Text="Ambilight Engine"
+                               FontSize="13"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource M3OnSurfaceBrush}" />
-                </StackPanel>
-            </Button>
-        </Grid>
+                               Foreground="{ThemeResource M3OnSurfaceBrush}"
+                               VerticalAlignment="Center" />
 
+                    <!-- Pigułka aktywnego profilu -->
+                    <Border CornerRadius="6"
+                            Padding="8,3"
+                            Background="{ThemeResource M3InnerTileBrush}"
+                            BorderBrush="{ThemeResource M3CardBorderBrush}"
+                            BorderThickness="1"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="Profil:"
+                                       FontSize="11"
+                                       Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="TitleProfileNameText"
+                                       Text="Domyślny"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{ThemeResource M3OnSurfaceBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Klikalna pigułka statusu + FPS -->
+                <Button Grid.Column="1"
+                        Command="{x:Bind ToggleCommand}"
+                        ToolTipService.ToolTip="Kliknij, aby uruchomić lub zatrzymać Ambilight"
+                        VerticalAlignment="Center"
+                        Padding="12,5"
+                        CornerRadius="14"
+                        Background="{ThemeResource M3InnerTileBrush}"
+                        BorderBrush="{ThemeResource M3CardBorderBrush}"
+                        BorderThickness="1">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <Ellipse x:Name="GlobalStatusDot"
+                                 Width="8"
+                                 Height="8"
+                                 Fill="#FF94A3B8"
+                                 VerticalAlignment="Center" />
+                        <TextBlock x:Name="GlobalStatusText"
+                                   Text="Gotowy"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{ThemeResource M3OnSurfaceBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="•"
+                                   FontSize="11"
+                                   Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="GlobalFpsText"
+                                   Text="0 FPS"
+                                   FontSize="11"
+                                   FontFamily="Consolas"
+                                   Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Jedno lewe menu (200 px) ze statusem WLED na dole + szeroka strefa treści -->
         <NavigationView x:Name="NavView"
                         Grid.Row="1"
                         Background="{ThemeResource M3NavigationPanelBrush}"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"
+                        IsPaneToggleButtonVisible="False"
                         PaneDisplayMode="Left"
-                        OpenPaneLength="210"
+                        OpenPaneLength="200"
                         IsPaneOpen="True"
                         SelectionChanged="NavView_SelectionChanged">
 
@@ -148,6 +177,41 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
+
+            <NavigationView.PaneFooter>
+                <Border Margin="10,0,10,12"
+                        Padding="12,10"
+                        CornerRadius="10"
+                        Background="{ThemeResource M3InnerTileBrush}"
+                        BorderBrush="{ThemeResource M3CardBorderBrush}"
+                        BorderThickness="1">
+                    <StackPanel Spacing="4">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="WLED"
+                                       FontSize="11"
+                                       Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="NavWledStatusText"
+                                       Grid.Column="1"
+                                       Text="Łączenie..."
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                        <TextBlock x:Name="NavWledDetailsText"
+                                   Text="192.168.1.38 · 98 LED"
+                                   FontSize="11"
+                                   FontFamily="Consolas"
+                                   Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+            </NavigationView.PaneFooter>
 
             <Frame x:Name="ContentFrame"
                    Margin="0"

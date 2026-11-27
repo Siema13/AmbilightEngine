@@ -155,11 +155,13 @@ namespace AmbilightEngine.Controls
                 double childWidth = (span * columnWidth) + ((span - 1) * spacing);
                 double fixedHeight = units > 0
                     ? (units * RowUnitHeight) + ((units - 1) * spacing)
-                    : double.PositiveInfinity;
+                    : 0;
 
-                child.Measure(new Size(childWidth, fixedHeight));
+                child.Measure(new Size(childWidth, double.PositiveInfinity));
 
-                double childHeight = units > 0 ? fixedHeight : child.DesiredSize.Height;
+                double childHeight = units > 0
+                    ? Math.Max(fixedHeight, child.DesiredSize.Height)
+                    : child.DesiredSize.Height;
 
                 int bestColumn = 0;
                 double bestTop = double.MaxValue;

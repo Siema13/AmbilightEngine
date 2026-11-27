@@ -37,12 +37,13 @@ namespace AmbilightEngine.Controls
         private const double CanvasScreenRectHeight = 256;
         private const double SwatchSize = 9;
         private const double SwatchOffset = 10;
-        private const double GlowDiameter = 210;
+        private const double GlowDiameter = 320;
 
         private readonly DispatcherQueue dispatcherQueue;
         private readonly List<SolidColorBrush> ledSwatches = new();
         private readonly List<GradientStop> ledGlowInnerStops = new();
         private readonly List<GradientStop> ledGlowMidStops = new();
+        private readonly List<GradientStop> ledGlowOuterStops = new();
         private readonly List<GradientStop> bottomStripStops = new();
         private TextBlock? screenModeTextBlock;
         private TextBlock? screenStatsTextBlock;
@@ -131,6 +132,7 @@ namespace AmbilightEngine.Controls
             ledSwatches.Clear();
             ledGlowInnerStops.Clear();
             ledGlowMidStops.Clear();
+            ledGlowOuterStops.Clear();
 
             CaptureZone[] zones = BuildNominalZones(settings);
             var positions = new (double X, double Y)[zones.Length];
@@ -141,7 +143,7 @@ namespace AmbilightEngine.Controls
                 positions[i] = ComputeSwatchPosition(zones[i], settings.SamplingDepth);
 
                 var innerStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 0.0 };
-                var midStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 0.45 };
+                var midStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 0.52 };
                 var outerStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 1.0 };
 
                 var radialBrush = new RadialGradientBrush
@@ -163,6 +165,7 @@ namespace AmbilightEngine.Controls
                 PreviewCanvas.Children.Add(glow);
                 ledGlowInnerStops.Add(innerStop);
                 ledGlowMidStops.Add(midStop);
+                ledGlowOuterStops.Add(outerStop);
             }
 
             // Warstwa 2 (środek): smukła ramka monitora i subtelna podstawa.
@@ -366,11 +369,12 @@ namespace AmbilightEngine.Controls
 
                     // Mocna, miękka poświata Ambilight za monitorem (reaguje w czasie rzeczywistym).
                     byte maxChannel = Math.Max(c.R, Math.Max(c.G, c.B));
-                    byte innerAlpha = (byte)(maxChannel * 235 / 255);
-                    byte midAlpha = (byte)(maxChannel * 115 / 255);
+                    byte innerAlpha = maxChannel;
+                    byte midAlpha = (byte)Math.Clamp(maxChannel * 195 / 255, 0, 255);
 
                     ledGlowInnerStops[i].Color = Color.FromArgb(innerAlpha, c.R, c.G, c.B);
                     ledGlowMidStops[i].Color = Color.FromArgb(midAlpha, c.R, c.G, c.B);
+                    ledGlowOuterStops[i].Color = Color.FromArgb(0, c.R, c.G, c.B);
                 }
 
                 if (count >= 3 && bottomStripStops.Count == 3)

@@ -15,8 +15,8 @@
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollMode="Auto"
                   VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="32,24,32,32"
-                    Spacing="24"
+        <StackPanel Padding="24,20,24,28"
+                    Spacing="16"
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
             <StackPanel
@@ -159,25 +159,36 @@
                                        Style="{StaticResource SectionSubTextStyle}"
                                        TextWrapping="Wrap" />
 
-                                <StackPanel Orientation="Horizontal"
-                                        Spacing="16">
-                                    <RadioButton Content="Parametry obrazu"
+                                <Grid ColumnSpacing="12" RowSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <RadioButton Grid.Row="0" Grid.Column="0"
+                                             Content="Parametry obrazu"
                                              GroupName="DefaultProfileAction"
                                              IsChecked="{Binding DefaultProfile.IsActionTypeImageDsp, Mode=OneWay}"
                                              Checked="DefaultActionTypeImageDsp_Checked" />
-                                    <RadioButton Content="Stały kolor LED"
+                                    <RadioButton Grid.Row="0" Grid.Column="1"
+                                             Content="Stały kolor LED"
                                              GroupName="DefaultProfileAction"
                                              IsChecked="{Binding DefaultProfile.IsActionTypeStaticColor, Mode=OneWay}"
                                              Checked="DefaultActionTypeStaticColor_Checked" />
-                                    <RadioButton Content="Efekt WLED"
+                                    <RadioButton Grid.Row="1" Grid.Column="0"
+                                             Content="Efekt WLED"
                                              GroupName="DefaultProfileAction"
                                              IsChecked="{Binding DefaultProfile.IsActionTypeWledEffect, Mode=OneWay}"
                                              Checked="DefaultActionTypeWledEffect_Checked" />
-                                    <RadioButton Content="Preset WLED"
+                                    <RadioButton Grid.Row="1" Grid.Column="1"
+                                             Content="Preset WLED"
                                              GroupName="DefaultProfileAction"
                                              IsChecked="{Binding DefaultProfile.IsActionTypeWledPreset, Mode=OneWay}"
                                              Checked="DefaultActionTypeWledPreset_Checked" />
-                                </StackPanel>
+                                </Grid>
 
                                 <StackPanel Spacing="8"
                                         Visibility="{Binding DefaultProfile.IsActionTypeStaticColor, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
@@ -517,29 +528,40 @@
                                             <TextBlock Text="Domyślnie profil zmienia parametry obrazu Video Sync. Możesz też wymusić stały kolor LED, konkretny efekt WLED, albo aktywować zapisany w aplikacji webowej WLED preset lub playlistę."
                                                        Style="{StaticResource SectionSubTextStyle}"
                                                        TextWrapping="Wrap" />
-                                            <StackPanel Orientation="Horizontal"
-                                                        Spacing="16">
-                                                <RadioButton Content="Parametry obrazu"
+                                            <Grid ColumnSpacing="12" RowSpacing="4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <RadioButton Grid.Row="0" Grid.Column="0"
+                                                             Content="Parametry obrazu"
                                                              GroupName="{Binding ProfileId}"
                                                              Tag="{Binding}"
                                                              IsChecked="{Binding IsActionTypeImageDsp, Mode=OneWay}"
                                                              Checked="ActionTypeImageDsp_Checked" />
-                                                <RadioButton Content="Stały kolor LED"
+                                                <RadioButton Grid.Row="0" Grid.Column="1"
+                                                             Content="Stały kolor LED"
                                                              GroupName="{Binding ProfileId}"
                                                              Tag="{Binding}"
                                                              IsChecked="{Binding IsActionTypeStaticColor, Mode=OneWay}"
                                                              Checked="ActionTypeStaticColor_Checked" />
-                                                <RadioButton Content="Efekt WLED"
+                                                <RadioButton Grid.Row="1" Grid.Column="0"
+                                                             Content="Efekt WLED"
                                                              GroupName="{Binding ProfileId}"
                                                              Tag="{Binding}"
                                                              IsChecked="{Binding IsActionTypeWledEffect, Mode=OneWay}"
                                                              Checked="ActionTypeWledEffect_Checked" />
-                                                <RadioButton Content="Preset WLED"
+                                                <RadioButton Grid.Row="1" Grid.Column="1"
+                                                             Content="Preset WLED"
                                                              GroupName="{Binding ProfileId}"
                                                              Tag="{Binding}"
                                                              IsChecked="{Binding IsActionTypeWledPreset, Mode=OneWay}"
                                                              Checked="ActionTypeWledPreset_Checked" />
-                                            </StackPanel>
+                                            </Grid>
 
                                             <StackPanel Spacing="8"
                                                         Visibility="{Binding IsActionTypeStaticColor, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
