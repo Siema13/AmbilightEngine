@@ -12,6 +12,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.UI;
@@ -93,6 +94,7 @@ public sealed partial class AudioStudioWindow : Window
     private readonly List<AudioSpectrumFrame> calibrationSamples = new();
 
     private bool isSyncingUi = true;
+    private bool isDraggingCenterMarker;
 
     public AudioStudioWindow(MainWindow owner, Action? onUpdated = null)
     {
@@ -366,6 +368,7 @@ public sealed partial class AudioStudioWindow : Window
         }
 
         AudioMonitorCanvas.Invalidate();
+        StripCenterCanvas.Invalidate();
     }
 
     private void AudioMonitorCanvas_Draw(CanvasControl sender, CanvasDrawEventArgs args)
@@ -558,6 +561,7 @@ public sealed partial class AudioStudioWindow : Window
         if (isSyncingUi) return;
 
         workingSettings.Direction = (AudioEffectDirection)Math.Clamp(AudioDirectionComboBox.SelectedIndex, 0, 3);
+        StripCenterCanvas.Invalidate();
         PushChangesToEngine();
     }
 
@@ -582,13 +586,134 @@ public sealed partial class AudioStudioWindow : Window
         if (isSyncingUi) return;
 
         workingSettings.StripOffsetPercent = Math.Clamp((int)Math.Round(e.NewValue), 0, 100);
+        StripCenterCanvas.Invalidate();
         PushChangesToEngine();
     }
 
-    private void StripOffsetQuickButton_Click(object sender, RoutedEventArgs e)
+    private int GetBaseMarkerPercent()
     {
-        if (sender is not Button btn || btn.Tag is not string raw || !int.TryParse(raw, out int pct)) return;
-        StripOffsetSlider.Value = Math.Clamp(pct, 0, 100);
+        return workingSettings.Direction is AudioEffectDirection.MirrorCenter or AudioEffectDirection.MirrorEdges
+            ? 50
+            : 0;
+    }
+
+    private static Point GetPerimeterPointForFraction(double frac, float left, float top, float rectW, float rectH)
+    {
+        double f = ((frac % 1.0) + 1.0) % 1.0;
+        double perimeter = 2.0 * (rectW + rectH);
+        double dist = f * perimeter;
+
+        if (dist < rectW) return new Point(left + dist, top);
+        if (dist < rectW + rectH) return new Point(left + rectW, top + (dist - rectW));
+        if (dist < 2.0 * rectW + rectH) return new Point(left + rectW - (dist - (rectW + rectH)), top + rectH);
+        return new Point(left, top + rectH - (dist - (2.0 * rectW + rectH)));
+    }
+
+    private void StripCenterCanvas_Draw(CanvasControl sender, CanvasDrawEventArgs args)
+    {
+        float w = (float)sender.ActualWidth;
+        float h = (float)sender.ActualHeight;
+        if (w < 60f || h < 60f) return;
+
+        CanvasDrawingSession ds = args.DrawingSession;
+
+        // Ramka monitora 16:9 wyśrodkowana w płótnie
+        float padY = 20f;
+        float rectH = Math.Max(50f, h - padY * 2f);
+        float rectW = Math.Min(w - 40f, rectH * (16f / 9f));
+        float left = (w - rectW) * 0.5f;
+        float top = (h - rectH) * 0.5f;
+
+        ds.FillRoundedRectangle(new Rect(left + 12f, top + 12f, Math.Max(20f, rectW - 24f), Math.Max(20f, rectH - 24f)),
+            8, 8, Color.FromArgb(255, 20, 25, 36));
+        ds.DrawRoundedRectangle(new Rect(left + 12f, top + 12f, Math.Max(20f, rectW - 24f), Math.Max(20f, rectH - 24f)),
+            8, 8, Color.FromArgb(75, 255, 255, 255), 1.2f);
+
+        ds.DrawText("EKRAN", w * 0.5f, h * 0.5f - 7f, Color.FromArgb(110, 203, 213, 225),
+            new Microsoft.Graphics.Canvas.Text.CanvasTextFormat
+            {
+                FontSize = 11f,
+                HorizontalAlignment = Microsoft.Graphics.Canvas.Text.CanvasHorizontalAlignment.Center
+            });
+
+        // Diody LED wokół ekranu na żywo
+        int n = latestDisplayLeds.Length > 0 ? latestDisplayLeds.Length : ledCount;
+        float dotR = Math.Clamp(220f / Math.Max(16, n), 3.0f, 6.0f);
+        for (int i = 0; i < n; i++)
+        {
+            Point pt = GetPerimeterPointForFraction(i / (double)n, left, top, rectW, rectH);
+            RgbColor c = i < latestDisplayLeds.Length ? latestDisplayLeds[i] : default;
+            ds.FillCircle((float)pt.X, (float)pt.Y, dotR * 1.6f, Color.FromArgb(50, c.R, c.G, c.B));
+            ds.FillCircle((float)pt.X, (float)pt.Y, dotR, Color.FromArgb(255, c.R, c.G, c.B));
+        }
+
+        // Wyraźny znacznik środka / startu na obwodzie
+        int markerPercent = (GetBaseMarkerPercent() + workingSettings.StripOffsetPercent) % 100;
+        Point markerPt = GetPerimeterPointForFraction(markerPercent / 100.0, left, top, rectW, rectH);
+        string markerLabel = workingSettings.Direction is AudioEffectDirection.MirrorCenter or AudioEffectDirection.MirrorEdges
+            ? "ŚRODEK"
+            : "START";
+
+        ds.FillCircle((float)markerPt.X, (float)markerPt.Y, 9.5f, Color.FromArgb(245, 250, 204, 21));
+        ds.DrawCircle((float)markerPt.X, (float)markerPt.Y, 9.5f, Colors.White, 2f);
+        ds.DrawText(markerLabel, (float)markerPt.X, (float)markerPt.Y - 22f, Color.FromArgb(255, 253, 224, 71),
+            new Microsoft.Graphics.Canvas.Text.CanvasTextFormat
+            {
+                FontSize = 10f,
+                FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+                HorizontalAlignment = Microsoft.Graphics.Canvas.Text.CanvasHorizontalAlignment.Center
+            });
+    }
+
+    private void StripCenterCanvas_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        isDraggingCenterMarker = true;
+        StripCenterCanvas.CapturePointer(e.Pointer);
+        UpdateStripOffsetFromPoint(e.GetCurrentPoint(StripCenterCanvas).Position);
+    }
+
+    private void StripCenterCanvas_PointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (!isDraggingCenterMarker) return;
+        UpdateStripOffsetFromPoint(e.GetCurrentPoint(StripCenterCanvas).Position);
+    }
+
+    private void StripCenterCanvas_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (!isDraggingCenterMarker) return;
+        isDraggingCenterMarker = false;
+        StripCenterCanvas.ReleasePointerCaptures();
+    }
+
+    private void UpdateStripOffsetFromPoint(Point pt)
+    {
+        float w = (float)StripCenterCanvas.ActualWidth;
+        float h = (float)StripCenterCanvas.ActualHeight;
+        if (w < 60f || h < 60f) return;
+
+        float padY = 20f;
+        float rectH = Math.Max(50f, h - padY * 2f);
+        float rectW = Math.Min(w - 40f, rectH * (16f / 9f));
+        float left = (w - rectW) * 0.5f;
+        float top = (h - rectH) * 0.5f;
+
+        int bestPercent = 0;
+        double bestDistSq = double.MaxValue;
+        for (int p = 0; p < 100; p++)
+        {
+            Point candidate = GetPerimeterPointForFraction(p / 100.0, left, top, rectW, rectH);
+            double dx = candidate.X - pt.X;
+            double dy = candidate.Y - pt.Y;
+            double dSq = dx * dx + dy * dy;
+            if (dSq < bestDistSq)
+            {
+                bestDistSq = dSq;
+                bestPercent = p;
+            }
+        }
+
+        int newOffset = ((bestPercent - GetBaseMarkerPercent()) % 100 + 100) % 100;
+        StripOffsetSlider.Value = newOffset;
     }
 
     private void MacroSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)

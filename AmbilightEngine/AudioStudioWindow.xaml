@@ -270,20 +270,23 @@
                                 </StackPanel>
                             </Grid>
 
-                            <StackPanel Spacing="4">
+                            <StackPanel Spacing="6">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Przesunięcie środka / startu na ekranie (%)" Foreground="#CBD5E1" FontSize="12" />
+                                    <TextBlock Text="Położenie środka / startu na ekranie (kliknij lub przeciągnij)" Foreground="#CBD5E1" FontSize="12" />
                                     <TextBlock x:Name="StripOffsetValueText" Grid.Column="1" Foreground="White" FontSize="12" Text="0%" />
                                 </Grid>
+
+                                <Border Background="#0B0E14" CornerRadius="10" BorderBrush="#1EFFFFFF" BorderThickness="1" Height="150">
+                                    <canvas:CanvasControl x:Name="StripCenterCanvas"
+                                                          Draw="StripCenterCanvas_Draw"
+                                                          PointerPressed="StripCenterCanvas_PointerPressed"
+                                                          PointerMoved="StripCenterCanvas_PointerMoved"
+                                                          PointerReleased="StripCenterCanvas_PointerReleased" />
+                                </Border>
+
                                 <Slider x:Name="StripOffsetSlider" Minimum="0" Maximum="100" StepFrequency="1" Value="0"
                                         ValueChanged="StripOffsetSlider_ValueChanged" />
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Button Content="0%" Tag="0" Click="StripOffsetQuickButton_Click" Padding="10,3" FontSize="11" />
-                                    <Button Content="25%" Tag="25" Click="StripOffsetQuickButton_Click" Padding="10,3" FontSize="11" />
-                                    <Button Content="50%" Tag="50" Click="StripOffsetQuickButton_Click" Padding="10,3" FontSize="11" />
-                                    <Button Content="75%" Tag="75" Click="StripOffsetQuickButton_Click" Padding="10,3" FontSize="11" />
-                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </Border>
