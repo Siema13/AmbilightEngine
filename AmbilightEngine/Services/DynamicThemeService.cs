@@ -101,10 +101,10 @@ namespace AmbilightEngine.Services
                 ? Color.FromArgb(38, 255, 255, 255)
                 : Color.FromArgb(28, 0, 0, 0);
 
-            SetBrushColor(resources, "M3SurfaceBrush", surface);
-            SetBrushColor(resources, "M3SurfaceContainerBrush", Color.FromArgb(isDarkMode ? (byte)175 : (byte)215, surfaceContainer.R, surfaceContainer.G, surfaceContainer.B));
-            SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: 0.42, tintLuminosityOpacity: 0.62);
-            SetBrushColor(resources, "M3NavigationPanelBrush", surfaceContainer, tintOpacity: 0.35, tintLuminosityOpacity: 0.55);
+            SetBrushColor(resources, "M3SurfaceBrush", Color.FromArgb(0, 0, 0, 0));
+            SetBrushColor(resources, "M3SurfaceContainerBrush", Color.FromArgb(isDarkMode ? (byte)115 : (byte)185, surfaceContainer.R, surfaceContainer.G, surfaceContainer.B));
+            SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: 0.28, tintLuminosityOpacity: 0.45);
+            SetBrushColor(resources, "M3NavigationPanelBrush", surfaceContainer, tintOpacity: 0.22, tintLuminosityOpacity: 0.38);
             SetBrushColor(resources, "M3SurfaceVariantBrush", surfaceVariant);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);

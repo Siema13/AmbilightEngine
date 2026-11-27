@@ -49,9 +49,8 @@ public sealed partial class DashboardPage : Page
         // Odstęp między kartami zapewnia siatka, więc domyślny dolny margines stylu karty zerujemy.
         Border[] dashboardCards =
         {
-            DisplayModeCard, LivePreviewCard, VideoSyncCard, StaticColorCard, WledEffectsCard,
-            AudioReactiveCard, EngineStatusCard, PerformanceCard, QuickInfoCard, QuickPaletteCard,
-            WledPresetsCard, MasterBrightnessCard
+            QuickPaletteCard, WledPresetsCard, VideoSyncCard, StaticColorCard,
+            WledEffectsCard, AudioReactiveCard
         };
 
         foreach (Border dashboardCard in dashboardCards)
@@ -59,18 +58,12 @@ public sealed partial class DashboardPage : Page
             dashboardCard.Margin = new Thickness(0);
         }
 
-        DashboardCardHost.RegisterCard(nameof(DisplayModeCard), DisplayModeCard);
-        DashboardCardHost.RegisterCard(nameof(LivePreviewCard), LivePreviewCard);
+        DashboardCardHost.RegisterCard(nameof(QuickPaletteCard), QuickPaletteCard);
+        DashboardCardHost.RegisterCard(nameof(WledPresetsCard), WledPresetsCard);
         DashboardCardHost.RegisterCard(nameof(VideoSyncCard), VideoSyncCard);
         DashboardCardHost.RegisterCard(nameof(StaticColorCard), StaticColorCard);
         DashboardCardHost.RegisterCard(nameof(WledEffectsCard), WledEffectsCard);
         DashboardCardHost.RegisterCard(nameof(AudioReactiveCard), AudioReactiveCard);
-        DashboardCardHost.RegisterCard(nameof(EngineStatusCard), EngineStatusCard);
-        DashboardCardHost.RegisterCard(nameof(PerformanceCard), PerformanceCard);
-        DashboardCardHost.RegisterCard(nameof(QuickInfoCard), QuickInfoCard);
-        DashboardCardHost.RegisterCard(nameof(QuickPaletteCard), QuickPaletteCard);
-        DashboardCardHost.RegisterCard(nameof(WledPresetsCard), WledPresetsCard);
-        DashboardCardHost.RegisterCard(nameof(MasterBrightnessCard), MasterBrightnessCard);
 
         IReadOnlyList<string>? savedOrder =
             mainWindow.Settings.CardLayout.PageCardOrders.TryGetValue(CardLayoutPageKey, out List<string>? order)
@@ -82,46 +75,10 @@ public sealed partial class DashboardPage : Page
                 ? sizes
                 : null;
 
-        savedOrder = InsertNewModeCardsIntoSavedOrder(savedOrder);
-
         DashboardCardHost.ApplyInitialLayout(savedOrder, savedSizes);
 
         DashboardCardHost.LayoutChanged -= DashboardCardHost_LayoutChanged;
         DashboardCardHost.LayoutChanged += DashboardCardHost_LayoutChanged;
-    }
-
-    // Zapis układu sprzed rozdzielenia karty "Tryb wyświetlania" nie zna nowych kart (podgląd i
-    // ustawienia trybów). Wstawiamy je zaraz za kartą trybu zamiast na koniec listy, żeby
-    // użytkownik nie musiał ręcznie przywracać układu domyślnego.
-    private static IReadOnlyList<string>? InsertNewModeCardsIntoSavedOrder(IReadOnlyList<string>? savedOrder)
-    {
-        if (savedOrder is null || savedOrder.Count == 0 || savedOrder.Contains(nameof(LivePreviewCard)))
-        {
-            return savedOrder;
-        }
-
-        var order = savedOrder.ToList();
-        int anchorIndex = order.IndexOf(nameof(DisplayModeCard));
-        int insertAt = anchorIndex >= 0 ? anchorIndex + 1 : order.Count;
-
-        string[] newCards =
-        {
-            nameof(LivePreviewCard),
-            nameof(VideoSyncCard),
-            nameof(StaticColorCard),
-            nameof(WledEffectsCard),
-            nameof(AudioReactiveCard)
-        };
-
-        foreach (string cardId in newCards)
-        {
-            if (!order.Contains(cardId))
-            {
-                order.Insert(insertAt++, cardId);
-            }
-        }
-
-        return order;
     }
 
     // Zapisuje nową kolejność kart natychmiast po każdym przeciągnięciu - podobnie jak

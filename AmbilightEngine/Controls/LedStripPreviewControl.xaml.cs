@@ -31,13 +31,13 @@ namespace AmbilightEngine.Controls
         private const int NominalScreenWidth = 1920;
         private const int NominalScreenHeight = 1080;
 
-        private const double CanvasScreenRectX = 70;
-        private const double CanvasScreenRectY = 66;
-        private const double CanvasScreenRectWidth = 560;
-        private const double CanvasScreenRectHeight = 308;
-        private const double SwatchSize = 14;
-        private const double SwatchOffset = 14;
-        private const double GlowDiameter = 76;
+        private const double CanvasScreenRectX = 92;
+        private const double CanvasScreenRectY = 78;
+        private const double CanvasScreenRectWidth = 516;
+        private const double CanvasScreenRectHeight = 278;
+        private const double SwatchSize = 10;
+        private const double SwatchOffset = 12;
+        private const double GlowDiameter = 165;
 
         private readonly DispatcherQueue dispatcherQueue;
         private readonly List<SolidColorBrush> ledSwatches = new();
@@ -302,10 +302,10 @@ namespace AmbilightEngine.Controls
                     RgbColor c = colors[i];
                     ledSwatches[i].Color = Color.FromArgb(255, c.R, c.G, c.B);
 
-                    // Im jaśniejsza dioda, tym mocniejsza miękka poświata za monitorem.
+                    // Mocna, miękka poświata Ambilight za monitorem (reaguje w czasie rzeczywistym).
                     byte maxChannel = Math.Max(c.R, Math.Max(c.G, c.B));
-                    byte innerAlpha = (byte)(maxChannel * 145 / 255);
-                    byte midAlpha = (byte)(maxChannel * 55 / 255);
+                    byte innerAlpha = (byte)(maxChannel * 215 / 255);
+                    byte midAlpha = (byte)(maxChannel * 95 / 255);
 
                     ledGlowInnerStops[i].Color = Color.FromArgb(innerAlpha, c.R, c.G, c.B);
                     ledGlowMidStops[i].Color = Color.FromArgb(midAlpha, c.R, c.G, c.B);

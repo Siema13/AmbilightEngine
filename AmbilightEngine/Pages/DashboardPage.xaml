@@ -27,87 +27,147 @@
 
                         <TextBlock
                             Style="{StaticResource SectionSubTextStyle}"
-                            Text="Sterowanie silnikiem Ambilight, status pracy i podgląd wydajności." />
+                            Text="Sterowanie silnikiem Ambilight, podgląd diod na żywo i szybkie sceny." />
                     </StackPanel>
 
+                    <!-- InfoBar zachowany dla zgodności z code-behind (ukryty - status przeniesiony do Hero Card i paska tytułu) -->
                     <controls:InfoBar
                         x:Name="StatusInfoBar"
                         IsOpen="False"
                         IsClosable="False"
+                        Visibility="Collapsed"
                         Severity="Informational"
                         Title="Status silnika"
-                        Message=""
-                        Margin="0,0,0,4" />
+                        Message="" />
 
-                    <!-- Karty są rozmieszczane i przestawialne (drag&drop w trybie edycji) przez
-                         RearrangeableCardHost. Kolejność początkowa = kolejność rejestracji w
-                         DashboardPage.xaml.cs (OnLoaded), odpowiadająca dawnemu statycznemu układowi
-                         2-kolumnowemu - użytkownik może ją trwale zmienić (zapis w AmbilightSettings.CardLayout). -->
+                    <!-- HERO CARD: pełnoszerokościowa karta główna (podgląd LED z poświatą na żywo +
+                         Start/Stop + FPS + Jasność główna) -->
+                    <Border Style="{StaticResource CardStyle}" CornerRadius="16" Padding="20" Margin="0">
+                        <Grid ColumnSpacing="24" RowSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.15*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Lewa strona: podgląd monitora z poświatą LED na żywo -->
+                            <preview:LedStripPreviewControl
+                                x:Name="WledPreviewControl"
+                                Grid.Column="0"
+                                VerticalAlignment="Center" />
+
+                            <!-- Prawa strona: status, FPS, Start/Stop, Jasność główna -->
+                            <StackPanel Grid.Column="1" Spacing="14" VerticalAlignment="Center">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="Sterowanie silnikiem" Style="{StaticResource SectionHeaderTextStyle}" />
+                                        <TextBlock x:Name="StatusText"
+                                                   Style="{StaticResource SectionSubTextStyle}"
+                                                   Text="Status: Gotowy do startu."
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <Border Grid.Column="1"
+                                            Style="{StaticResource MetricTileBorderStyle}"
+                                            Padding="10,6"
+                                            VerticalAlignment="Top">
+                                        <TextBlock x:Name="FpsText"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Text="FPS --" />
+                                    </Border>
+                                </Grid>
+
+                                <Button x:Name="ToggleButton"
+                                        Content="Wybierz monitor i uruchom Ambilight"
+                                        Click="ToggleButtonClick"
+                                        Style="{StaticResource AccentButtonStyle}"
+                                        HorizontalAlignment="Stretch"
+                                        MinHeight="40"
+                                        FontWeight="SemiBold" />
+
+                                <Border Style="{StaticResource MetricTileBorderStyle}" Padding="14,12">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Jasność główna"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock x:Name="MasterBrightnessValueText"
+                                                       Grid.Column="1"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center"
+                                                       Text="100%" />
+                                        </Grid>
+
+                                        <Slider x:Name="MasterBrightnessSlider"
+                                                Minimum="0"
+                                                Maximum="100"
+                                                StepFrequency="1"
+                                                ValueChanged="MasterBrightnessSlider_ValueChanged" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- SEGMENTED MODE BAR: poziomy wybór trybu wyświetlania (4 równomierne kafelki) -->
+                    <Border Style="{StaticResource CardStyle}" CornerRadius="12" Padding="6" Margin="0">
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <RadioButton x:Name="VideoSyncModeRadio"
+                                         Grid.Column="0"
+                                         Content="Video Sync"
+                                         Style="{StaticResource SegmentedModeRadioStyle}"
+                                         GroupName="DisplayModeGroup"
+                                         Checked="DisplayModeRadio_Checked"
+                                         Tag="VideoSync" />
+
+                            <RadioButton x:Name="StaticColorModeRadio"
+                                         Grid.Column="1"
+                                         Content="Static Color"
+                                         Style="{StaticResource SegmentedModeRadioStyle}"
+                                         GroupName="DisplayModeGroup"
+                                         Checked="DisplayModeRadio_Checked"
+                                         Tag="StaticColor" />
+
+                            <RadioButton x:Name="WledEffectsModeRadio"
+                                         Grid.Column="2"
+                                         Content="WLED Effects"
+                                         Style="{StaticResource SegmentedModeRadioStyle}"
+                                         GroupName="DisplayModeGroup"
+                                         Checked="DisplayModeRadio_Checked"
+                                         Tag="WledEffects" />
+
+                            <RadioButton x:Name="AudioReactiveModeRadio"
+                                         Grid.Column="3"
+                                         Content="Audio Reactive"
+                                         Style="{StaticResource SegmentedModeRadioStyle}"
+                                         GroupName="DisplayModeGroup"
+                                         Checked="DisplayModeRadio_Checked"
+                                         Tag="AudioReactive" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Karty Bento poniżej Hero (przestawialne i skalowalne przez RearrangeableCardHost) -->
                     <preview:RearrangeableCardHost x:Name="DashboardCardHost" />
 
-                    <!-- Zbiór źrodłowy kart - NIEWIDOCZNY kontener przechowujący oryginalne Border z całą
-                         zawartością (identyczną jak wcześniej). Przy ładowaniu strony każdy Border jest
-                         PROGRAMOWO przenoszony do DashboardCardHost (patrz InitializeDashboardCardLayout w .xaml.cs) -
-                         wszystkie x:Name kontrolek WEWNĄTRZ kart (StatusText, ToggleButton itd.) działają
-                         bez zmian, bo x:Name wiąże pole klasy niezależnie od miejsca w drzewie wizualnym. -->
+                    <!-- Zbiór źródłowy kart Bento przenoszonych programowo do DashboardCardHost -->
                     <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
-
-                        <Border x:Name="DisplayModeCard" Style="{StaticResource CardStyle}">
-                            <StackPanel Spacing="12">
-                                <TextBlock
-                                        Text="Tryb wyświetlania"
-                                        Style="{StaticResource SectionHeaderTextStyle}" />
-
-                                <TextBlock
-                                        Text="Wybierz, jak diody LED mają się zachowywać."
-                                        Style="{StaticResource SectionSubTextStyle}" />
-
-                                <VariableSizedWrapGrid Orientation="Horizontal" ItemWidth="170" HorizontalAlignment="Stretch">
-                                    <RadioButton
-                                            x:Name="VideoSyncModeRadio"
-                                            Content="Video Sync"
-                                            GroupName="DisplayModeGroup"
-                                            Checked="DisplayModeRadio_Checked"
-                                            Tag="VideoSync" />
-
-                                    <RadioButton
-                                            x:Name="StaticColorModeRadio"
-                                            Content="Static Color"
-                                            GroupName="DisplayModeGroup"
-                                            Checked="DisplayModeRadio_Checked"
-                                            Tag="StaticColor" />
-
-                                    <RadioButton
-                                            x:Name="WledEffectsModeRadio"
-                                            Content="WLED Effects"
-                                            GroupName="DisplayModeGroup"
-                                            Checked="DisplayModeRadio_Checked"
-                                            Tag="WledEffects" />
-
-                                    <RadioButton
-                                            x:Name="AudioReactiveModeRadio"
-                                            Content="Audio Reactive"
-                                            GroupName="DisplayModeGroup"
-                                            Checked="DisplayModeRadio_Checked"
-                                            Tag="AudioReactive" />
-                                </VariableSizedWrapGrid>
-
-
-
-
-
-
-
-
-
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="LivePreviewCard" Style="{StaticResource CardStyle}">
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="Podgląd diod na żywo" Style="{StaticResource SectionHeaderTextStyle}" />
-                                <preview:LedStripPreviewControl x:Name="WledPreviewControl" />
-                            </StackPanel>
-                        </Border>
 
                         <Border x:Name="VideoSyncCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
                             <StackPanel x:Name="VideoSyncPanel" Spacing="8" Visibility="Collapsed">
@@ -553,56 +613,6 @@
                             </StackPanel>
                         </Border>
 
-                        <Border x:Name="EngineStatusCard" Style="{StaticResource CardStyle}">
-                            <StackPanel Spacing="10">
-                                <TextBlock
-                                        Text="Status silnika"
-                                        Style="{StaticResource SectionHeaderTextStyle}" />
-
-                                <TextBlock
-                                        x:Name="StatusText"
-                                        Style="{StaticResource SectionSubTextStyle}"
-                                        Text="Status: Gotowy do startu." />
-
-                                <Button
-                                        x:Name="ToggleButton"
-                                        Content="Wybierz monitor i uruchom Ambilight"
-                                        Click="ToggleButtonClick"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        HorizontalAlignment="Stretch" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border x:Name="PerformanceCard" Style="{StaticResource CardStyle}">
-                            <StackPanel Spacing="10">
-                                <TextBlock
-                                        Text="Wydajność"
-                                        Style="{StaticResource SectionHeaderTextStyle}" />
-
-                                <TextBlock
-                                        Text="Bieżący FPS przechwytywania i wysyłania."
-                                        Style="{StaticResource SectionSubTextStyle}" />
-
-                                <TextBlock
-                                        x:Name="FpsText"
-                                        FontSize="14"
-                                        FontWeight="SemiBold"
-                                        Text="FPS --" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border x:Name="QuickInfoCard" Style="{StaticResource CardStyle}">
-                            <StackPanel Spacing="8">
-                                <TextBlock
-                                        Text="Szybkie informacje"
-                                        Style="{StaticResource SectionHeaderTextStyle}" />
-
-                                <TextBlock
-                                        Style="{StaticResource SectionSubTextStyle}"
-                                        Text="Uruchom Ambilight przyciskiem powyżej. Aktualny stan silnika i FPS są odświeżane automatycznie." />
-                            </StackPanel>
-                        </Border>
-
                         <!-- NOWOŚĆ: Quick Palette - zapisane sceny (tryb + parametry + Master Brightness +
                                  opcjonalny preset bieli), uruchamiane jednym kliknięciem z Dashboardu. -->
                         <Border x:Name="QuickPaletteCard" Style="{StaticResource CardStyle}">
@@ -719,37 +729,6 @@
                                                Style="{StaticResource SectionSubTextStyle}"
                                                TextWrapping="Wrap"
                                                Text="" />
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="MasterBrightnessCard" Style="{StaticResource CardStyle}">
-                            <StackPanel Spacing="10">
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <TextBlock Text="Jasność główna"
-                                                   Style="{StaticResource SectionHeaderTextStyle}"
-                                                   VerticalAlignment="Center" />
-
-                                    <TextBlock x:Name="MasterBrightnessValueText"
-                                                   Grid.Column="1"
-                                                   FontSize="16"
-                                                   FontWeight="SemiBold"
-                                                   VerticalAlignment="Center"
-                                                   Text="100%" />
-                                </Grid>
-
-                                <TextBlock Text="Globalny poziom światła dla Video Sync, Static Color i WLED Effects. Nie zmienia jasności zapisanej w profilu ani w wybranym efekcie."
-                                               Style="{StaticResource SectionSubTextStyle}"
-                                               TextWrapping="Wrap" />
-
-                                <Slider x:Name="MasterBrightnessSlider"
-                                            Minimum="0"
-                                            Maximum="100"
-                                            StepFrequency="1"
-                                            ValueChanged="MasterBrightnessSlider_ValueChanged" />
                             </StackPanel>
                         </Border>
 

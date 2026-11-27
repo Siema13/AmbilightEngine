@@ -29,10 +29,10 @@
             <preview:RearrangeableCardHost x:Name="CardHost" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="PodstawowaKonfiguracjaCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="Podstawowa konfiguracja"
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Broker MQTT"
                                    Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Wprowadź dane brokera MQTT i sposób identyfikacji klienta."
+                        <TextBlock Text="Połączenie z lokalnym brokerem MQTT i identyfikacja klienta."
                                    Style="{StaticResource SectionSubTextStyle}" />
 
                         <CheckBox x:Name="MqttEnabledCheckBox"
@@ -41,34 +41,43 @@
                                   Checked="MqttEnabledCheckBox_Checked"
                                   Unchecked="MqttEnabledCheckBox_Unchecked" />
 
-                        <TextBlock Text="Host brokera MQTT"
-                                   FontWeight="SemiBold" />
-                        <TextBox x:Name="MqttHostBox"
-                                 Style="{StaticResource SettingsTextBoxStyle}"
-                                 TextChanged="MqttHostBox_TextChanged"
-                                 PlaceholderText="np. 192.168.1.10" />
+                        <Grid ColumnSpacing="12" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
-                        <TextBlock Text="Port MQTT"
-                                   FontWeight="SemiBold" />
-                        <controls:NumberBox x:Name="MqttPortBox"
-                                             Minimum="1"
-                                             Maximum="65535"
-                                             SpinButtonPlacementMode="Inline"
-                                             ValueChanged="MqttPortBox_ValueChanged" />
+                            <TextBlock Grid.Row="0" Text="Host brokera" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="MqttHostBox"
+                                     Style="{StaticResource SettingsTextBoxStyle}"
+                                     TextChanged="MqttHostBox_TextChanged"
+                                     PlaceholderText="np. 192.168.1.10" />
 
-                        <TextBlock Text="Client ID"
-                                   FontWeight="SemiBold" />
-                        <TextBox x:Name="MqttClientIdBox"
-                                 Style="{StaticResource SettingsTextBoxStyle}"
-                                 TextChanged="MqttClientIdBox_TextChanged"
-                                 PlaceholderText="AmbilightEngine" />
+                            <TextBlock Grid.Row="1" Text="Port MQTT" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <controls:NumberBox Grid.Row="1" Grid.Column="1" x:Name="MqttPortBox"
+                                                 Minimum="1"
+                                                 Maximum="65535"
+                                                 SpinButtonPlacementMode="Inline"
+                                                 ValueChanged="MqttPortBox_ValueChanged" />
 
-                        <TextBlock Text="Topic prefix"
-                                   FontWeight="SemiBold" />
-                        <TextBox x:Name="MqttTopicPrefixBox"
-                                 Style="{StaticResource SettingsTextBoxStyle}"
-                                 TextChanged="MqttTopicPrefixBox_TextChanged"
-                                 PlaceholderText="ambilight" />
+                            <TextBlock Grid.Row="2" Text="Client ID" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="MqttClientIdBox"
+                                     Style="{StaticResource SettingsTextBoxStyle}"
+                                     TextChanged="MqttClientIdBox_TextChanged"
+                                     PlaceholderText="AmbilightEngine" />
+
+                            <TextBlock Grid.Row="3" Text="Topic prefix" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="3" Grid.Column="1" x:Name="MqttTopicPrefixBox"
+                                     Style="{StaticResource SettingsTextBoxStyle}"
+                                     TextChanged="MqttTopicPrefixBox_TextChanged"
+                                     PlaceholderText="ambilight" />
+                        </Grid>
                     </StackPanel>
                 </Border>
                 <Border x:Name="UwierzytelnianieCard" Style="{StaticResource CardStyle}">
