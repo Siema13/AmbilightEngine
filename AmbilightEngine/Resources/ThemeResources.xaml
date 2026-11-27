@@ -58,22 +58,20 @@
 
     <SolidColorBrush x:Key="M3SurfaceBrush" Color="{StaticResource M3SurfaceColor}" />
     <SolidColorBrush x:Key="M3SurfaceContainerBrush" Color="{StaticResource M3SurfaceContainerColor}" />
-    <AcrylicBrush x:Key="M3SurfaceContainerHighBrush"
+    <helpers:GaussianGlassBrush x:Key="M3SurfaceContainerHighBrush"
       TintColor="{StaticResource M3SurfaceContainerHighColor}"
-      TintOpacity="0.28"
-      TintLuminosityOpacity="0.46"
-      FallbackColor="{StaticResource M3SurfaceContainerHighColor}" />
+      TintOpacity="0.32"
+      BlurAmount="36" />
     <AcrylicBrush x:Key="M3NavigationPanelBrush"
       TintColor="{StaticResource M3SurfaceVariantColor}"
       TintOpacity="0.32"
       TintLuminosityOpacity="0.48"
       FallbackColor="{StaticResource M3SurfaceVariantColor}" />
     <SolidColorBrush x:Key="M3SurfaceVariantBrush" Color="{StaticResource M3SurfaceVariantColor}" />
-    <AcrylicBrush x:Key="M3InnerTileBrush"
+    <helpers:GaussianGlassBrush x:Key="M3InnerTileBrush"
       TintColor="{StaticResource M3InnerTileColor}"
-      TintOpacity="0.34"
-      TintLuminosityOpacity="0.48"
-      FallbackColor="{StaticResource M3InnerTileColor}" />
+      TintOpacity="0.36"
+      BlurAmount="22" />
     <SolidColorBrush x:Key="M3OnSurfaceBrush" Color="{StaticResource M3OnSurfaceColor}" />
     <SolidColorBrush x:Key="M3OnSurfaceVariantBrush" Color="{StaticResource M3OnSurfaceVariantColor}" />
     <SolidColorBrush x:Key="M3OutlineBrush" Color="{StaticResource M3OutlineColor}" />
