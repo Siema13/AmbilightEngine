@@ -152,9 +152,13 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: isDarkMode ? 0.22 : 0.36, tintLuminosityOpacity: isDarkMode ? 0.38 : 0.52);
             SetBrushColor(resources, "M3NavigationPanelBrush", sidebarSurface, tintOpacity: isDarkMode ? 0.16 : 0.28, tintLuminosityOpacity: isDarkMode ? 0.28 : 0.42);
             SetBrushColor(resources, "M3SurfaceVariantBrush", sidebarSurface);
-            double btnTintOpacity = Math.Clamp(0.28 + (1.0 - buttonBlur) * 0.25, 0.14, 0.65);
-            double btnBlurAmount = Math.Clamp(buttonBlur * 55.0, 0.0, 60.0);
-            SetBrushColor(resources, "M3InnerTileBrush", innerTile, btnTintOpacity, null, btnBlurAmount);
+            double btnBlur = Math.Clamp(buttonBlur, 0.0, 1.0);
+            Color effectiveBtnTint = isDarkMode
+                ? Lighten(innerTile, btnBlur * 0.24)
+                : Lighten(innerTile, btnBlur * 0.14);
+            double btnTintOpacity = Math.Clamp(0.68 - btnBlur * 0.56, 0.10, 0.74);
+            double btnBlurAmount = Math.Clamp(btnBlur * 60.0, 0.0, 72.0);
+            SetBrushColor(resources, "M3InnerTileBrush", effectiveBtnTint, btnTintOpacity, null, btnBlurAmount);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);
             SetBrushColor(resources, "M3OutlineBrush", outline);
@@ -299,8 +303,11 @@ namespace AmbilightEngine.Services
 
             double cardBlur = Math.Clamp(settings.UiCardBlur, 0.0, 1.0);
             double buttonBlur = Math.Clamp(settings.UiButtonBlur, 0.0, 1.0);
-            double btnTintOpacity = Math.Clamp(0.22 + cardOpacitySetting * 0.45, 0.12, 0.72);
-            double btnBlurAmount = Math.Clamp(buttonBlur * 55.0, 0.0, 60.0);
+            Color effectiveBtnTint = isDarkMode
+                ? Lighten(innerTile, buttonBlur * 0.26)
+                : Lighten(innerTile, buttonBlur * 0.14);
+            double btnTintOpacity = Math.Clamp(0.70 - buttonBlur * 0.58, 0.10, 0.76);
+            double btnBlurAmount = Math.Clamp(buttonBlur * 60.0, 0.0, 72.0);
 
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", rawCardSurface, cardGlassOpacity, cardLuminosity, cardBlur * 85.0);
             SetBrushColor(resources, "M3NavigationPanelBrush", rawContentBackground, cardGlassOpacity, cardLuminosity);
@@ -313,7 +320,7 @@ namespace AmbilightEngine.Services
                 settings.UiCardStyleStrength,
                 cardBlur);
             SetBrushColor(resources, "M3SurfaceVariantBrush", rawContentBackground);
-            SetBrushColor(resources, "M3InnerTileBrush", innerTile, btnTintOpacity, null, btnBlurAmount);
+            SetBrushColor(resources, "M3InnerTileBrush", effectiveBtnTint, btnTintOpacity, null, btnBlurAmount);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);
             SetBrushColor(resources, "M3OutlineBrush", outline);
