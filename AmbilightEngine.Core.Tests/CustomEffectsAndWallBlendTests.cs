@@ -122,15 +122,35 @@ public sealed class CustomEffectsAndWallBlendTests
     [InlineData(DiyMotionMode.StrobePulse)]
     [InlineData(DiyMotionMode.ScannerLarson)]
     [InlineData(DiyMotionMode.ColorCycle)]
+    [InlineData(DiyMotionMode.Fireflies)]
+    [InlineData(DiyMotionMode.Plasma)]
+    [InlineData(DiyMotionMode.BreatheWave)]
+    [InlineData(DiyMotionMode.RainDrops)]
+    [InlineData(DiyMotionMode.CenterBurst)]
+    [InlineData(DiyMotionMode.Heartbeat)]
+    [InlineData(DiyMotionMode.Glitter)]
+    [InlineData(DiyMotionMode.ColorWipe)]
+    [InlineData(DiyMotionMode.DualMeteor)]
+    [InlineData(DiyMotionMode.SplitBounce)]
     public void CustomDiyEffectRenderer_AllMotionModesProduceValidOutput(DiyMotionMode mode)
     {
         CustomDiyEffectConfig cfg = CustomDiyEffectConfig.CreateDefault(24);
         cfg.Layers[0].MotionMode = mode;
+        cfg.Layers[0].RepeatCount = 2;
+        cfg.Layers[0].Smoothness = 35;
 
         var renderer = new CustomDiyEffectRenderer(24);
-        RgbColor[] frame = renderer.RenderFrame(cfg, 0.05);
-        Assert.Equal(24, frame.Length);
-        Assert.Contains(frame, c => c.R > 0 || c.G > 0 || c.B > 0);
+        bool anyLit = false;
+        for (int f = 0; f < 15; f++)
+        {
+            RgbColor[] frame = renderer.RenderFrame(cfg, 0.05);
+            Assert.Equal(24, frame.Length);
+            if (frame.Any(c => c.R > 0 || c.G > 0 || c.B > 0))
+            {
+                anyLit = true;
+            }
+        }
+        Assert.True(anyLit);
     }
 
     [Fact]

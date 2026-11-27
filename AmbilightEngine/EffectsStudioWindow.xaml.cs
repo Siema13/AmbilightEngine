@@ -69,8 +69,52 @@ public sealed partial class EffectsStudioWindow : Window
 
         SetWindowSize(1340, 820);
         LiveWledPreviewToggle.IsOn = true;
+        BuildQuickColorSwatches();
         SyncUiFromConfig();
         Closed += EffectsStudioWindow_Closed;
+    }
+
+    private void BuildQuickColorSwatches()
+    {
+        QuickSwatchesPanel.Children.Clear();
+        Color[] palette =
+        {
+            Color.FromArgb(255, 255, 40, 40),
+            Color.FromArgb(255, 255, 115, 20),
+            Color.FromArgb(255, 255, 210, 30),
+            Color.FromArgb(255, 120, 255, 40),
+            Color.FromArgb(255, 20, 230, 140),
+            Color.FromArgb(255, 20, 220, 255),
+            Color.FromArgb(255, 40, 110, 255),
+            Color.FromArgb(255, 145, 60, 255),
+            Color.FromArgb(255, 255, 40, 200),
+            Color.FromArgb(255, 255, 240, 210),
+            Color.FromArgb(255, 255, 255, 255)
+        };
+
+        foreach (Color c in palette)
+        {
+            var btn = new Button
+            {
+                Width = 20,
+                Height = 20,
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(0),
+                MinWidth = 0,
+                MinHeight = 0,
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(130, 255, 255, 255)),
+                Background = new SolidColorBrush(c)
+            };
+            btn.Click += (_, _) =>
+            {
+                currentBrushColor = c;
+                BrushColorPicker.Color = c;
+                BrushColorSwatchButton.Background = new SolidColorBrush(c);
+                ToolButton_Click(ToolBrushButton, new RoutedEventArgs());
+            };
+            QuickSwatchesPanel.Children.Add(btn);
+        }
     }
 
     private void SetWindowSize(int width, int height)
@@ -117,6 +161,8 @@ public sealed partial class EffectsStudioWindow : Window
                     Speed = l.Speed,
                     Intensity = l.Intensity,
                     Density = l.Density,
+                    Smoothness = l.Smoothness,
+                    RepeatCount = l.RepeatCount,
                     ReverseDirection = l.ReverseDirection,
                     Frames = l.Frames.Select(f => CloneFrame(f, targetLedCount)).ToList()
                 })
@@ -198,13 +244,17 @@ public sealed partial class EffectsStudioWindow : Window
             BrushColorSwatchButton.Background = new SolidColorBrush(currentBrushColor);
 
             DiyEffectLayer layer = GetSelectedLayer();
-            MotionModeComboBox.SelectedIndex = Math.Clamp((int)layer.MotionMode, 0, 11);
+            MotionModeComboBox.SelectedIndex = Math.Clamp((int)layer.MotionMode, 0, 21);
             SpeedSlider.Value = Math.Clamp(layer.Speed, 5, 100);
             SpeedValueText.Text = $"{(int)SpeedSlider.Value}%";
             IntensitySlider.Value = Math.Clamp(layer.Intensity, 10, 100);
             IntensityValueText.Text = $"{(int)IntensitySlider.Value}%";
             DensitySlider.Value = Math.Clamp(layer.Density, 5, 100);
             DensityValueText.Text = $"{(int)DensitySlider.Value}%";
+            SmoothnessSlider.Value = Math.Clamp(layer.Smoothness, 0, 95);
+            SmoothnessValueText.Text = $"{(int)SmoothnessSlider.Value}%";
+            RepeatCountSlider.Value = Math.Clamp(layer.RepeatCount, 1, 6);
+            RepeatCountValueText.Text = $"{(int)RepeatCountSlider.Value}×";
             ReverseDirectionToggle.IsOn = layer.ReverseDirection;
 
             LayerBlendModeComboBox.SelectedIndex = Math.Clamp((int)layer.BlendMode, 0, 3);
@@ -347,6 +397,8 @@ public sealed partial class EffectsStudioWindow : Window
             Speed = src.Speed,
             Intensity = src.Intensity,
             Density = src.Density,
+            Smoothness = src.Smoothness,
+            RepeatCount = src.RepeatCount,
             ReverseDirection = src.ReverseDirection,
             Frames = src.Frames.Select(f => CloneFrame(f, ledCount)).ToList()
         };
@@ -580,6 +632,37 @@ public sealed partial class EffectsStudioWindow : Window
         PushLiveToEngineIfEnabled();
     }
 
+    private void GradientPresetButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string presetTag) return;
+
+        (byte R, byte G, byte B)[] colors = presetTag switch
+        {
+            "Cyberpunk" => new (byte, byte, byte)[] { (255, 0, 140), (120, 40, 255), (0, 230, 255) },
+            "Sunset" => new (byte, byte, byte)[] { (255, 60, 20), (255, 150, 30), (200, 40, 140), (60, 30, 130) },
+            "Aurora" => new (byte, byte, byte)[] { (20, 240, 130), (20, 200, 220), (140, 60, 255) },
+            "Fire" => new (byte, byte, byte)[] { (180, 15, 0), (255, 80, 0), (255, 190, 20) },
+            "Ocean" => new (byte, byte, byte)[] { (10, 40, 160), (20, 140, 255), (40, 240, 210) },
+            "Rainbow" => new (byte, byte, byte)[] { (255, 0, 0), (255, 200, 0), (0, 255, 60), (0, 220, 255), (40, 60, 255), (220, 0, 255) },
+            _ => new (byte, byte, byte)[] { (255, 255, 255), (0, 150, 255) }
+        };
+
+        workingConfig.GradientStops.Clear();
+        for (int i = 0; i < colors.Length; i++)
+        {
+            workingConfig.GradientStops.Add(new DiyGradientStop
+            {
+                Offset = i / (double)(colors.Length - 1),
+                R = colors[i].R,
+                G = colors[i].G,
+                B = colors[i].B
+            });
+        }
+
+        RebuildGradientStopsUi();
+        ApplyGradientToFrameButton_Click(sender, e);
+    }
+
     // ── Oś czasu klatek aktywnej warstwy ─────────────────────────────────────
 
     private void RebuildTimelineUi()
@@ -752,7 +835,7 @@ public sealed partial class EffectsStudioWindow : Window
     {
         if (isSyncingUi || workingConfig is null) return;
 
-        GetSelectedLayer().MotionMode = (DiyMotionMode)Math.Clamp(MotionModeComboBox.SelectedIndex, 0, 11);
+        GetSelectedLayer().MotionMode = (DiyMotionMode)Math.Clamp(MotionModeComboBox.SelectedIndex, 0, 21);
         RebuildLayersListUi();
         PushLiveToEngineIfEnabled();
     }
@@ -771,6 +854,14 @@ public sealed partial class EffectsStudioWindow : Window
         {
             DensityValueText.Text = $"{(int)Math.Round(DensitySlider.Value)}%";
         }
+        if (SmoothnessValueText is not null && SmoothnessSlider is not null)
+        {
+            SmoothnessValueText.Text = $"{(int)Math.Round(SmoothnessSlider.Value)}%";
+        }
+        if (RepeatCountValueText is not null && RepeatCountSlider is not null)
+        {
+            RepeatCountValueText.Text = $"{(int)Math.Round(RepeatCountSlider.Value)}×";
+        }
 
         if (isSyncingUi || workingConfig is null) return;
 
@@ -778,6 +869,8 @@ public sealed partial class EffectsStudioWindow : Window
         layer.Speed = (int)Math.Round(SpeedSlider!.Value);
         layer.Intensity = (int)Math.Round(IntensitySlider!.Value);
         layer.Density = (int)Math.Round(DensitySlider!.Value);
+        layer.Smoothness = (int)Math.Round(SmoothnessSlider!.Value);
+        layer.RepeatCount = (int)Math.Round(RepeatCountSlider!.Value);
         PushLiveToEngineIfEnabled();
     }
 

@@ -16,7 +16,17 @@ namespace AmbilightEngine.Core.Effects
         TheaterChase = 8,
         StrobePulse = 9,
         ScannerLarson = 10,
-        ColorCycle = 11
+        ColorCycle = 11,
+        Fireflies = 12,
+        Plasma = 13,
+        BreatheWave = 14,
+        RainDrops = 15,
+        CenterBurst = 16,
+        Heartbeat = 17,
+        Glitter = 18,
+        ColorWipe = 19,
+        DualMeteor = 20,
+        SplitBounce = 21
     }
 
     public enum DiyBlendMode
@@ -56,6 +66,8 @@ namespace AmbilightEngine.Core.Effects
         public int Speed { get; set; } = 50;
         public int Intensity { get; set; } = 85;
         public int Density { get; set; } = 50;
+        public int Smoothness { get; set; } = 40;
+        public int RepeatCount { get; set; } = 1;
         public bool ReverseDirection { get; set; }
         public List<DiyAnimationFrame> Frames { get; set; } = new();
 

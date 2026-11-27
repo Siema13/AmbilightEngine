@@ -100,6 +100,12 @@
                             <Button Content="Rozmyj" Click="BlurFrameButton_Click" Padding="8,4" FontSize="11" ToolTipService.ToolTip="Wygładź przejścia między sąsiednimi diodami" />
                         </StackPanel>
 
+                        <!-- Szybkie kolory pędzla (1 klik) -->
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Szybkie kolory pędzla (kliknij, aby malować):" Foreground="#CBD5E1" FontSize="11" />
+                            <StackPanel x:Name="QuickSwatchesPanel" Orientation="Horizontal" Spacing="5" />
+                        </StackPanel>
+
                         <!-- Kolor pędzla i rozmiar -->
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
@@ -135,7 +141,7 @@
 
                         <Border Height="1" Background="#24FFFFFF" Margin="0,2" />
 
-                        <!-- Wielokolorowy gradient (2-8 punktów) -->
+                        <!-- Wielokolorowy gradient (2-8 punktów) + gotowe szablony -->
                         <StackPanel Spacing="8">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -145,6 +151,15 @@
                                     <Button Content="-" Click="RemoveGradientStopButton_Click" Padding="8,2" />
                                 </StackPanel>
                             </Grid>
+
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Button Content="Cyberpunk" Tag="Cyberpunk" Click="GradientPresetButton_Click" Padding="6,2" FontSize="10" />
+                                <Button Content="Zachód" Tag="Sunset" Click="GradientPresetButton_Click" Padding="6,2" FontSize="10" />
+                                <Button Content="Zorza" Tag="Aurora" Click="GradientPresetButton_Click" Padding="6,2" FontSize="10" />
+                                <Button Content="Ogień" Tag="Fire" Click="GradientPresetButton_Click" Padding="6,2" FontSize="10" />
+                                <Button Content="Ocean" Tag="Ocean" Click="GradientPresetButton_Click" Padding="6,2" FontSize="10" />
+                                <Button Content="Tęcza" Tag="Rainbow" Click="GradientPresetButton_Click" Padding="6,2" FontSize="10" />
+                            </StackPanel>
 
                             <StackPanel x:Name="GradientStopsPanel" Orientation="Horizontal" Spacing="6" />
 
@@ -156,9 +171,9 @@
 
                         <Border Height="1" Background="#24FFFFFF" Margin="0,2" />
 
-                        <!-- Tryb ruchu wybranej warstwy (12 trybów!) -->
+                        <!-- Tryb ruchu wybranej warstwy (22 tryby!) -->
                         <StackPanel Spacing="6">
-                            <TextBlock Text="Animacja wybranej warstwy (12 trybów)" Foreground="White" FontWeight="SemiBold" FontSize="12" />
+                            <TextBlock Text="Animacja wybranej warstwy (22 tryby)" Foreground="White" FontWeight="SemiBold" FontSize="12" />
                             <ComboBox x:Name="MotionModeComboBox"
                                       HorizontalAlignment="Stretch"
                                       SelectionChanged="MotionModeComboBox_SelectionChanged">
@@ -174,6 +189,16 @@
                                 <ComboBoxItem Content="Stroboskop / Błysk (Strobe Pulse)" Tag="StrobePulse" />
                                 <ComboBoxItem Content="Skaner KITT (Larson)" Tag="ScannerLarson" />
                                 <ComboBoxItem Content="Cykl barw (Hue Rotation)" Tag="ColorCycle" />
+                                <ComboBoxItem Content="Świetliki (Fireflies)" Tag="Fireflies" />
+                                <ComboBoxItem Content="Plazma (Plasma)" Tag="Plasma" />
+                                <ComboBoxItem Content="Fala oddechu (Breathe Wave)" Tag="BreatheWave" />
+                                <ComboBoxItem Content="Krople deszczu (Rain Drops)" Tag="RainDrops" />
+                                <ComboBoxItem Content="Wybuch od środka (Center Burst)" Tag="CenterBurst" />
+                                <ComboBoxItem Content="Bicie serca (Heartbeat EKG)" Tag="Heartbeat" />
+                                <ComboBoxItem Content="Brokat / Błyski (Glitter)" Tag="Glitter" />
+                                <ComboBoxItem Content="Ścieranie koloru (Color Wipe)" Tag="ColorWipe" />
+                                <ComboBoxItem Content="Podwójny meteor (Dual Meteor)" Tag="DualMeteor" />
+                                <ComboBoxItem Content="Symetryczne odbicie (Split Bounce)" Tag="SplitBounce" />
                             </ComboBox>
 
                             <Grid>
@@ -198,6 +223,22 @@
                                 <TextBlock x:Name="DensityValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="50%" />
                             </Grid>
                             <Slider x:Name="DensitySlider" Minimum="5" Maximum="100" StepFrequency="5" Value="50"
+                                    ValueChanged="MotionSlider_ValueChanged" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Miękkość / płynność ruchu" Foreground="#CBD5E1" FontSize="11" />
+                                <TextBlock x:Name="SmoothnessValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="40%" />
+                            </Grid>
+                            <Slider x:Name="SmoothnessSlider" Minimum="0" Maximum="95" StepFrequency="5" Value="40"
+                                    ValueChanged="MotionSlider_ValueChanged" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Powtórzenia / liczba obiektów" Foreground="#CBD5E1" FontSize="11" />
+                                <TextBlock x:Name="RepeatCountValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="1×" />
+                            </Grid>
+                            <Slider x:Name="RepeatCountSlider" Minimum="1" Maximum="6" StepFrequency="1" Value="1"
                                     ValueChanged="MotionSlider_ValueChanged" />
 
                             <ToggleSwitch x:Name="ReverseDirectionToggle"
