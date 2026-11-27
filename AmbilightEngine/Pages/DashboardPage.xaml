@@ -12,11 +12,11 @@
     <Page.Resources>
         <ThemeShadow x:Key="DashboardShadow" />
 
-        <!-- Górny highlight tafli szkła 3D (jasna krawędź u góry, miękkie zanikanie w dół) -->
+        <!-- Górny highlight tafli szkła 3D (mocniejszy blask u góry, miękkie zanikanie w dół) -->
         <LinearGradientBrush x:Key="DashboardGlassBorderBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#5CFFFFFF" Offset="0.0" />
-            <GradientStop Color="#24FFFFFF" Offset="0.35" />
-            <GradientStop Color="#12FFFFFF" Offset="1.0" />
+            <GradientStop Color="#78FFFFFF" Offset="0.0" />
+            <GradientStop Color="#2EFFFFFF" Offset="0.18" />
+            <GradientStop Color="#0EFFFFFF" Offset="1.0" />
         </LinearGradientBrush>
 
         <!-- Subtelny gradient wypełnienia dla przycisków tonalnych i kart -->
@@ -30,10 +30,10 @@
             <Setter Property="BorderBrush" Value="{StaticResource DashboardGlassBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="14" />
-            <Setter Property="Padding" Value="16" />
-            <Setter Property="Margin" Value="0,0,0,12" />
+            <Setter Property="Padding" Value="20" />
+            <Setter Property="Margin" Value="0,0,0,16" />
             <Setter Property="Shadow" Value="{StaticResource DashboardShadow}" />
-            <Setter Property="helpers:CardElevationHelper.Elevation" Value="36" />
+            <Setter Property="helpers:CardElevationHelper.Elevation" Value="48" />
         </Style>
 
         <Style x:Key="DashboardAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
@@ -60,10 +60,10 @@
             <Grid
                 HorizontalAlignment="Stretch"
                 MaxWidth="1440"
-                Padding="24,20,24,28">
+                Padding="28,22,28,32">
 
                 <StackPanel
-                    Spacing="16"
+                    Spacing="20"
                     HorizontalAlignment="Stretch">
 
                     <!-- Nagłówek strony: tytuł po lewej, przycisk edycji układu w tej samej linii po prawej -->
