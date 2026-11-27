@@ -1,35 +1,22 @@
 using System;
+using System.Threading.Tasks;
 using NAudio.CoreAudioApi;
+using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Wave;
 
 namespace AmbilightEngine.Core.Audio
 {
-    // Przechwytuje dźwięk odtwarzany aktualnie przez system (WASAPI loopback) - to co słyszysz
-    // z domyślnego urządzenia odtwarzania (głośniki/słuchawki), niezależnie od tego, która
-    // aplikacja go generuje (film, muzyka, gra). NAudio wewnętrznie korzysta z natywnego WASAPI,
-    // więc narzut wydajnościowy jest identyczny jak przy ręcznym interopie - różnica jest tylko
-    // w ilości kodu, który musielibyśmy sami napisać i utrzymywać.
-    //
-    // WAŻNE: WasapiLoopbackCapture musi być tworzony i zamykany na tym samym urządzeniu, które było
-    // aktywne w momencie startu. Jeśli użytkownik zmieni domyślne urządzenie odtwarzania w Windows
-    // w trakcie działania (np. przełączy się ze słuchawek na głośniki), NAudio zgłosi błąd przy
-    // kolejnym pakiecie danych - łapiemy to w RecordingStopped i automatycznie restartujemy capture
-    // na nowym urządzeniu domyślnym, żeby użytkownik nie musiał ręcznie wyłączać/włączać efektu.
-    public sealed class AudioCaptureService : IDisposable
+    public sealed class AudioCaptureService : IDisposable, IMMNotificationClient
     {
         private readonly object stateLock = new object();
+        private MMDeviceEnumerator? deviceEnumerator;
         private WasapiLoopbackCapture? capture;
+        private string? currentDeviceId;
         private bool isDisposed;
         private bool isRestartPending;
+        private bool isStoppedByCaller;
 
-        // Zgłaszane dla każdego odebranego bloku próbek PCM (float, zakres -1.0 .. 1.0),
-        // interleaved wg WaveFormat.Channels. Handler powinien być szybki - jest wywoływany
-        // na wewnętrznym wątku audio NAudio i nie powinien blokować.
         public event Action<float[], int, WaveFormat>? SamplesAvailable;
-
-        // Zgłaszane, gdy capture zatrzymał się z powodu błędu (np. zmiana domyślnego urządzenia
-        // audio) i automatyczny restart się nie powiódł - UI powinien pokazać status "audio
-        // niedostępne" i pozwolić użytkownikowi ręcznie spróbować ponownie.
         public event Action<Exception?>? CaptureFailed;
 
         public bool IsCapturing { get; private set; }
@@ -40,7 +27,24 @@ namespace AmbilightEngine.Core.Audio
             {
                 if (isDisposed || IsCapturing) return;
 
+                isStoppedByCaller = false;
+                EnsureNotificationRegistered();
                 StartInternal();
+            }
+        }
+
+        private void EnsureNotificationRegistered()
+        {
+            if (deviceEnumerator is not null) return;
+
+            try
+            {
+                deviceEnumerator = new MMDeviceEnumerator();
+                deviceEnumerator.RegisterEndpointNotificationCallback(this);
+            }
+            catch
+            {
+                // Jeśli rejestracja powiadomień się nie powiedzie, capture nadal działa na bieżącym urządzeniu.
             }
         }
 
@@ -48,10 +52,9 @@ namespace AmbilightEngine.Core.Audio
         {
             try
             {
-                // WasapiLoopbackCapture() bez argumentów bierze aktualne domyślne urządzenie
-                // renderujące (Console/Multimedia role) - dokładnie to, co chcemy analizować.
                 using var enumerator = new MMDeviceEnumerator();
-                var defaultDevice = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                using var defaultDevice = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                currentDeviceId = defaultDevice.ID;
 
                 capture = new WasapiLoopbackCapture(defaultDevice);
                 capture.DataAvailable += OnDataAvailable;
@@ -63,6 +66,7 @@ namespace AmbilightEngine.Core.Audio
             catch (Exception ex)
             {
                 IsCapturing = false;
+                currentDeviceId = null;
                 capture?.Dispose();
                 capture = null;
                 CaptureFailed?.Invoke(ex);
@@ -98,36 +102,79 @@ namespace AmbilightEngine.Core.Audio
                     capture = null;
                 }
 
-                if (isDisposed || isRestartPending) return;
+                if (isDisposed || isStoppedByCaller || isRestartPending) return;
 
-                if (e.Exception is not null)
+                isRestartPending = true;
+            }
+
+            // Krótkie opóźnienie poza lockiem, aby sterownik nowego urządzenia zdążył się zainicjalizować.
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(150).ConfigureAwait(false);
+                lock (stateLock)
                 {
-                    // Prawdopodobna zmiana domyślnego urządzenia audio przez użytkownika w trakcie
-                    // działania - próbujemy jednorazowego automatycznego restartu na nowym
-                    // urządzeniu domyślnym, zamiast od razu zgłaszać trwały błąd.
-                    isRestartPending = true;
-
                     try
                     {
-                        StartInternal();
+                        if (!isDisposed && !isStoppedByCaller && !IsCapturing)
+                        {
+                            StartInternal();
+                        }
                     }
                     finally
                     {
                         isRestartPending = false;
                     }
 
-                    if (!IsCapturing)
+                    if (!isDisposed && !isStoppedByCaller && !IsCapturing && e.Exception is not null)
                     {
                         CaptureFailed?.Invoke(e.Exception);
                     }
                 }
+            });
+        }
+
+        private void SwitchToDefaultDeviceAsync()
+        {
+            lock (stateLock)
+            {
+                if (isDisposed || isStoppedByCaller || isRestartPending) return;
+                isRestartPending = true;
             }
+
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(120).ConfigureAwait(false);
+                lock (stateLock)
+                {
+                    try
+                    {
+                        if (isDisposed || isStoppedByCaller) return;
+
+                        if (capture is not null)
+                        {
+                            capture.DataAvailable -= OnDataAvailable;
+                            capture.RecordingStopped -= OnRecordingStopped;
+                            try { capture.StopRecording(); } catch { }
+                            capture.Dispose();
+                            capture = null;
+                            IsCapturing = false;
+                        }
+
+                        StartInternal();
+                    }
+                    finally
+                    {
+                        isRestartPending = false;
+                    }
+                }
+            });
         }
 
         public void Stop()
         {
             lock (stateLock)
             {
+                isStoppedByCaller = true;
                 if (capture is null) return;
 
                 try
@@ -136,8 +183,6 @@ namespace AmbilightEngine.Core.Audio
                 }
                 catch (Exception)
                 {
-                    // Zatrzymanie już zatrzymanego/wadliwego urządzenia nie może wywalić aplikacji -
-                    // OnRecordingStopped i tak posprząta stan w finally ścieżki wywołującej.
                 }
             }
         }
@@ -148,6 +193,14 @@ namespace AmbilightEngine.Core.Audio
             {
                 if (isDisposed) return;
                 isDisposed = true;
+                isStoppedByCaller = true;
+
+                if (deviceEnumerator is not null)
+                {
+                    try { deviceEnumerator.UnregisterEndpointNotificationCallback(this); } catch { }
+                    deviceEnumerator.Dispose();
+                    deviceEnumerator = null;
+                }
 
                 if (capture is not null)
                 {
@@ -160,7 +213,6 @@ namespace AmbilightEngine.Core.Audio
                     }
                     catch (Exception)
                     {
-                        // Ignorowane - zamykamy i tak.
                     }
 
                     capture.Dispose();
@@ -170,5 +222,19 @@ namespace AmbilightEngine.Core.Audio
                 IsCapturing = false;
             }
         }
+
+        // IMMNotificationClient — automatyczna reakcja na zmianę domyślnego urządzenia odtwarzania w Windows.
+        void IMMNotificationClient.OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId)
+        {
+            if (flow != DataFlow.Render || (role != Role.Multimedia && role != Role.Console)) return;
+            if (string.Equals(defaultDeviceId, currentDeviceId, StringComparison.OrdinalIgnoreCase)) return;
+
+            SwitchToDefaultDeviceAsync();
+        }
+
+        void IMMNotificationClient.OnDeviceStateChanged(string deviceId, DeviceState newState) { }
+        void IMMNotificationClient.OnDeviceAdded(string pwstrDeviceId) { }
+        void IMMNotificationClient.OnDeviceRemoved(string deviceId) { }
+        void IMMNotificationClient.OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key) { }
     }
 }
