@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:win2d="using:Microsoft.Graphics.Canvas.UI.Xaml"
     mc:Ignorable="d">
 
     <Grid>
@@ -12,26 +13,76 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" ColumnSpacing="8" Margin="0,0,0,8" Visibility="Collapsed">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
+        <StackPanel Grid.Row="0"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    Margin="0,0,0,4">
             <Ellipse x:Name="ConnectionStatusDot"
-                     Width="10" Height="10"
+                     Width="8"
+                     Height="8"
                      Fill="Gray"
                      VerticalAlignment="Center" />
 
             <TextBlock x:Name="ConnectionStatusText"
-                       Grid.Column="1"
                        Text="Podgląd na żywo: łączenie..."
+                       FontSize="12"
                        Opacity="0.7"
                        VerticalAlignment="Center" />
-        </Grid>
+        </StackPanel>
 
-        <Viewbox Grid.Row="1" Stretch="Uniform" MaxHeight="260" HorizontalAlignment="Center">
-            <Canvas x:Name="PreviewCanvas" Width="700" Height="430" />
-        </Viewbox>
+        <!-- Obszar podglądu: warstwa 1 = GPU GaussianBlur (Win2D) na pełnej szerokości,
+             warstwa 2 = ekran monitora -->
+        <Grid Grid.Row="1"
+              Height="286"
+              HorizontalAlignment="Stretch">
+
+            <win2d:CanvasControl x:Name="GlowCanvas"
+                                 Draw="GlowCanvas_Draw"
+                                 HorizontalAlignment="Stretch"
+                                 VerticalAlignment="Stretch" />
+
+            <Border Width="312"
+                    Height="176"
+                    CornerRadius="14"
+                    Background="#F20B0C11"
+                    BorderBrush="#38FFFFFF"
+                    BorderThickness="1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsHitTestVisible="False">
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="6"
+                            Padding="20">
+                    <TextBlock x:Name="ScreenModeText"
+                               Text="Video Sync"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Foreground="#FFF4F4F8"
+                               HorizontalAlignment="Center" />
+
+                    <TextBlock x:Name="ScreenStatsText"
+                               Text="Podgląd na żywo"
+                               FontSize="12"
+                               Foreground="#B4C8CCD6"
+                               HorizontalAlignment="Center" />
+
+                    <Border Height="5"
+                            Width="220"
+                            CornerRadius="3"
+                            Margin="0,8,0,0">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                <GradientStop x:Name="StripStop0" Color="#FF2DD4BF" Offset="0.0" />
+                                <GradientStop x:Name="StripStop1" Color="#FF38BDF8" Offset="0.25" />
+                                <GradientStop x:Name="StripStop2" Color="#FF818CF8" Offset="0.5" />
+                                <GradientStop x:Name="StripStop3" Color="#FFF472B6" Offset="0.75" />
+                                <GradientStop x:Name="StripStop4" Color="#FFFB923C" Offset="1.0" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

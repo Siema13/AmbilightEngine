@@ -1,55 +1,38 @@
 using System;
-using System.Collections.Generic;
+using System.Numerics;
 using AmbilightEngine.Core.Hardware;
 using AmbilightEngine.Core.Processing;
 using AmbilightEngine.Core.SystemState;
+using Microsoft.Graphics.Canvas;
+using Microsoft.Graphics.Canvas.Effects;
+using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Shapes;
 using Windows.UI;
 
 namespace AmbilightEngine.Controls
 {
-    // Wizualizuje aktualny stan diod LED na kształcie przypominającym monitor.
-    // Podgląd kolorów pochodzi z funkcji "Peek" WLED przez WebSocket, współdzielony
-    // przez WledLivePreviewHub - WLED serwuje strumień Peek tylko jednemu klientowi
-    // naraz, więc wszystkie instancje tej kontrolki (Dashboard, Ekran blokady
-    // Bezczynność) muszą korzystać z JEDNEGO fizycznego połączenia per adres IP.
-    //
-    // WAŻNE: Configure() startuje subskrypcję bezpośrednio, NIE z Loaded - elementy
-    // wewnątrz paneli z Visibility="Collapsed" nie odpalają zdarzenia Loaded w WinUI 3.
-    //
-    // Cykl życia subskrypcji: Unloaded zwalnia subskrypcję (żeby nie trzymać połączenia dla
-    // kontrolki, której nie widać), a Loaded odtwarza ją dla zapamiętanego adresu IP. Wcześniej
-    // Unloaded tylko zwalniał subskrypcję, a Configure nie wznawiał jej przy tym samym IP, więc
-    // po każdym odpięciu kontrolki z drzewa (powrót na zbuforowaną stronę, przeniesienie karty,
-    // zmiana jej rozmiaru) podgląd zamierał na ostatnich kolorach.
+    // Wizualizuje aktualny stan diod LED jako miękką, ciągłą poświatę Ambilight za monitorem
+    // (prawdziwy GaussianBlurEffect na GPU przez Win2D), aktualizowaną w czasie rzeczywistym
+    // ze strumienia WledLivePreviewHub.
     public sealed partial class LedStripPreviewControl : UserControl
     {
         private const int NominalScreenWidth = 1920;
         private const int NominalScreenHeight = 1080;
-
-        private const double CanvasScreenRectX = 115;
-        private const double CanvasScreenRectY = 76;
-        private const double CanvasScreenRectWidth = 470;
-        private const double CanvasScreenRectHeight = 256;
-        private const double SwatchOffset = 10;
-        private const double GlowDiameter = 320;
+        private const float MonitorWidth = 312f;
+        private const float MonitorHeight = 176f;
+        private const float GlowBlurAmount = 38f;
+        private const float GlowSpotRadiusX = 36f;
+        private const float GlowSpotRadiusY = 30f;
 
         private readonly DispatcherQueue dispatcherQueue;
-        private readonly List<GradientStop> ledGlowInnerStops = new();
-        private readonly List<GradientStop> ledGlowMidStops = new();
-        private readonly List<GradientStop> ledGlowOuterStops = new();
-        private readonly List<GradientStop> bottomStripStops = new();
-        private TextBlock? screenModeTextBlock;
-        private TextBlock? screenStatsTextBlock;
-        private string currentModeOverlayText = "Video Sync";
-        private string currentStatsOverlayText = "Podgląd na żywo";
 
         private IDisposable? hubSubscription;
         private string? lastConfiguredIp;
+        private Vector2[] normalizedZonePositions = Array.Empty<Vector2>();
+        private RgbColor[] liveColors = Array.Empty<RgbColor>();
+        private bool hasReceivedLiveColors;
         private bool hasLoggedCountMismatch;
 
         public LedStripPreviewControl()
@@ -61,51 +44,45 @@ namespace AmbilightEngine.Controls
             Unloaded += (_, _) => ReleaseSubscription();
         }
 
-        // Przebudowuje geometrię wizualizacji i (re)łączy podgląd na żywo z aktualnym
-        // adresem IP WLED przez współdzielony Hub. Wywołaj po każdej zmianie ustawień
-        // geometrii lub adresu IP. Działa natychmiast, niezależnie od stanu Visibility/Loaded.
+        // Przebudowuje geometrię stref poświaty i łączy podgląd na żywo z aktualnym IP WLED.
         public void Configure(AmbilightSettings settings)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"[DIAG] LedStripPreviewControl.Configure wywołane, IP={settings.EspIpAddress}");
+            CaptureZone[] zones = BuildNominalZones(settings);
+            normalizedZonePositions = new Vector2[zones.Length];
 
-            RebuildGeometry(settings);
+            for (int i = 0; i < zones.Length; i++)
+            {
+                normalizedZonePositions[i] = ComputeNormalizedEdgePosition(zones[i]);
+            }
+
+            if (liveColors.Length != zones.Length)
+            {
+                liveColors = new RgbColor[zones.Length];
+            }
 
             if (!string.Equals(lastConfiguredIp, settings.EspIpAddress, StringComparison.OrdinalIgnoreCase))
             {
                 ReleaseSubscription();
                 lastConfiguredIp = settings.EspIpAddress;
+                hasReceivedLiveColors = false;
             }
 
             EnsureSubscribed();
+            GlowCanvas.Invalidate();
         }
 
         public void SetOverlayInfo(string modeText, string statsText)
         {
-            currentModeOverlayText = modeText;
-            currentStatsOverlayText = statsText;
-
-            if (screenModeTextBlock is not null)
-            {
-                screenModeTextBlock.Text = modeText;
-            }
-
-            if (screenStatsTextBlock is not null)
-            {
-                screenStatsTextBlock.Text = statsText;
-            }
+            ScreenModeText.Text = modeText;
+            ScreenStatsText.Text = statsText;
         }
 
-        // Tworzy subskrypcję huba dla zapamiętanego adresu IP, jeśli jeszcze jej nie ma.
         private void EnsureSubscribed()
         {
             if (hubSubscription is not null || string.IsNullOrWhiteSpace(lastConfiguredIp))
             {
                 return;
             }
-
-            System.Diagnostics.Debug.WriteLine(
-                $"[DIAG] LedStripPreviewControl: subskrybuję podgląd na żywo, IP={lastConfiguredIp}");
 
             hubSubscription = WledLivePreviewHub.Instance.Subscribe(
                 lastConfiguredIp, OnLiveColorsReceived, OnConnectionStateChanged);
@@ -118,137 +95,79 @@ namespace AmbilightEngine.Controls
                 return;
             }
 
-            System.Diagnostics.Debug.WriteLine("[DIAG] LedStripPreviewControl: zwalniam subskrypcję podglądu.");
-
             hubSubscription.Dispose();
             hubSubscription = null;
         }
 
-        private void RebuildGeometry(AmbilightSettings settings)
+        private void GlowCanvas_Draw(CanvasControl sender, CanvasDrawEventArgs args)
         {
-            PreviewCanvas.Children.Clear();
-            ledGlowInnerStops.Clear();
-            ledGlowMidStops.Clear();
-            ledGlowOuterStops.Clear();
+            float width = (float)sender.ActualWidth;
+            float height = (float)sender.ActualHeight;
 
-            CaptureZone[] zones = BuildNominalZones(settings);
-
-            // Warstwa 1 (spód): miękka, ciągła poświata Ambilight na "ścianie" za monitorem.
-            for (int i = 0; i < zones.Length; i++)
+            if (width <= 1f || height <= 1f || normalizedZonePositions.Length == 0)
             {
-                (double X, double Y) position = ComputeSwatchPosition(zones[i], settings.SamplingDepth);
-
-                var innerStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 0.0 };
-                var midStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 0.52 };
-                var outerStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 1.0 };
-
-                var radialBrush = new RadialGradientBrush
-                {
-                    GradientStops = { innerStop, midStop, outerStop }
-                };
-
-                var glow = new Ellipse
-                {
-                    Width = GlowDiameter,
-                    Height = GlowDiameter,
-                    Fill = radialBrush,
-                    IsHitTestVisible = false
-                };
-
-                Canvas.SetLeft(glow, position.X - GlowDiameter / 2);
-                Canvas.SetTop(glow, position.Y - GlowDiameter / 2);
-
-                PreviewCanvas.Children.Add(glow);
-                ledGlowInnerStops.Add(innerStop);
-                ledGlowMidStops.Add(midStop);
-                ledGlowOuterStops.Add(outerStop);
+                return;
             }
 
-            // Warstwa 2 (wierzch): smukła ramka monitora bez kropek diod wokół krawędzi.
-            DrawScreenOutline();
+            float monitorLeft = (width - MonitorWidth) / 2f;
+            float monitorTop = (height - MonitorHeight) / 2f;
+
+            using var commandList = new CanvasCommandList(sender);
+            using (CanvasDrawingSession clSession = commandList.CreateDrawingSession())
+            {
+                int count = Math.Min(normalizedZonePositions.Length, liveColors.Length);
+
+                for (int i = 0; i < count; i++)
+                {
+                    RgbColor raw = liveColors[i];
+                    Color glowColor = hasReceivedLiveColors
+                        ? BoostColorForGlow(raw)
+                        : Color.FromArgb(95, 56, 189, 248);
+
+                    if (glowColor.A == 0)
+                    {
+                        continue;
+                    }
+
+                    Vector2 norm = normalizedZonePositions[i];
+                    float x = monitorLeft + norm.X * MonitorWidth;
+                    float y = monitorTop + norm.Y * MonitorHeight;
+
+                    clSession.FillEllipse(x, y, GlowSpotRadiusX, GlowSpotRadiusY, glowColor);
+                }
+            }
+
+            using var blurEffect = new GaussianBlurEffect
+            {
+                Source = commandList,
+                BlurAmount = GlowBlurAmount,
+                BorderMode = EffectBorderMode.Soft,
+                Optimization = EffectOptimization.Speed
+            };
+
+            args.DrawingSession.DrawImage(blurEffect);
         }
 
-        private void DrawScreenOutline()
+        // Podbija percepcyjnie ciemniejsze kolory z WLED (gamma ~0.6), żeby miękka poświata
+        // po rozmyciu Gaussa była wyraźna także przy spokojnych scenach filmowych, a przy czerni gasła.
+        private static Color BoostColorForGlow(RgbColor c)
         {
-            var screenRect = new Rectangle
+            byte max = Math.Max(c.R, Math.Max(c.G, c.B));
+            if (max <= 3)
             {
-                Width = CanvasScreenRectWidth,
-                Height = CanvasScreenRectHeight,
-                RadiusX = 14,
-                RadiusY = 14,
-                Fill = new SolidColorBrush(Color.FromArgb(242, 14, 15, 22)),
-                Stroke = new SolidColorBrush(Color.FromArgb(75, 255, 255, 255)),
-                StrokeThickness = 1.5
-            };
+                return Color.FromArgb(0, 0, 0, 0);
+            }
 
-            Canvas.SetLeft(screenRect, CanvasScreenRectX);
-            Canvas.SetTop(screenRect, CanvasScreenRectY);
-            PreviewCanvas.Children.Add(screenRect);
+            double maxNorm = max / 255.0;
+            double boosted = Math.Pow(maxNorm, 0.58);
+            double scale = boosted / maxNorm;
 
-            // Zawartość wewnątrz ekranu monitora (tryb + metryki + kolorowy pasek LED na dole)
-            bottomStripStops.Clear();
-            var s0 = new GradientStop { Color = Color.FromArgb(255, 45, 212, 191), Offset = 0.0 };
-            var s1 = new GradientStop { Color = Color.FromArgb(255, 129, 140, 248), Offset = 0.5 };
-            var s2 = new GradientStop { Color = Color.FromArgb(255, 244, 114, 182), Offset = 1.0 };
-            bottomStripStops.Add(s0);
-            bottomStripStops.Add(s1);
-            bottomStripStops.Add(s2);
+            byte r = (byte)Math.Clamp(c.R * scale, 0, 255);
+            byte g = (byte)Math.Clamp(c.G * scale, 0, 255);
+            byte b = (byte)Math.Clamp(c.B * scale, 0, 255);
+            byte alpha = (byte)Math.Clamp(boosted * 235.0, 0, 235);
 
-            var stripBrush = new LinearGradientBrush
-            {
-                StartPoint = new Windows.Foundation.Point(0, 0.5),
-                EndPoint = new Windows.Foundation.Point(1, 0.5),
-                GradientStops = { s0, s1, s2 }
-            };
-
-            var contentGrid = new Grid
-            {
-                Width = CanvasScreenRectWidth - 48,
-                Height = CanvasScreenRectHeight - 48,
-                IsHitTestVisible = false
-            };
-
-            var centerStack = new StackPanel
-            {
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Spacing = 8
-            };
-
-            screenModeTextBlock = new TextBlock
-            {
-                Text = currentModeOverlayText,
-                FontSize = 16,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Color.FromArgb(240, 244, 244, 248)),
-                HorizontalAlignment = HorizontalAlignment.Center
-            };
-
-            screenStatsTextBlock = new TextBlock
-            {
-                Text = currentStatsOverlayText,
-                FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromArgb(180, 200, 204, 214)),
-                HorizontalAlignment = HorizontalAlignment.Center
-            };
-
-            var stripBar = new Border
-            {
-                Height = 5,
-                Width = CanvasScreenRectWidth - 110,
-                CornerRadius = new CornerRadius(3),
-                Margin = new Thickness(0, 8, 0, 0),
-                Background = stripBrush
-            };
-
-            centerStack.Children.Add(screenModeTextBlock);
-            centerStack.Children.Add(screenStatsTextBlock);
-            centerStack.Children.Add(stripBar);
-            contentGrid.Children.Add(centerStack);
-
-            Canvas.SetLeft(contentGrid, CanvasScreenRectX + 24);
-            Canvas.SetTop(contentGrid, CanvasScreenRectY + 24);
-            PreviewCanvas.Children.Add(contentGrid);
+            return Color.FromArgb(alpha, r, g, b);
         }
 
         private static CaptureZone[] BuildNominalZones(AmbilightSettings settings)
@@ -268,100 +187,69 @@ namespace AmbilightEngine.Controls
                 NominalScreenWidth, NominalScreenHeight, settings.LedCount, settings.SamplingDepth);
         }
 
-        private static (double x, double y) ComputeSwatchPosition(CaptureZone zone, int samplingDepth)
+        // Zwraca znormalizowaną pozycję (0..1) lekko wysuniętą poza krawędź monitora,
+        // aby źródła poświaty tworzyły równą aureolę dookoła całej ramki.
+        private static Vector2 ComputeNormalizedEdgePosition(CaptureZone zone)
         {
-            if (samplingDepth <= 0)
-            {
-                samplingDepth = 1;
-            }
-
             const double edgeTolerance = 1.0;
 
             bool touchesTop = zone.Y <= edgeTolerance;
-            bool touchesBottom =
-                zone.Y + zone.Height >= NominalScreenHeight - edgeTolerance;
-
+            bool touchesBottom = zone.Y + zone.Height >= NominalScreenHeight - edgeTolerance;
             bool touchesLeft = zone.X <= edgeTolerance;
-            bool touchesRight =
-                zone.X + zone.Width >= NominalScreenWidth - edgeTolerance;
+            bool touchesRight = zone.X + zone.Width >= NominalScreenWidth - edgeTolerance;
 
-            double normalizedX = Math.Clamp(
-                (zone.X + zone.Width / 2.0) / NominalScreenWidth,
-                0.0,
-                1.0);
+            float nx = (float)Math.Clamp((zone.X + zone.Width / 2.0) / NominalScreenWidth, 0.0, 1.0);
+            float ny = (float)Math.Clamp((zone.Y + zone.Height / 2.0) / NominalScreenHeight, 0.0, 1.0);
 
-            double normalizedY = Math.Clamp(
-                (zone.Y + zone.Height / 2.0) / NominalScreenHeight,
-                0.0,
-                1.0);
-
-            double canvasX = CanvasScreenRectX + normalizedX * CanvasScreenRectWidth;
-            double canvasY = CanvasScreenRectY + normalizedY * CanvasScreenRectHeight;
-
-            // Najpierw rozstrzygamy boki pionowe. Dzięki temu narożniki zachowują
-            // zgodność z fizycznym obwodem LED, a strefy z przesunięciem nie znikają.
             if (touchesLeft && !touchesTop && !touchesBottom)
             {
-                return (CanvasScreenRectX - SwatchOffset, canvasY);
+                nx = -0.02f;
             }
-
-            if (touchesRight && !touchesTop && !touchesBottom)
+            else if (touchesRight && !touchesTop && !touchesBottom)
             {
-                return (CanvasScreenRectX + CanvasScreenRectWidth + SwatchOffset, canvasY);
+                nx = 1.02f;
             }
-
-            if (touchesTop)
+            else if (touchesTop)
             {
-                return (canvasX, CanvasScreenRectY - SwatchOffset);
+                ny = -0.03f;
             }
-
-            if (touchesBottom)
+            else if (touchesBottom)
             {
-                return (canvasX, CanvasScreenRectY + CanvasScreenRectHeight + SwatchOffset);
+                ny = 1.03f;
             }
 
-            // Bezpieczny fallback: nigdy nie rysuj elementu poza canvasem.
-            return (canvasX, canvasY);
+            return new Vector2(nx, ny);
         }
 
         private void OnLiveColorsReceived(RgbColor[] colors)
         {
             dispatcherQueue.TryEnqueue(() =>
             {
-                if (!hasLoggedCountMismatch && colors.Length != ledGlowInnerStops.Count)
+                if (!hasLoggedCountMismatch && colors.Length != liveColors.Length)
                 {
                     hasLoggedCountMismatch = true;
                     System.Diagnostics.Debug.WriteLine(
-                        $"[DIAG] LedStripPreview: NIEZGODNOŚĆ liczby diod - WLED zwraca {colors.Length}, wizualizacja ma {ledGlowInnerStops.Count} stref poświaty.");
+                        $"[DIAG] LedStripPreview: WLED zwraca {colors.Length} diod, geometria ma {liveColors.Length} stref.");
                 }
 
-                int count = Math.Min(colors.Length, ledGlowInnerStops.Count);
+                int count = Math.Min(colors.Length, liveColors.Length);
+                Array.Copy(colors, liveColors, count);
+                hasReceivedLiveColors = count > 0;
 
-                for (int i = 0; i < count; i++)
+                if (count >= 5)
                 {
-                    RgbColor c = colors[i];
-
-                    // Mocna, miękka poświata Ambilight za monitorem (reaguje w czasie rzeczywistym).
-                    byte maxChannel = Math.Max(c.R, Math.Max(c.G, c.B));
-                    byte innerAlpha = maxChannel;
-                    byte midAlpha = (byte)Math.Clamp(maxChannel * 195 / 255, 0, 255);
-
-                    ledGlowInnerStops[i].Color = Color.FromArgb(innerAlpha, c.R, c.G, c.B);
-                    ledGlowMidStops[i].Color = Color.FromArgb(midAlpha, c.R, c.G, c.B);
-                    ledGlowOuterStops[i].Color = Color.FromArgb(0, c.R, c.G, c.B);
+                    StripStop0.Color = ToOpaqueColor(colors[0]);
+                    StripStop1.Color = ToOpaqueColor(colors[count / 4]);
+                    StripStop2.Color = ToOpaqueColor(colors[count / 2]);
+                    StripStop3.Color = ToOpaqueColor(colors[(count * 3) / 4]);
+                    StripStop4.Color = ToOpaqueColor(colors[count - 1]);
                 }
 
-                if (count >= 3 && bottomStripStops.Count == 3)
-                {
-                    RgbColor c0 = colors[0];
-                    RgbColor c1 = colors[count / 2];
-                    RgbColor c2 = colors[count - 1];
-                    bottomStripStops[0].Color = Color.FromArgb(255, c0.R, c0.G, c0.B);
-                    bottomStripStops[1].Color = Color.FromArgb(255, c1.R, c1.G, c1.B);
-                    bottomStripStops[2].Color = Color.FromArgb(255, c2.R, c2.G, c2.B);
-                }
+                GlowCanvas.Invalidate();
             });
         }
+
+        private static Color ToOpaqueColor(RgbColor c) => Color.FromArgb(255, c.R, c.G, c.B);
 
         private void OnConnectionStateChanged(bool isConnected)
         {

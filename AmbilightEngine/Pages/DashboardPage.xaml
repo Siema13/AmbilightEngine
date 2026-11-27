@@ -74,10 +74,10 @@
                     <!-- HERO CARD: pionowy układ — wyśrodkowany monitor z poświatą na górze, przyciski akcji, pełnoszerokościowy suwak jasności -->
                     <Border Style="{StaticResource CardStyle}" CornerRadius="12" Padding="20" Margin="0">
                         <StackPanel Spacing="16" HorizontalAlignment="Stretch">
-                            <!-- Wyśrodkowany monitor + miękka poświata Ambilight -->
+                            <!-- Wyśrodkowany monitor + miękka poświata Ambilight na pełną szerokość -->
                             <preview:LedStripPreviewControl
                                 x:Name="WledPreviewControl"
-                                HorizontalAlignment="Center" />
+                                HorizontalAlignment="Stretch" />
 
                             <!-- Przyciski akcji pod monitorem -->
                             <StackPanel Orientation="Horizontal"
