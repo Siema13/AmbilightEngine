@@ -88,6 +88,18 @@ namespace AmbilightEngine.Pages
             DataContext = mainWindow.Settings;
             ProfilePreviewControl?.Configure(mainWindow.Settings);
             ProfilePreviewControl?.SetOverlayInfo("Podgląd profilu", $"{mainWindow.Settings.LedCount} LED");
+            var defaultProfileGlow = Windows.UI.Color.FromArgb(
+                255,
+                mainWindow.Settings.DefaultProfile.StaticColorR,
+                mainWindow.Settings.DefaultProfile.StaticColorG,
+                mainWindow.Settings.DefaultProfile.StaticColorB);
+            if (defaultProfileGlow.R < 15 && defaultProfileGlow.G < 15 && defaultProfileGlow.B < 15)
+            {
+                defaultProfileGlow = Windows.UI.Color.FromArgb(255, 56, 189, 248);
+            }
+            ProfilePreviewControl?.SetFallbackGlowColors(
+                defaultProfileGlow,
+                Windows.UI.Color.FromArgb(255, 168, 85, 247));
 
             if (DefaultStaticColorPicker != null)
             {

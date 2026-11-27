@@ -34,6 +34,8 @@ namespace AmbilightEngine.Controls
         private RgbColor[] liveColors = Array.Empty<RgbColor>();
         private bool hasReceivedLiveColors;
         private bool hasLoggedCountMismatch;
+        private Color fallbackPrimaryGlow = Color.FromArgb(145, 56, 189, 248);
+        private Color fallbackSecondaryGlow = Color.FromArgb(145, 168, 85, 247);
 
         public LedStripPreviewControl()
         {
@@ -77,6 +79,13 @@ namespace AmbilightEngine.Controls
             ScreenStatsText.Text = statsText;
         }
 
+        public void SetFallbackGlowColors(Color primary, Color secondary)
+        {
+            fallbackPrimaryGlow = Color.FromArgb(145, primary.R, primary.G, primary.B);
+            fallbackSecondaryGlow = Color.FromArgb(145, secondary.R, secondary.G, secondary.B);
+            GlowCanvas.Invalidate();
+        }
+
         private void EnsureSubscribed()
         {
             if (hubSubscription is not null || string.IsNullOrWhiteSpace(lastConfiguredIp))
@@ -116,13 +125,37 @@ namespace AmbilightEngine.Controls
             using (CanvasDrawingSession clSession = commandList.CreateDrawingSession())
             {
                 int count = Math.Min(normalizedZonePositions.Length, liveColors.Length);
+                bool anyLiveLit = false;
+
+                if (hasReceivedLiveColors)
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (Math.Max(liveColors[i].R, Math.Max(liveColors[i].G, liveColors[i].B)) > 3)
+                        {
+                            anyLiveLit = true;
+                            break;
+                        }
+                    }
+                }
 
                 for (int i = 0; i < count; i++)
                 {
                     RgbColor raw = liveColors[i];
-                    Color glowColor = hasReceivedLiveColors
-                        ? BoostColorForGlow(raw)
-                        : Color.FromArgb(95, 56, 189, 248);
+                    Color glowColor;
+                    if (hasReceivedLiveColors && anyLiveLit)
+                    {
+                        glowColor = BoostColorForGlow(raw);
+                    }
+                    else
+                    {
+                        float t = count > 1 ? i / (float)(count - 1) : 0f;
+                        glowColor = Color.FromArgb(
+                            145,
+                            (byte)(fallbackPrimaryGlow.R + (fallbackSecondaryGlow.R - fallbackPrimaryGlow.R) * t),
+                            (byte)(fallbackPrimaryGlow.G + (fallbackSecondaryGlow.G - fallbackPrimaryGlow.G) * t),
+                            (byte)(fallbackPrimaryGlow.B + (fallbackSecondaryGlow.B - fallbackPrimaryGlow.B) * t));
+                    }
 
                     if (glowColor.A == 0)
                     {

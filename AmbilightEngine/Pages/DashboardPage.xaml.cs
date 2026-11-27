@@ -314,18 +314,13 @@ public sealed partial class DashboardPage : Page
             (AudioReactiveModeButton, DisplayMode.AudioReactive)
         };
 
-        Brush activeBorder = Resources.TryGetValue("DashboardGlassBorderBrush", out object? b) && b is Brush bb
-            ? bb
-            : new SolidColorBrush(Windows.UI.Color.FromArgb(90, 255, 255, 255));
-        Brush inactiveBorder = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
-
         foreach ((Button btn, DisplayMode mode) in buttons)
         {
             bool isActive = mode == activeMode;
             btn.Background = isActive ? activeBg : inactiveBg;
             btn.Foreground = isActive ? activeFg : inactiveFg;
-            btn.BorderBrush = isActive ? activeBorder : inactiveBorder;
-            btn.BorderThickness = isActive ? new Thickness(1) : new Thickness(0);
+            btn.BorderThickness = new Thickness(0);
+            AmbilightEngine.Helpers.CardElevationHelper.SetGlassCushion(btn, isActive ? 0.9 : 0.0);
         }
     }
 

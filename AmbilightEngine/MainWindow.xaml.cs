@@ -599,9 +599,9 @@ namespace AmbilightEngine
                     EndPoint = new Windows.Foundation.Point(1, 1),
                     GradientStops =
                     {
-                        new GradientStop { Color = Blend(baseColor, Windows.UI.Color.FromArgb(255, 56, 189, 248), 0.38), Offset = 0 },
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.55), Offset = 0 },
                         new GradientStop { Color = Darken(baseColor, 0.45), Offset = 0.48 },
-                        new GradientStop { Color = Blend(baseColor, Windows.UI.Color.FromArgb(255, 236, 72, 153), 0.42), Offset = 1 }
+                        new GradientStop { Color = Blend(accentColor, Windows.UI.Color.FromArgb(255, 56, 189, 248), 0.35), Offset = 1 }
                     }
                 },
 
@@ -611,9 +611,9 @@ namespace AmbilightEngine
                     EndPoint = new Windows.Foundation.Point(1, 1),
                     GradientStops =
                     {
-                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 124, 45, 18), 0.35), Offset = 0 },
-                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 190, 24, 93), 0.42), Offset = 0.52 },
-                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 76, 29, 149), 0.38), Offset = 1 }
+                        new GradientStop { Color = Blend(Darken(baseColor, 0.25), Windows.UI.Color.FromArgb(255, 194, 65, 12), 0.45), Offset = 0 },
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.55), Offset = 0.52 },
+                        new GradientStop { Color = Blend(Darken(baseColor, 0.35), accentColor, 0.7), Offset = 1 }
                     }
                 },
 
@@ -623,9 +623,9 @@ namespace AmbilightEngine
                     EndPoint = new Windows.Foundation.Point(1, 1),
                     GradientStops =
                     {
-                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 6, 78, 59), 0.25), Offset = 0 },
-                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 15, 118, 110), 0.32), Offset = 0.5 },
-                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 17, 24, 39), 0.2), Offset = 1 }
+                        new GradientStop { Color = Blend(baseColor, Windows.UI.Color.FromArgb(255, 16, 185, 129), 0.42), Offset = 0 },
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.38), Offset = 0.5 },
+                        new GradientStop { Color = Darken(baseColor, 0.42), Offset = 1 }
                     }
                 },
 
@@ -636,7 +636,7 @@ namespace AmbilightEngine
                     RadiusY = 0.9,
                     GradientStops =
                     {
-                        new GradientStop { Color = Blend(baseColor, accentColor, 0.46), Offset = 0 },
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.56), Offset = 0 },
                         new GradientStop { Color = Darken(baseColor, 0.52), Offset = 0.55 },
                         new GradientStop { Color = Darken(baseColor, 0.78), Offset = 1 }
                     }
@@ -648,9 +648,9 @@ namespace AmbilightEngine
                     EndPoint = new Windows.Foundation.Point(1, 0),
                     GradientStops =
                     {
-                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 30, 58, 138), 0.30), Offset = 0 },
-                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 109, 40, 217), 0.32), Offset = 0.48 },
-                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 8, 145, 178), 0.28), Offset = 1 }
+                        new GradientStop { Color = Darken(baseColor, 0.32), Offset = 0 },
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.52), Offset = 0.48 },
+                        new GradientStop { Color = Blend(accentColor, Windows.UI.Color.FromArgb(255, 6, 182, 212), 0.38), Offset = 1 }
                     }
                 },
 
@@ -661,9 +661,9 @@ namespace AmbilightEngine
                     RadiusY = 0.85,
                     GradientStops =
                     {
-                        new GradientStop { Color = Blend(Windows.UI.Color.FromArgb(255, 139, 92, 246), accentColor, 0.35), Offset = 0 },
-                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 30, 27, 75), 0.35), Offset = 0.55 },
-                        new GradientStop { Color = Windows.UI.Color.FromArgb(255, 8, 10, 20), Offset = 1 }
+                        new GradientStop { Color = Blend(accentColor, Lighten(baseColor, 0.25), 0.35), Offset = 0 },
+                        new GradientStop { Color = Blend(Darken(baseColor, 0.35), accentColor, 0.28), Offset = 0.55 },
+                        new GradientStop { Color = Darken(baseColor, 0.75), Offset = 1 }
                     }
                 },
 
@@ -1072,13 +1072,13 @@ namespace AmbilightEngine
         {
             return style switch
             {
-                "SunsetGlow" => (Windows.UI.Color.FromArgb(255, 249, 115, 22), Windows.UI.Color.FromArgb(255, 236, 72, 153)),
-                "EmeraldMist" => (Windows.UI.Color.FromArgb(255, 16, 185, 129), Windows.UI.Color.FromArgb(255, 20, 184, 166)),
-                "NeonMesh" => (Windows.UI.Color.FromArgb(255, 56, 189, 248), Windows.UI.Color.FromArgb(255, 236, 72, 153)),
-                "PrismWave" => (Windows.UI.Color.FromArgb(255, 99, 102, 241), Windows.UI.Color.FromArgb(255, 6, 182, 212)),
-                "MidnightBloom" => (Windows.UI.Color.FromArgb(255, 139, 92, 246), Windows.UI.Color.FromArgb(255, 244, 63, 94)),
-                "WarmDusk" => (Windows.UI.Color.FromArgb(255, 245, 158, 11), defaultSecondary),
-                "Aurora" => (Windows.UI.Color.FromArgb(255, 34, 211, 238), Windows.UI.Color.FromArgb(255, 168, 85, 247)),
+                "SunsetGlow" => (Blend(defaultPrimary, Windows.UI.Color.FromArgb(255, 249, 115, 22), 0.55), Blend(defaultSecondary, Windows.UI.Color.FromArgb(255, 236, 72, 153), 0.55)),
+                "EmeraldMist" => (Blend(defaultPrimary, Windows.UI.Color.FromArgb(255, 16, 185, 129), 0.55), Blend(defaultSecondary, Windows.UI.Color.FromArgb(255, 20, 184, 166), 0.55)),
+                "NeonMesh" => (Blend(defaultPrimary, Windows.UI.Color.FromArgb(255, 56, 189, 248), 0.5), Blend(defaultSecondary, Windows.UI.Color.FromArgb(255, 236, 72, 153), 0.5)),
+                "PrismWave" => (Blend(defaultPrimary, Windows.UI.Color.FromArgb(255, 99, 102, 241), 0.45), Blend(defaultSecondary, Windows.UI.Color.FromArgb(255, 6, 182, 212), 0.55)),
+                "MidnightBloom" => (Blend(defaultPrimary, Windows.UI.Color.FromArgb(255, 139, 92, 246), 0.5), Blend(defaultSecondary, Windows.UI.Color.FromArgb(255, 244, 63, 94), 0.45)),
+                "WarmDusk" => (Blend(defaultPrimary, Windows.UI.Color.FromArgb(255, 245, 158, 11), 0.5), defaultSecondary),
+                "Aurora" => (Blend(defaultPrimary, Windows.UI.Color.FromArgb(255, 34, 211, 238), 0.45), Blend(defaultSecondary, Windows.UI.Color.FromArgb(255, 168, 85, 247), 0.5)),
                 _ => (defaultPrimary, defaultSecondary)
             };
         }
