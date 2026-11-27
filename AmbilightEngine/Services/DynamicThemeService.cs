@@ -152,8 +152,8 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: isDarkMode ? 0.22 : 0.36, tintLuminosityOpacity: isDarkMode ? 0.38 : 0.52);
             SetBrushColor(resources, "M3NavigationPanelBrush", sidebarSurface, tintOpacity: isDarkMode ? 0.16 : 0.28, tintLuminosityOpacity: isDarkMode ? 0.28 : 0.42);
             SetBrushColor(resources, "M3SurfaceVariantBrush", sidebarSurface);
-            double btnTintOpacity = Math.Clamp(0.68 - buttonBlur * 0.52, 0.12, 0.78);
-            double btnLuminosity = Math.Clamp(0.76 - buttonBlur * 0.48, 0.18, 0.85);
+            double btnTintOpacity = Math.Clamp(0.05 + buttonBlur * 0.75, 0.04, 0.85);
+            double btnLuminosity = Math.Clamp(0.08 + buttonBlur * 0.80, 0.06, 0.90);
             SetBrushColor(resources, "M3InnerTileBrush", innerTile, btnTintOpacity, btnLuminosity);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);
@@ -294,8 +294,8 @@ namespace AmbilightEngine.Services
 
             double cardBlur = Math.Clamp(settings.UiCardBlur, 0.0, 1.0);
             double buttonBlur = Math.Clamp(settings.UiButtonBlur, 0.0, 1.0);
-            double btnTintOpacity = Math.Clamp(0.72 - buttonBlur * 0.54, 0.12, 0.82);
-            double btnLuminosity = Math.Clamp(0.78 - buttonBlur * 0.50, 0.16, 0.86);
+            double btnTintOpacity = Math.Clamp(0.05 + buttonBlur * 0.75, 0.04, 0.85);
+            double btnLuminosity = Math.Clamp(0.08 + buttonBlur * 0.80, 0.06, 0.90);
 
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", rawCardSurface, cardGlassOpacity, cardLuminosity);
             SetBrushColor(resources, "M3NavigationPanelBrush", rawContentBackground, cardGlassOpacity, cardLuminosity);
@@ -413,19 +413,19 @@ namespace AmbilightEngine.Services
                 _ => baseCardColor
             };
 
-            double blurFactor = 1.25 - blur * 0.65;
+            // Szeroki, wyrazny zakres rozmycia i mlecznosci/przydymienia dla suwaka Blur kart (0% -> krystaliczne szklo, 100% -> gesty blur)
             double effectiveOpacity = normalized switch
             {
-                "Frosted" => Math.Clamp((tintOpacity * 0.85 + 0.08) * blurFactor, 0.08, 0.85),
-                "Smoked" => Math.Clamp((tintOpacity * 0.95 + 0.18) * blurFactor, 0.12, 0.90),
-                _ => Math.Clamp((tintOpacity * 0.72 + 0.04) * blurFactor, 0.06, 0.75)
+                "Frosted" => Math.Clamp(tintOpacity * 0.35 + blur * 0.58, 0.02, 0.86),
+                "Smoked" => Math.Clamp(tintOpacity * 0.40 + blur * 0.64, 0.04, 0.92),
+                _ => Math.Clamp(tintOpacity * 0.30 + blur * 0.52, 0.02, 0.82)
             };
 
             double effectiveLuminosity = normalized switch
             {
-                "Frosted" => Math.Clamp((tintLuminosity * 0.92 + 0.16) * (0.75 + strength * 0.35) * blurFactor, 0.18, 0.88),
-                "Smoked" => Math.Clamp((tintLuminosity * 0.65 + 0.04) * blurFactor, 0.08, 0.65),
-                _ => Math.Clamp((tintLuminosity * 0.74 + 0.06) * blurFactor, 0.10, 0.75)
+                "Frosted" => Math.Clamp(0.04 + blur * 0.86 * (0.80 + strength * 0.25), 0.04, 0.94),
+                "Smoked" => Math.Clamp(0.03 + blur * 0.68, 0.03, 0.78),
+                _ => Math.Clamp(0.04 + blur * 0.76, 0.04, 0.86)
             };
 
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", effectiveTint, effectiveOpacity, effectiveLuminosity);
