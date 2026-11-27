@@ -363,6 +363,9 @@
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
                                         <Button x:Name="PureDarkStyleButton" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"
                                                 Style="{StaticResource MaterialTonalButtonStyle}" Content="Pure Dark" Tag="PureDark" Click="BackgroundStyleButton_Click" />
@@ -384,6 +387,18 @@
                                                 Style="{StaticResource MaterialTonalButtonStyle}" Content="Contrast Layered" Tag="ContrastLayered" Click="BackgroundStyleButton_Click" />
                                         <Button x:Name="VelvetGlowStyleButton" Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch"
                                                 Style="{StaticResource MaterialTonalButtonStyle}" Content="Velvet Glow" Tag="VelvetGlow" Click="BackgroundStyleButton_Click" />
+                                        <Button x:Name="NeonMeshStyleButton" Grid.Row="5" Grid.Column="0" HorizontalAlignment="Stretch"
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Neon Mesh" Tag="NeonMesh" Click="BackgroundStyleButton_Click" />
+                                        <Button x:Name="SunsetGlowStyleButton" Grid.Row="5" Grid.Column="1" HorizontalAlignment="Stretch"
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Sunset Glow" Tag="SunsetGlow" Click="BackgroundStyleButton_Click" />
+                                        <Button x:Name="EmeraldMistStyleButton" Grid.Row="6" Grid.Column="0" HorizontalAlignment="Stretch"
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Emerald Mist" Tag="EmeraldMist" Click="BackgroundStyleButton_Click" />
+                                        <Button x:Name="LiquidOrbsStyleButton" Grid.Row="6" Grid.Column="1" HorizontalAlignment="Stretch"
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Liquid Orbs" Tag="LiquidOrbs" Click="BackgroundStyleButton_Click" />
+                                        <Button x:Name="PrismWaveStyleButton" Grid.Row="7" Grid.Column="0" HorizontalAlignment="Stretch"
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Prism Wave" Tag="PrismWave" Click="BackgroundStyleButton_Click" />
+                                        <Button x:Name="MidnightBloomStyleButton" Grid.Row="7" Grid.Column="1" HorizontalAlignment="Stretch"
+                                                Style="{StaticResource MaterialTonalButtonStyle}" Content="Midnight Bloom" Tag="MidnightBloom" Click="BackgroundStyleButton_Click" />
                                     </Grid>
                                 </StackPanel>
                             </StackPanel>

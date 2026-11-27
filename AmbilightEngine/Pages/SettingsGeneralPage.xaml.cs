@@ -551,6 +551,12 @@ namespace AmbilightEngine.Pages
             SetStyleButtonState(StudioStyleButton, "Studio");
             SetStyleButtonState(ContrastLayeredStyleButton, "ContrastLayered");
             SetStyleButtonState(VelvetGlowStyleButton, "VelvetGlow");
+            SetStyleButtonState(NeonMeshStyleButton, "NeonMesh");
+            SetStyleButtonState(SunsetGlowStyleButton, "SunsetGlow");
+            SetStyleButtonState(EmeraldMistStyleButton, "EmeraldMist");
+            SetStyleButtonState(LiquidOrbsStyleButton, "LiquidOrbs");
+            SetStyleButtonState(PrismWaveStyleButton, "PrismWave");
+            SetStyleButtonState(MidnightBloomStyleButton, "MidnightBloom");
         }
 
         private void SetStyleButtonState(Button button, string styleName)

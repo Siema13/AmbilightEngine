@@ -86,6 +86,8 @@ namespace AmbilightEngine.Pages
 
             ProfilesList.ItemsSource = profiles;
             DataContext = mainWindow.Settings;
+            ProfilePreviewControl?.Configure(mainWindow.Settings);
+            ProfilePreviewControl?.SetOverlayInfo("Podgląd profilu", $"{mainWindow.Settings.LedCount} LED");
 
             if (DefaultStaticColorPicker != null)
             {

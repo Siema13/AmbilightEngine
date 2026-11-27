@@ -530,12 +530,12 @@ namespace AmbilightEngine
                 "WarmDusk" => new LinearGradientBrush
                 {
                     StartPoint = new Windows.Foundation.Point(0, 0),
-                    EndPoint = new Windows.Foundation.Point(0, 1),
+                    EndPoint = new Windows.Foundation.Point(0.2, 1),
                     GradientStops =
                     {
-                        new GradientStop { Color = Darken(baseColor, 0.25), Offset = 0 },
-                        new GradientStop { Color = Blend(baseColor, accentColor, 0.35), Offset = 0.7 },
-                        new GradientStop { Color = Blend(baseColor, accentColor, 0.5), Offset = 1 }
+                        new GradientStop { Color = Darken(baseColor, 0.35), Offset = 0 },
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.48), Offset = 0.58 },
+                        new GradientStop { Color = Blend(accentColor, Windows.UI.Color.FromArgb(255, 249, 115, 22), 0.35), Offset = 1 }
                     }
                 },
 
@@ -545,23 +545,23 @@ namespace AmbilightEngine
                     EndPoint = new Windows.Foundation.Point(1, 1),
                     GradientStops =
                     {
-                        new GradientStop { Color = Darken(baseColor, 0.4), Offset = 0 },
-                        new GradientStop { Color = Blend(baseColor, accentColor, 0.4), Offset = 0.45 },
-                        new GradientStop { Color = Blend(baseColor, accentColor, 0.4), Offset = 0.75 },
-                        new GradientStop { Color = Darken(baseColor, 0.3), Offset = 1 }
+                        new GradientStop { Color = Darken(baseColor, 0.48), Offset = 0 },
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.56), Offset = 0.4 },
+                        new GradientStop { Color = Blend(accentColor, Windows.UI.Color.FromArgb(255, 34, 211, 238), 0.35), Offset = 0.72 },
+                        new GradientStop { Color = Darken(baseColor, 0.32), Offset = 1 }
                     }
                 },
 
                 "Studio" => new RadialGradientBrush
                 {
-                    Center = new Windows.Foundation.Point(0.5, 0.35),
-                    RadiusX = 0.9,
-                    RadiusY = 0.9,
+                    Center = new Windows.Foundation.Point(0.5, 0.32),
+                    RadiusX = 0.85,
+                    RadiusY = 0.85,
                     GradientStops =
                     {
-                        new GradientStop { Color = Blend(baseColor, accentColor, 0.3), Offset = 0 },
-                        new GradientStop { Color = baseColor, Offset = 0.55 },
-                        new GradientStop { Color = Darken(baseColor, 0.3), Offset = 1 }
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.45), Offset = 0 },
+                        new GradientStop { Color = baseColor, Offset = 0.52 },
+                        new GradientStop { Color = Darken(baseColor, 0.45), Offset = 1 }
                     }
                 },
 
@@ -571,12 +571,12 @@ namespace AmbilightEngine
                     EndPoint = new Windows.Foundation.Point(0, 1),
                     GradientStops =
                     {
-                        new GradientStop { Color = Lighten(baseColor, 0.1), Offset = 0 },
-                        new GradientStop { Color = Lighten(baseColor, 0.1), Offset = 0.32 },
-                        new GradientStop { Color = Darken(baseColor, 0.2), Offset = 0.33 },
-                        new GradientStop { Color = Darken(baseColor, 0.2), Offset = 0.66 },
-                        new GradientStop { Color = Darken(baseColor, 0.5), Offset = 0.67 },
-                        new GradientStop { Color = Darken(baseColor, 0.5), Offset = 1 }
+                        new GradientStop { Color = Lighten(baseColor, 0.16), Offset = 0 },
+                        new GradientStop { Color = Lighten(baseColor, 0.12), Offset = 0.31 },
+                        new GradientStop { Color = Darken(baseColor, 0.25), Offset = 0.33 },
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.28), Offset = 0.65 },
+                        new GradientStop { Color = Darken(baseColor, 0.58), Offset = 0.67 },
+                        new GradientStop { Color = Darken(baseColor, 0.65), Offset = 1 }
                     }
                 },
 
@@ -587,9 +587,83 @@ namespace AmbilightEngine
                     RadiusY = 0.8,
                     GradientStops =
                     {
-                        new GradientStop { Color = Blend(baseColor, accentColor, 0.3), Offset = 0 },
-                        new GradientStop { Color = Darken(baseColor, 0.45), Offset = 0.65 },
-                        new GradientStop { Color = Darken(baseColor, 0.75), Offset = 1 }
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.52), Offset = 0 },
+                        new GradientStop { Color = Darken(baseColor, 0.42), Offset = 0.6 },
+                        new GradientStop { Color = Darken(baseColor, 0.8), Offset = 1 }
+                    }
+                },
+
+                "NeonMesh" => new LinearGradientBrush
+                {
+                    StartPoint = new Windows.Foundation.Point(0, 0),
+                    EndPoint = new Windows.Foundation.Point(1, 1),
+                    GradientStops =
+                    {
+                        new GradientStop { Color = Blend(baseColor, Windows.UI.Color.FromArgb(255, 56, 189, 248), 0.38), Offset = 0 },
+                        new GradientStop { Color = Darken(baseColor, 0.45), Offset = 0.48 },
+                        new GradientStop { Color = Blend(baseColor, Windows.UI.Color.FromArgb(255, 236, 72, 153), 0.42), Offset = 1 }
+                    }
+                },
+
+                "SunsetGlow" => new LinearGradientBrush
+                {
+                    StartPoint = new Windows.Foundation.Point(0, 0),
+                    EndPoint = new Windows.Foundation.Point(1, 1),
+                    GradientStops =
+                    {
+                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 124, 45, 18), 0.35), Offset = 0 },
+                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 190, 24, 93), 0.42), Offset = 0.52 },
+                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 76, 29, 149), 0.38), Offset = 1 }
+                    }
+                },
+
+                "EmeraldMist" => new LinearGradientBrush
+                {
+                    StartPoint = new Windows.Foundation.Point(0, 0),
+                    EndPoint = new Windows.Foundation.Point(1, 1),
+                    GradientStops =
+                    {
+                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 6, 78, 59), 0.25), Offset = 0 },
+                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 15, 118, 110), 0.32), Offset = 0.5 },
+                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 17, 24, 39), 0.2), Offset = 1 }
+                    }
+                },
+
+                "LiquidOrbs" => new RadialGradientBrush
+                {
+                    Center = new Windows.Foundation.Point(0.28, 0.28),
+                    RadiusX = 0.9,
+                    RadiusY = 0.9,
+                    GradientStops =
+                    {
+                        new GradientStop { Color = Blend(baseColor, accentColor, 0.46), Offset = 0 },
+                        new GradientStop { Color = Darken(baseColor, 0.52), Offset = 0.55 },
+                        new GradientStop { Color = Darken(baseColor, 0.78), Offset = 1 }
+                    }
+                },
+
+                "PrismWave" => new LinearGradientBrush
+                {
+                    StartPoint = new Windows.Foundation.Point(0, 1),
+                    EndPoint = new Windows.Foundation.Point(1, 0),
+                    GradientStops =
+                    {
+                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 30, 58, 138), 0.30), Offset = 0 },
+                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 109, 40, 217), 0.32), Offset = 0.48 },
+                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 8, 145, 178), 0.28), Offset = 1 }
+                    }
+                },
+
+                "MidnightBloom" => new RadialGradientBrush
+                {
+                    Center = new Windows.Foundation.Point(0.7, 0.25),
+                    RadiusX = 0.85,
+                    RadiusY = 0.85,
+                    GradientStops =
+                    {
+                        new GradientStop { Color = Blend(Windows.UI.Color.FromArgb(255, 139, 92, 246), accentColor, 0.35), Offset = 0 },
+                        new GradientStop { Color = Darken(Windows.UI.Color.FromArgb(255, 30, 27, 75), 0.35), Offset = 0.55 },
+                        new GradientStop { Color = Windows.UI.Color.FromArgb(255, 8, 10, 20), Offset = 1 }
                     }
                 },
 
@@ -923,17 +997,34 @@ namespace AmbilightEngine
                 ? Math.Clamp(Settings.UiBackgroundStyleIntensity > 1.0 ? Settings.UiBackgroundStyleIntensity / 100.0 : Settings.UiBackgroundStyleIntensity, 0.15, 1.0)
                 : 0.85;
 
-            byte baseAlpha = (byte)Math.Clamp((isDarkMode ? 78 : 64) * intensity, 22, 120);
-            byte ledAlpha = (byte)Math.Clamp((isDarkMode ? 115 : 88) * intensity, 35, 155);
+            if (Settings.UseCustomTheme)
+            {
+                (primaryAccent, secondaryAccent) = ResolveBackdropOrbColors(Settings.CustomBackgroundStyle, primaryAccent, secondaryAccent);
+            }
+
+            byte baseAlpha = (byte)Math.Clamp((isDarkMode ? 105 : 82) * intensity, 26, 150);
+            byte ledAlpha = (byte)Math.Clamp((isDarkMode ? 128 : 96) * intensity, 38, 170);
 
             using var commandList = new CanvasCommandList(sender);
             using (CanvasDrawingSession cl = commandList.CreateDrawingSession())
             {
-                // Bazowe miekkie plamy swiatla motywu (zeby szklo zawsze mialo glebie, nawet gdy LED-y sa wygaszone)
-                cl.FillEllipse(width * 0.18f, height * 0.22f, width * 0.26f, height * 0.28f,
-                    Windows.UI.Color.FromArgb(baseAlpha, primaryAccent.R, primaryAccent.G, primaryAccent.B));
-                cl.FillEllipse(width * 0.82f, height * 0.76f, width * 0.28f, height * 0.30f,
-                    Windows.UI.Color.FromArgb((byte)(baseAlpha * 0.85), secondaryAccent.R, secondaryAccent.G, secondaryAccent.B));
+                if (!Settings.UseCustomTheme || !string.Equals(Settings.CustomBackgroundStyle, "PureDark", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Bazowe miekkie plamy swiatla motywu i wybranego stylu tla
+                    cl.FillEllipse(width * 0.18f, height * 0.24f, width * 0.27f, height * 0.29f,
+                        Windows.UI.Color.FromArgb(baseAlpha, primaryAccent.R, primaryAccent.G, primaryAccent.B));
+                    cl.FillEllipse(width * 0.82f, height * 0.74f, width * 0.29f, height * 0.31f,
+                        Windows.UI.Color.FromArgb((byte)(baseAlpha * 0.90), secondaryAccent.R, secondaryAccent.G, secondaryAccent.B));
+
+                    if (Settings.UseCustomTheme &&
+                        (string.Equals(Settings.CustomBackgroundStyle, "LiquidOrbs", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(Settings.CustomBackgroundStyle, "NeonMesh", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(Settings.CustomBackgroundStyle, "PrismWave", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        cl.FillEllipse(width * 0.54f, height * 0.42f, width * 0.22f, height * 0.24f,
+                            Windows.UI.Color.FromArgb((byte)(baseAlpha * 0.75), primaryAccent.R, secondaryAccent.G, secondaryAccent.B));
+                    }
+                }
 
                 // Rozlana poswiata z aktualnych stref LED Ambilight
                 if (hasAmbientLiveLedColors)
@@ -972,6 +1063,24 @@ namespace AmbilightEngine
                 Optimization = EffectOptimization.Speed
             };
             args.DrawingSession.DrawImage(blur);
+        }
+
+        private static (Windows.UI.Color Primary, Windows.UI.Color Secondary) ResolveBackdropOrbColors(
+            string? style,
+            Windows.UI.Color defaultPrimary,
+            Windows.UI.Color defaultSecondary)
+        {
+            return style switch
+            {
+                "SunsetGlow" => (Windows.UI.Color.FromArgb(255, 249, 115, 22), Windows.UI.Color.FromArgb(255, 236, 72, 153)),
+                "EmeraldMist" => (Windows.UI.Color.FromArgb(255, 16, 185, 129), Windows.UI.Color.FromArgb(255, 20, 184, 166)),
+                "NeonMesh" => (Windows.UI.Color.FromArgb(255, 56, 189, 248), Windows.UI.Color.FromArgb(255, 236, 72, 153)),
+                "PrismWave" => (Windows.UI.Color.FromArgb(255, 99, 102, 241), Windows.UI.Color.FromArgb(255, 6, 182, 212)),
+                "MidnightBloom" => (Windows.UI.Color.FromArgb(255, 139, 92, 246), Windows.UI.Color.FromArgb(255, 244, 63, 94)),
+                "WarmDusk" => (Windows.UI.Color.FromArgb(255, 245, 158, 11), defaultSecondary),
+                "Aurora" => (Windows.UI.Color.FromArgb(255, 34, 211, 238), Windows.UI.Color.FromArgb(255, 168, 85, 247)),
+                _ => (defaultPrimary, defaultSecondary)
+            };
         }
 
         private static Windows.UI.Color GetThemeResourceColor(string key, Windows.UI.Color fallback)

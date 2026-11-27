@@ -21,6 +21,9 @@
                 Title="Obraz i kalibracja"
                 Subtitle="Parametry obrazu stosowane do domyślnego profilu."
                 CardHost="{x:Bind CardHost}" />
+            <preview:LedStripPreviewControl x:Name="ImagePreviewControl"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,0,0,4" />
             <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="ParametryPrzechwytywaniaCard" Style="{StaticResource CardStyle}">

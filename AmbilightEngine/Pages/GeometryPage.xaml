@@ -27,15 +27,10 @@
                         <TextBlock Text="Kolory pokazują kolejność diod w łańcuchu. Szare pola oznaczają wykluczone diody."
                                    Style="{StaticResource SectionSubTextStyle}" />
 
-                        <Border BorderBrush="{StaticResource M3OutlineBrush}"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Background="{StaticResource M3SurfaceContainerHighBrush}"
-                                HorizontalAlignment="Left">
-                            <Canvas x:Name="PreviewCanvas"
-                                    Width="480"
-                                    Height="270" />
-                        </Border>
+                        <Canvas x:Name="PreviewCanvas"
+                                Width="480"
+                                Height="270"
+                                HorizontalAlignment="Center" />
 
                         <TextBlock Text="Zmiany geometrii są zapisywane lokalnie. Po zapisaniu zostaną zastosowane do działającego silnika."
                                    Style="{StaticResource SectionSubTextStyle}" />

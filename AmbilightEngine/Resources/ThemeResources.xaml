@@ -119,22 +119,22 @@
 
     <!-- Globalny kierunkowy highlight szkła 3D / Liquid Glass (połysk po przekątnej z odbiciem na dolnej krawędzi) -->
     <LinearGradientBrush x:Key="M3GlassBorderBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#78FFFFFF" Offset="0.0" />
-        <GradientStop Color="#24FFFFFF" Offset="0.24" />
-        <GradientStop Color="#0BFFFFFF" Offset="0.68" />
-        <GradientStop Color="#36FFFFFF" Offset="1.0" />
+        <GradientStop Color="#AAFFFFFF" Offset="0.0" />
+        <GradientStop Color="#38FFFFFF" Offset="0.22" />
+        <GradientStop Color="#12FFFFFF" Offset="0.65" />
+        <GradientStop Color="#4CFFFFFF" Offset="1.0" />
     </LinearGradientBrush>
 
     <!-- Karta Bento z efektem 3D i przestrzennym oddechem -->
     <Style x:Key="MaterialCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource M3GlassBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Padding" Value="18" />
-        <Setter Property="Margin" Value="0,0,0,14" />
+        <Setter Property="Margin" Value="0,0,0,16" />
         <Setter Property="Shadow" Value="{StaticResource CardShadow}" />
-        <Setter Property="helpers:CardElevationHelper.Elevation" Value="48" />
+        <Setter Property="helpers:CardElevationHelper.Elevation" Value="56" />
     </Style>
 
     <Style x:Key="CardStyle" TargetType="Border" BasedOn="{StaticResource MaterialCardStyle}" />
@@ -143,27 +143,27 @@
     <Style x:Key="SettingsListCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource M3GlassBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Margin" Value="0,0,0,14" />
+        <Setter Property="Margin" Value="0,0,0,16" />
         <Setter Property="Shadow" Value="{StaticResource CardShadow}" />
-        <Setter Property="helpers:CardElevationHelper.Elevation" Value="42" />
+        <Setter Property="helpers:CardElevationHelper.Elevation" Value="48" />
     </Style>
 
     <Style x:Key="MaterialPrimaryButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{ThemeResource M3PrimaryBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource M3OnPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource M3GlassBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="BorderThickness" Value="1.2" />
+        <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="14,7" />
         <Setter Property="MinHeight" Value="34" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="Shadow" Value="{StaticResource CardShadow}" />
-        <Setter Property="helpers:CardElevationHelper.Elevation" Value="16" />
+        <Setter Property="helpers:CardElevationHelper.Elevation" Value="22" />
     </Style>
 
     <Style x:Key="AccentButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialPrimaryButtonStyle}" />
@@ -173,12 +173,14 @@
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource M3GlassBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Padding" Value="14,7" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Shadow" Value="{StaticResource CardShadow}" />
+        <Setter Property="helpers:CardElevationHelper.Elevation" Value="14" />
     </Style>
 
     <Style x:Key="MaterialTextBoxStyle" TargetType="TextBox">

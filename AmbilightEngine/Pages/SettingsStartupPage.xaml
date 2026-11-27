@@ -299,7 +299,9 @@
                                                       IsMoreButtonVisible="False" />
                             </StackPanel>
 
-                            <preview:LedStripPreviewControl x:Name="LockScreenPreviewControl" Margin="0,4,0,4" />
+                            <preview:LedStripPreviewControl x:Name="LockScreenPreviewControl"
+                                                            HorizontalAlignment="Center"
+                                                            Margin="0,8,0,4" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -454,7 +456,9 @@
                                                       IsMoreButtonVisible="False" />
                             </StackPanel>
 
-                            <preview:LedStripPreviewControl x:Name="IdlePreviewControl" Margin="0,4,0,4" />
+                            <preview:LedStripPreviewControl x:Name="IdlePreviewControl"
+                                                            HorizontalAlignment="Center"
+                                                            Margin="0,8,0,4" />
                         </StackPanel>
                     </StackPanel>
                 </Border>

@@ -140,6 +140,11 @@ public sealed partial class SettingsImagePage : Page
 
         isInitializing = true;
 
+        ImagePreviewControl?.Configure(settings);
+        ImagePreviewControl?.SetOverlayInfo(
+            "Obraz i kalibracja",
+            $"{settings.LedCount} LED · {settings.DefaultProfile.BrightnessPercent}%");
+
         LedCountBox.Value = settings.LedCount;
         SamplingDepthSlider.Value = settings.SamplingDepth;
         SamplingDepthValueText.Text = settings.SamplingDepth.ToString();

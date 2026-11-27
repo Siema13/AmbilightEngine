@@ -81,17 +81,20 @@
                                Style="{StaticResource SectionSubTextStyle}"
                                TextWrapping="Wrap" />
 
-                        <Border Padding="12"
-                            CornerRadius="10"
-                            Background="{ThemeResource M3SurfaceContainerHighBrush}">
-                            <StackPanel Spacing="8">
+                        <StackPanel Spacing="10">
+                            <preview:LedStripPreviewControl x:Name="ProfilePreviewControl"
+                                                            HorizontalAlignment="Center" />
+                            <StackPanel Spacing="6" HorizontalAlignment="Center">
                                 <TextBlock Text="Podgląd profilu na żywo"
-                                       FontWeight="SemiBold" />
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" />
                                 <TextBlock Text="Włącz podgląd, a zmiana parametrów obrazu suwakiem będzie od razu widoczna na LED-ach. Zapis ustawień nadal wymaga kliknięcia „Zapisz zmiany”."
-                                       Style="{StaticResource SectionSubTextStyle}"
-                                       TextWrapping="Wrap" />
+                                           Style="{StaticResource SectionSubTextStyle}"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap" />
                                 <preview:WrapPanel HorizontalSpacing="8"
-                                                   VerticalSpacing="8">
+                                                   VerticalSpacing="8"
+                                                   HorizontalAlignment="Center">
                                     <Button Content="Włącz podgląd"
                                         Click="EnableLivePreviewButton_Click"
                                         Style="{StaticResource AccentButtonStyle}" />
@@ -99,7 +102,7 @@
                                         Click="DisableLivePreviewButton_Click" />
                                 </preview:WrapPanel>
                             </StackPanel>
-                        </Border>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border x:Name="ProfilDomyslnyCard"
