@@ -60,6 +60,30 @@ namespace AmbilightEngine.Core.Audio
         // Odpowiednik LedFx "Wavelength" - pełny gradient tęczowy (HSV) rozciągnięty na całej
         // długości paska, przesuwający się w czasie ze stałą prędkością bazową, przyspieszany
         // dodatkowo przez chwilową głośność (RMS) - im głośniej, tym szybszy przepływ kolorów.
-        Wavelength
+        Wavelength,
+
+        // Rozbłysk ze środka: symetryczna fala rozchodząca się przy uderzeniach rytmu.
+        CenterPulse,
+
+        // Tęczowy wskaźnik głośności (VU Rainbow) - jak klasyczny equalizer z płynącym gradientem.
+        VuRainbow,
+
+        // Płomienie w rytm muzyki (Fire Beats) - wysokość i żar płomieni reagują na bas i beat.
+        FireBeats,
+
+        // Iskry i brokat (Audio Sparkle) - błyski zależne od wysokich tonów i głośności.
+        SparkleAudio,
+
+        // Korektor graficzny (EQ Bands) - wyraźne słupki częstotliwości na pasku LED.
+        EqualizerBands,
+
+        // Meteor w rytm (Audio Meteor) - kometa przyspieszająca na uderzeniach basu.
+        MeteorAudio,
+
+        // Zderzenie pasm (Dual Clash) - bas z jednej strony, wysokie tony z drugiej.
+        DualBandClash,
+
+        // Audio Plazma - organiczne fale kolorów przyspieszane głośnością.
+        PlasmaAudio
     }
 }

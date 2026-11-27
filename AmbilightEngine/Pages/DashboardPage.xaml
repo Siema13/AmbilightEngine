@@ -603,6 +603,14 @@
                                     <ComboBoxItem Content="Fade" Tag="Fade" />
                                     <ComboBoxItem Content="Blocks" Tag="Blocks" />
                                     <ComboBoxItem Content="Wavelength" Tag="Wavelength" />
+                                    <ComboBoxItem Content="Center Pulse" Tag="CenterPulse" />
+                                    <ComboBoxItem Content="VU Rainbow" Tag="VuRainbow" />
+                                    <ComboBoxItem Content="Fire Beats" Tag="FireBeats" />
+                                    <ComboBoxItem Content="Audio Sparkle" Tag="SparkleAudio" />
+                                    <ComboBoxItem Content="EQ Bands (8 pasm)" Tag="EqualizerBands" />
+                                    <ComboBoxItem Content="Audio Meteor" Tag="MeteorAudio" />
+                                    <ComboBoxItem Content="Dual Clash (Bas vs Wysokie)" Tag="DualBandClash" />
+                                    <ComboBoxItem Content="Audio Plasma" Tag="PlasmaAudio" />
                                 </ComboBox>
 
                                 <TextBlock x:Name="AudioEffectDescriptionText"

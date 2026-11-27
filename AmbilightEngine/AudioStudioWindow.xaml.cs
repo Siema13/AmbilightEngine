@@ -64,7 +64,15 @@ public sealed partial class AudioStudioWindow : Window
         [AudioReactiveMode.Scroll] = "Każde uderzenie rytmu wysyła kolorowy impuls biegnący wzdłuż paska.",
         [AudioReactiveMode.Fade] = "Miękkie, spokojne oddychanie światłem bez gwałtownych skoków.",
         [AudioReactiveMode.Blocks] = "Losowe bloki kolorów zmieniające układ przy każdym beacie.",
-        [AudioReactiveMode.Wavelength] = "Płynąca tęcza przyspieszająca wraz ze wzrostem głośności."
+        [AudioReactiveMode.Wavelength] = "Płynąca tęcza przyspieszająca wraz ze wzrostem głośności.",
+        [AudioReactiveMode.CenterPulse] = "Symetryczny pierścień rozbłysku rozchodzący się przy uderzeniach rytmu.",
+        [AudioReactiveMode.VuRainbow] = "Klasyczny tęczowy wskaźnik poziomu głośności z opadającym szczytem.",
+        [AudioReactiveMode.FireBeats] = "Płomienie i żar, których wysokość i intensywność reaguje na bas.",
+        [AudioReactiveMode.SparkleAudio] = "Iskrzące rozbłyski napędzane wysokimi tonami i uderzeniami rytmu.",
+        [AudioReactiveMode.EqualizerBands] = "8 wyraźnych pasm korektora graficznego od basu po wysokie tony.",
+        [AudioReactiveMode.MeteorAudio] = "Świecący meteor przyspieszający wraz z głośnością i beatem.",
+        [AudioReactiveMode.DualBandClash] = "Bas i wysokie tony napływają z przeciwnych stron i spotykają się na pasku.",
+        [AudioReactiveMode.PlasmaAudio] = "Organiczne fale kolorów falujące w rytm muzyki."
     };
 
     private readonly MainWindow ownerWindow;
@@ -223,7 +231,7 @@ public sealed partial class AudioStudioWindow : Window
         isSyncingUi = true;
         try
         {
-            AudioModeComboBox.SelectedIndex = Math.Clamp((int)workingMode, 0, 11);
+            AudioModeComboBox.SelectedIndex = Math.Clamp((int)workingMode, 0, 19);
             AudioModeDescriptionText.Text = ModeDescriptions.TryGetValue(workingMode, out string? desc) ? desc : string.Empty;
 
             AudioDirectionComboBox.SelectedIndex = Math.Clamp((int)workingSettings.Direction, 0, 3);
@@ -551,7 +559,7 @@ public sealed partial class AudioStudioWindow : Window
     {
         if (isSyncingUi) return;
 
-        workingMode = (AudioReactiveMode)Math.Clamp(AudioModeComboBox.SelectedIndex, 0, 11);
+        workingMode = (AudioReactiveMode)Math.Clamp(AudioModeComboBox.SelectedIndex, 0, 19);
         AudioModeDescriptionText.Text = ModeDescriptions.TryGetValue(workingMode, out string? desc) ? desc : string.Empty;
         PushChangesToEngine();
     }

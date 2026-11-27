@@ -59,6 +59,14 @@ namespace AmbilightEngine.Core.Audio
         private int blocksPatternLedCount;
         private int lastBlocksCount;
 
+        // Stan dla dodatkowych trybów wizualizacji (CenterPulse, FireBeats, EqualizerBands, MeteorAudio, PlasmaAudio).
+        private float centerPulseRadius;
+        private float centerPulseEnergy;
+        private float[]? fireHeat;
+        private float[]? eqBandLevels;
+        private float meteorPos;
+        private double plasmaPhase;
+
         public AudioReactiveEffectGenerator(int ledCount)
         {
             this.ledCount = ledCount;
@@ -97,6 +105,14 @@ namespace AmbilightEngine.Core.Audio
                 AudioReactiveMode.Fade => GenerateFadeFrame(conditioned, settings),
                 AudioReactiveMode.Blocks => GenerateBlocksFrame(conditioned, settings),
                 AudioReactiveMode.Wavelength => GenerateWavelengthFrame(conditioned, settings, deltaSeconds),
+                AudioReactiveMode.CenterPulse => GenerateCenterPulseFrame(conditioned, settings, deltaSeconds),
+                AudioReactiveMode.VuRainbow => GenerateVuRainbowFrame(conditioned, settings, deltaSeconds),
+                AudioReactiveMode.FireBeats => GenerateFireBeatsFrame(conditioned, settings),
+                AudioReactiveMode.SparkleAudio => GenerateSparkleAudioFrame(conditioned, settings),
+                AudioReactiveMode.EqualizerBands => GenerateEqualizerBandsFrame(conditioned, settings, deltaSeconds),
+                AudioReactiveMode.MeteorAudio => GenerateMeteorAudioFrame(conditioned, settings, deltaSeconds),
+                AudioReactiveMode.DualBandClash => GenerateDualBandClashFrame(conditioned, settings),
+                AudioReactiveMode.PlasmaAudio => GeneratePlasmaAudioFrame(conditioned, settings, deltaSeconds),
                 _ => GenerateVuMeterFrame(conditioned, settings)
             };
 
@@ -741,6 +757,224 @@ namespace AmbilightEngine.Core.Audio
         // w AudioReactiveSettings zachowuje to samo zachowanie sprzed wprowadzenia tego pola).
         private static float EffectiveDecay(AudioReactiveSettings settings) =>
             Math.Clamp(settings.Decay, 0.5f, 0.995f);
+
+        private RgbColor[] GenerateCenterPulseFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings, double deltaSeconds)
+        {
+            var frame = new RgbColor[ledCount];
+            if (audioFrame.BeatDetected)
+            {
+                centerPulseRadius = 0f;
+                centerPulseEnergy = 1f;
+            }
+            else
+            {
+                centerPulseRadius += (float)(deltaSeconds * (1.3 + audioFrame.Bass * 1.4));
+                centerPulseEnergy *= Math.Clamp(settings.Decay, 0.70f, 0.98f);
+            }
+
+            float half = Math.Max(1f, (ledCount - 1) * 0.5f);
+            RgbColor primary = PrimaryColor(settings);
+            RgbColor secondary = SecondaryColor(settings);
+
+            for (int led = 0; led < ledCount; led++)
+            {
+                float dist = Math.Abs(led - half) / half;
+                float ring = MathF.Exp(-MathF.Pow((dist - Math.Clamp(centerPulseRadius, 0f, 1.15f)) * 5.5f, 2f));
+                float level = Math.Clamp(ring * centerPulseEnergy + audioFrame.Bass * 0.25f, 0f, 1f);
+                frame[led] = LerpColor(ScaleColor(secondary, 0.2f), primary, level);
+            }
+
+            return frame;
+        }
+
+        private RgbColor[] GenerateVuRainbowFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings, double deltaSeconds)
+        {
+            var frame = new RgbColor[ledCount];
+            float level = Math.Clamp(audioFrame.Rms * 1.45f, 0f, 1f);
+            barPeakLevel = level >= barPeakLevel
+                ? level
+                : Math.Max(0f, barPeakLevel - Math.Clamp(settings.BarPeakFallPerSecond, 0.05f, 5f) * (float)deltaSeconds);
+
+            int litCount = (int)Math.Round(level * ledCount);
+            int peakIdx = Math.Clamp((int)Math.Round(barPeakLevel * (ledCount - 1)), 0, Math.Max(0, ledCount - 1));
+            double timeShift = clock.Elapsed.TotalSeconds * 40.0;
+
+            for (int led = 0; led < ledCount; led++)
+            {
+                if (led < litCount)
+                {
+                    double hue = ((led / (double)Math.Max(1, ledCount - 1)) * 280.0 + timeShift) % 360.0;
+                    frame[led] = HsvToRgb(hue, 1.0, 1.0);
+                }
+                else
+                {
+                    frame[led] = new RgbColor(0, 0, 0);
+                }
+            }
+
+            if (barPeakLevel > 0.02f && ledCount > 0)
+            {
+                frame[peakIdx] = new RgbColor(255, 255, 255);
+            }
+
+            return frame;
+        }
+
+        private RgbColor[] GenerateFireBeatsFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings)
+        {
+            var frame = new RgbColor[ledCount];
+            if (fireHeat is null || fireHeat.Length != ledCount)
+            {
+                fireHeat = new float[ledCount];
+            }
+
+            float intensity = Math.Clamp(audioFrame.Bass * 0.85f + audioFrame.Rms * 0.45f + (audioFrame.BeatDetected ? 0.35f : 0f), 0.05f, 1.2f);
+            for (int led = 0; led < ledCount; led++)
+            {
+                float pos = led / (float)Math.Max(1, ledCount - 1);
+                float target = Math.Clamp((1f - pos * 0.7f) * intensity * (0.65f + (float)random.NextDouble() * 0.45f), 0f, 1f);
+                fireHeat[led] = fireHeat[led] * 0.65f + target * 0.35f;
+
+                float h = fireHeat[led];
+                byte r = (byte)Math.Clamp(h * 255f * 1.3f, 0f, 255f);
+                byte g = (byte)Math.Clamp(MathF.Pow(h, 1.7f) * 210f, 0f, 255f);
+                byte b = (byte)Math.Clamp(MathF.Pow(h, 3.2f) * 85f, 0f, 255f);
+                frame[led] = new RgbColor(r, g, b);
+            }
+
+            return frame;
+        }
+
+        private RgbColor[] GenerateSparkleAudioFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings)
+        {
+            var frame = new RgbColor[ledCount];
+            RgbColor primary = PrimaryColor(settings);
+            RgbColor treble = TrebleColor(settings);
+            RgbColor secondary = SecondaryColor(settings);
+
+            float sparkleChance = Math.Clamp(0.05f + audioFrame.Treble * 0.38f + audioFrame.Rms * 0.25f + (audioFrame.BeatDetected ? 0.22f : 0f), 0.03f, 0.75f);
+            for (int led = 0; led < ledCount; led++)
+            {
+                if (random.NextDouble() < sparkleChance)
+                {
+                    float mix = (float)random.NextDouble();
+                    frame[led] = ScaleColor(LerpColor(primary, treble, mix), Math.Clamp(0.55f + audioFrame.Rms * 0.7f, 0.35f, 1f));
+                }
+                else
+                {
+                    frame[led] = ScaleColor(secondary, 0.14f);
+                }
+            }
+
+            return frame;
+        }
+
+        private RgbColor[] GenerateEqualizerBandsFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings, double deltaSeconds)
+        {
+            var frame = new RgbColor[ledCount];
+            const int bandCount = 8;
+            if (eqBandLevels is null || eqBandLevels.Length != bandCount)
+            {
+                eqBandLevels = new float[bandCount];
+            }
+
+            float[] spec = audioFrame.Spectrum ?? Array.Empty<float>();
+            for (int b = 0; b < bandCount; b++)
+            {
+                float target = 0f;
+                if (spec.Length > 0)
+                {
+                    int startBin = (int)(Math.Pow(b / (double)bandCount, 1.6) * spec.Length);
+                    int endBin = Math.Max(startBin + 1, (int)(Math.Pow((b + 1) / (double)bandCount, 1.6) * spec.Length));
+                    endBin = Math.Min(spec.Length, endBin);
+                    float sum = 0f;
+                    for (int k = startBin; k < endBin; k++) sum += spec[k];
+                    target = Math.Clamp(sum / Math.Max(1, endBin - startBin) * 1.4f, 0f, 1f);
+                }
+
+                eqBandLevels[b] = target > eqBandLevels[b]
+                    ? target
+                    : Math.Max(0f, eqBandLevels[b] - (float)deltaSeconds * 2.2f);
+            }
+
+            for (int led = 0; led < ledCount; led++)
+            {
+                int bandIdx = Math.Clamp((int)(led / (double)Math.Max(1, ledCount) * bandCount), 0, bandCount - 1);
+                float level = eqBandLevels[bandIdx];
+                double hue = (bandIdx / (double)(bandCount - 1)) * 250.0;
+                frame[led] = HsvToRgb(hue, 1.0, Math.Clamp(level, 0.04f, 1f));
+            }
+
+            return frame;
+        }
+
+        private RgbColor[] GenerateMeteorAudioFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings, double deltaSeconds)
+        {
+            var frame = new RgbColor[ledCount];
+            float speed = 12f + audioFrame.Rms * 38f + (audioFrame.BeatDetected ? 24f : 0f);
+            meteorPos = (meteorPos + speed * (float)deltaSeconds) % Math.Max(1, ledCount);
+
+            RgbColor primary = PrimaryColor(settings);
+            RgbColor secondary = SecondaryColor(settings);
+            int tailLen = Math.Clamp(ledCount / 4, 4, 18);
+
+            for (int led = 0; led < ledCount; led++)
+            {
+                float dist = ((meteorPos - led) % ledCount + ledCount) % ledCount;
+                if (dist <= tailLen)
+                {
+                    float tailFade = MathF.Pow(1f - dist / tailLen, 2.1f);
+                    frame[led] = ScaleColor(LerpColor(secondary, primary, tailFade), Math.Clamp(0.35f + audioFrame.Rms * 0.85f, 0.2f, 1f) * tailFade);
+                }
+                else
+                {
+                    frame[led] = ScaleColor(secondary, 0.08f);
+                }
+            }
+
+            return frame;
+        }
+
+        private RgbColor[] GenerateDualBandClashFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings)
+        {
+            var frame = new RgbColor[ledCount];
+            RgbColor bassCol = BassColor(settings);
+            RgbColor trebleCol = TrebleColor(settings);
+            float bassFill = Math.Clamp(audioFrame.Bass * 0.9f, 0f, 0.95f);
+            float trebleFill = Math.Clamp(audioFrame.Treble * 0.9f, 0f, 0.95f);
+
+            for (int led = 0; led < ledCount; led++)
+            {
+                float pos = led / (float)Math.Max(1, ledCount - 1);
+                float bassWeight = Math.Clamp(1f - pos / Math.Max(0.15f, bassFill), 0f, 1f);
+                float trebleWeight = Math.Clamp(1f - (1f - pos) / Math.Max(0.15f, trebleFill), 0f, 1f);
+
+                byte r = (byte)Math.Clamp(bassCol.R * bassWeight + trebleCol.R * trebleWeight, 0f, 255f);
+                byte g = (byte)Math.Clamp(bassCol.G * bassWeight + trebleCol.G * trebleWeight, 0f, 255f);
+                byte b = (byte)Math.Clamp(bassCol.B * bassWeight + trebleCol.B * trebleWeight, 0f, 255f);
+                frame[led] = new RgbColor(r, g, b);
+            }
+
+            return frame;
+        }
+
+        private RgbColor[] GeneratePlasmaAudioFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings, double deltaSeconds)
+        {
+            var frame = new RgbColor[ledCount];
+            plasmaPhase += deltaSeconds * (1.2 + audioFrame.Rms * 5.0 + (audioFrame.BeatDetected ? 1.5 : 0.0));
+            RgbColor primary = PrimaryColor(settings);
+            RgbColor secondary = SecondaryColor(settings);
+            float brightness = Math.Clamp(0.28f + audioFrame.Rms * 0.95f, 0.15f, 1f);
+
+            for (int led = 0; led < ledCount; led++)
+            {
+                double x = led / (double)Math.Max(1, ledCount - 1) * Math.PI * 3.0;
+                double v = 0.5 + 0.5 * Math.Sin(x + plasmaPhase) * Math.Cos(x * 0.6 - plasmaPhase * 0.7);
+                frame[led] = ScaleColor(LerpColor(secondary, primary, (float)v), brightness);
+            }
+
+            return frame;
+        }
 
         private static RgbColor PrimaryColor(AudioReactiveSettings settings) =>
             new RgbColor(settings.PrimaryColorR, settings.PrimaryColorG, settings.PrimaryColorB);

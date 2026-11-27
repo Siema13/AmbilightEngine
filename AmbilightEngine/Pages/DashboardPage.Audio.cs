@@ -81,7 +81,15 @@ public sealed partial class DashboardPage
         [AudioReactiveMode.Scroll] = "Na każde uderzenie rytmu startuje impuls w kolorze dominującego pasma i przesuwa się po pasku.",
         [AudioReactiveMode.Fade] = "Jasność i kolor płynnie „oddychają” zgodnie z wygładzoną głośnością.",
         [AudioReactiveMode.Blocks] = "Na każde uderzenie rytmu pasek dzieli się na losowe bloki kolorów.",
-        [AudioReactiveMode.Wavelength] = "Płynny gradient tęczy przesuwa się po pasku - im głośniej, tym szybciej."
+        [AudioReactiveMode.Wavelength] = "Płynny gradient tęczy przesuwa się po pasku - im głośniej, tym szybciej.",
+        [AudioReactiveMode.CenterPulse] = "Symetryczny pierścień rozbłysku rozchodzący się przy uderzeniach rytmu.",
+        [AudioReactiveMode.VuRainbow] = "Klasyczny tęczowy wskaźnik poziomu głośności z opadającym szczytem.",
+        [AudioReactiveMode.FireBeats] = "Płomienie i żar, których wysokość i intensywność reaguje na bas.",
+        [AudioReactiveMode.SparkleAudio] = "Iskrzące rozbłyski napędzane wysokimi tonami i uderzeniami rytmu.",
+        [AudioReactiveMode.EqualizerBands] = "8 wyraźnych pasm korektora graficznego od basu po wysokie tony.",
+        [AudioReactiveMode.MeteorAudio] = "Świecący meteor przyspieszający wraz z głośnością i beatem.",
+        [AudioReactiveMode.DualBandClash] = "Bas i wysokie tony napływają z przeciwnych stron i spotykają się na pasku.",
+        [AudioReactiveMode.PlasmaAudio] = "Organiczne fale kolorów falujące w rytm muzyki."
     };
 
     // Suwaki sekcji "Pasma i dynamika".

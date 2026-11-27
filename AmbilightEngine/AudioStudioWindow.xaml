@@ -236,6 +236,14 @@
                                 <ComboBoxItem Content="Fade (miękkie oddychanie)" Tag="Fade" />
                                 <ComboBoxItem Content="Blocks (losowe bloki na beat)" Tag="Blocks" />
                                 <ComboBoxItem Content="Wavelength (płynąca tęcza)" Tag="Wavelength" />
+                                <ComboBoxItem Content="Center Pulse (rozbłysk ze środka)" Tag="CenterPulse" />
+                                <ComboBoxItem Content="VU Rainbow (tęczowy equalizer)" Tag="VuRainbow" />
+                                <ComboBoxItem Content="Fire Beats (płomienie w rytm muzyki)" Tag="FireBeats" />
+                                <ComboBoxItem Content="Audio Sparkle (iskry i brokat)" Tag="SparkleAudio" />
+                                <ComboBoxItem Content="EQ Bands (8-pasmowy korektor)" Tag="EqualizerBands" />
+                                <ComboBoxItem Content="Audio Meteor (kometa w rytm)" Tag="MeteorAudio" />
+                                <ComboBoxItem Content="Dual Clash (bas vs wysokie tony)" Tag="DualBandClash" />
+                                <ComboBoxItem Content="Audio Plasma (organiczne fale)" Tag="PlasmaAudio" />
                             </ComboBox>
 
                             <TextBlock x:Name="AudioModeDescriptionText"

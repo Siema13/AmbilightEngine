@@ -98,4 +98,36 @@ public sealed class AudioStudioHelpersTests
         Assert.Equal(outZero[0], outHalf[10]);
         Assert.Equal(outZero[10], outHalf[0]);
     }
+
+    [Theory]
+    [InlineData(AudioReactiveMode.CenterPulse)]
+    [InlineData(AudioReactiveMode.VuRainbow)]
+    [InlineData(AudioReactiveMode.FireBeats)]
+    [InlineData(AudioReactiveMode.SparkleAudio)]
+    [InlineData(AudioReactiveMode.EqualizerBands)]
+    [InlineData(AudioReactiveMode.MeteorAudio)]
+    [InlineData(AudioReactiveMode.DualBandClash)]
+    [InlineData(AudioReactiveMode.PlasmaAudio)]
+    public void NewAudioModes_GenerateValidLitOutput(AudioReactiveMode mode)
+    {
+        var spectrum = new float[AudioAnalyzer.SpectrumBinCount];
+        for (int i = 0; i < spectrum.Length; i++) spectrum[i] = 0.65f;
+
+        var frame = new AudioSpectrumFrame(0.75f, 0.85f, 0.65f, 0.55f, spectrum, true);
+        var gen = new AudioReactiveEffectGenerator(24);
+        var settings = new AudioReactiveSettings();
+
+        bool anyLit = false;
+        for (int f = 0; f < 10; f++)
+        {
+            RgbColor[] output = gen.GenerateFrame(frame, mode, settings);
+            Assert.Equal(24, output.Length);
+            if (System.Linq.Enumerable.Any(output, c => c.R > 0 || c.G > 0 || c.B > 0))
+            {
+                anyLit = true;
+            }
+        }
+
+        Assert.True(anyLit, $"Tryb audio {mode} powinien zaświecić diody przy sygnale audio.");
+    }
 }
