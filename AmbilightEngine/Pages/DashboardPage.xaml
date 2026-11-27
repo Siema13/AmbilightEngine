@@ -6,7 +6,7 @@
     xmlns:preview="using:AmbilightEngine.Controls"
     xmlns:models="using:AmbilightEngine.Core.Models"
     NavigationCacheMode="Required"
-    Background="{ThemeResource M3SurfaceContainerBrush}">
+    Background="Transparent">
 
     <Grid HorizontalAlignment="Stretch" Background="{ThemeResource M3SurfaceContainerBrush}">
 

@@ -392,12 +392,12 @@ namespace AmbilightEngine
 
             if (useCustomTheme)
             {
-                // Półprzezroczysty gradient na RootGrid pozwala jednocześnie zachować styl tła użytkownika
-                // i przepuścić prawdziwy DesktopAcrylic z pulpitu pod spodem.
+                // Delikatny, półprzezroczysty gradient na RootGrid barwi szkło wybranym motywem,
+                // nie zasłaniając efektu rozmycia DesktopAcrylicController pod oknem.
                 Brush customBrush = BuildCustomBackgroundBrush(isDarkMode);
                 if (acrylicController is not null)
                 {
-                    customBrush.Opacity = Math.Clamp(0.88 - (glassOpacity * 0.52), 0.25, 0.92);
+                    customBrush.Opacity = Math.Clamp(0.45 - (glassOpacity * 0.38), 0.06, 0.50);
                 }
                 RootGrid.Background = customBrush;
             }
@@ -740,8 +740,8 @@ namespace AmbilightEngine
 
             acrylicController.TintColor = tintColor;
             acrylicController.FallbackColor = tintColor;
-            acrylicController.TintOpacity = (float)Math.Clamp(0.82 - (glassOpacity * 0.62), 0.14, 0.88);
-            acrylicController.LuminosityOpacity = (float)Math.Clamp(0.75 - (glassOpacity * 0.45), 0.25, 0.85);
+            acrylicController.TintOpacity = (float)Math.Clamp(0.65 - (glassOpacity * 0.52), 0.08, 0.72);
+            acrylicController.LuminosityOpacity = (float)Math.Clamp(0.55 - (glassOpacity * 0.42), 0.12, 0.65);
         }
 
         private void DisableBackdrop()
