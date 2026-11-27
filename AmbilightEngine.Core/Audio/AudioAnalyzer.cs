@@ -70,6 +70,7 @@ namespace AmbilightEngine.Core.Audio
         private float midPeak = MinPeakFloor;
         private float treblePeak = MinPeakFloor;
         private float spectrumPeak = MinPeakFloor;
+        private float rmsPeak = 0.06f;
 
         private DateTime lastBeatAt = DateTime.MinValue;
 
@@ -214,9 +215,11 @@ namespace AmbilightEngine.Core.Audio
             midPeak = Math.Max(rawMid, midPeak * PeakDecayFactor);
             treblePeak = Math.Max(rawTreble, treblePeak * PeakDecayFactor);
             spectrumPeak = Math.Max(rawSpectrumPeak, spectrumPeak * PeakDecayFactor);
+            rmsPeak = Math.Max(rms, rmsPeak * PeakDecayFactor);
 
             // Wzmocnienie pasm (BassGain/MidGain/TrebleGain) stosujemy PO normalizacji
             // auto-gain, żeby suwak działał jak zwykła korekcja barwy, a nie zmieniał skalowania.
+            float normalizedRms = Clamp01(rms / Math.Max(0.06f, rmsPeak));
             float normalizedBass = Clamp01(rawBass / bassPeak * bassGain);
             float normalizedMid = Clamp01(rawMid / midPeak * midGain);
             float normalizedTreble = Clamp01(rawTreble / treblePeak * trebleGain);
@@ -239,7 +242,7 @@ namespace AmbilightEngine.Core.Audio
             PushBassHistory(normalizedBass);
 
             var frame = new AudioSpectrumFrame(
-                Clamp01(rms),
+                normalizedRms,
                 normalizedBass,
                 normalizedMid,
                 normalizedTreble,

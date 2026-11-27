@@ -397,8 +397,11 @@ namespace AmbilightEngine.Core.Audio
                 double logPosition = Math.Pow(spectrumPosition, Math.Clamp(settings.SpectrumCurve, 1.0f, 3.0f));
                 int bin = Math.Min(spectrumLength - 1, (int)(logPosition * spectrumLength));
 
-                float magnitude = audioFrame.Spectrum![bin];
-                frame[led] = MagnitudeToSpectrumColor(magnitude, spectrumPosition);
+                float magnitude = Math.Clamp(audioFrame.Spectrum![bin] * 1.45f, 0f, 1f);
+                RgbColor bandColor = spectrumPosition < 0.5
+                    ? LerpColor(BassColor(settings), MidColor(settings), (float)(spectrumPosition * 2.0))
+                    : LerpColor(MidColor(settings), TrebleColor(settings), (float)((spectrumPosition - 0.5) * 2.0));
+                frame[led] = ScaleColor(bandColor, magnitude);
             }
 
             return frame;
@@ -787,7 +790,7 @@ namespace AmbilightEngine.Core.Audio
         private RgbColor[] GenerateVuRainbowFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings, double deltaSeconds)
         {
             var frame = new RgbColor[ledCount];
-            float level = Math.Clamp(audioFrame.Rms * 1.45f, 0f, 1f);
+            float level = Math.Clamp(audioFrame.Rms * 1.25f, 0f, 1f);
             barPeakLevel = level >= barPeakLevel
                 ? level
                 : Math.Max(0f, barPeakLevel - Math.Clamp(settings.BarPeakFallPerSecond, 0.05f, 5f) * (float)deltaSeconds);
@@ -825,18 +828,22 @@ namespace AmbilightEngine.Core.Audio
                 fireHeat = new float[ledCount];
             }
 
-            float intensity = Math.Clamp(audioFrame.Bass * 0.85f + audioFrame.Rms * 0.45f + (audioFrame.BeatDetected ? 0.35f : 0f), 0.05f, 1.2f);
+            float intensity = Math.Clamp(audioFrame.Bass * 0.95f + audioFrame.Rms * 0.55f + (audioFrame.BeatDetected ? 0.35f : 0f), 0.05f, 1.2f);
+            RgbColor primary = PrimaryColor(settings);
+            RgbColor secondary = SecondaryColor(settings);
+            var peakColor = new RgbColor(settings.VuPeakColorR, settings.VuPeakColorG, settings.VuPeakColorB);
+
             for (int led = 0; led < ledCount; led++)
             {
                 float pos = led / (float)Math.Max(1, ledCount - 1);
-                float target = Math.Clamp((1f - pos * 0.7f) * intensity * (0.65f + (float)random.NextDouble() * 0.45f), 0f, 1f);
+                float target = Math.Clamp((1f - pos * 0.65f) * intensity * (0.65f + (float)random.NextDouble() * 0.45f), 0f, 1f);
                 fireHeat[led] = fireHeat[led] * 0.65f + target * 0.35f;
 
                 float h = fireHeat[led];
-                byte r = (byte)Math.Clamp(h * 255f * 1.3f, 0f, 255f);
-                byte g = (byte)Math.Clamp(MathF.Pow(h, 1.7f) * 210f, 0f, 255f);
-                byte b = (byte)Math.Clamp(MathF.Pow(h, 3.2f) * 85f, 0f, 255f);
-                frame[led] = new RgbColor(r, g, b);
+                RgbColor flame = h < 0.55f
+                    ? LerpColor(secondary, primary, h / 0.55f)
+                    : LerpColor(primary, peakColor, (h - 0.55f) / 0.45f);
+                frame[led] = ScaleColor(flame, Math.Clamp(h * 1.25f, 0f, 1f));
             }
 
             return frame;
@@ -886,7 +893,7 @@ namespace AmbilightEngine.Core.Audio
                     endBin = Math.Min(spec.Length, endBin);
                     float sum = 0f;
                     for (int k = startBin; k < endBin; k++) sum += spec[k];
-                    target = Math.Clamp(sum / Math.Max(1, endBin - startBin) * 1.4f, 0f, 1f);
+                    target = Math.Clamp(sum / Math.Max(1, endBin - startBin) * (1.8f + b * 0.25f), 0f, 1f);
                 }
 
                 eqBandLevels[b] = target > eqBandLevels[b]
@@ -894,12 +901,19 @@ namespace AmbilightEngine.Core.Audio
                     : Math.Max(0f, eqBandLevels[b] - (float)deltaSeconds * 2.2f);
             }
 
+            RgbColor bassCol = BassColor(settings);
+            RgbColor midCol = MidColor(settings);
+            RgbColor trebleCol = TrebleColor(settings);
+
             for (int led = 0; led < ledCount; led++)
             {
                 int bandIdx = Math.Clamp((int)(led / (double)Math.Max(1, ledCount) * bandCount), 0, bandCount - 1);
                 float level = eqBandLevels[bandIdx];
-                double hue = (bandIdx / (double)(bandCount - 1)) * 250.0;
-                frame[led] = HsvToRgb(hue, 1.0, Math.Clamp(level, 0.04f, 1f));
+                float t = bandIdx / (float)(bandCount - 1);
+                RgbColor bandCol = t < 0.5f
+                    ? LerpColor(bassCol, midCol, t * 2f)
+                    : LerpColor(midCol, trebleCol, (t - 0.5f) * 2f);
+                frame[led] = ScaleColor(bandCol, Math.Clamp(level, 0.04f, 1f));
             }
 
             return frame;
@@ -937,8 +951,8 @@ namespace AmbilightEngine.Core.Audio
             var frame = new RgbColor[ledCount];
             RgbColor bassCol = BassColor(settings);
             RgbColor trebleCol = TrebleColor(settings);
-            float bassFill = Math.Clamp(audioFrame.Bass * 0.9f, 0f, 0.95f);
-            float trebleFill = Math.Clamp(audioFrame.Treble * 0.9f, 0f, 0.95f);
+            float bassFill = Math.Clamp(audioFrame.Bass * 1.45f, 0f, 1f);
+            float trebleFill = Math.Clamp(audioFrame.Treble * 1.45f, 0f, 1f);
 
             for (int led = 0; led < ledCount; led++)
             {
@@ -976,7 +990,7 @@ namespace AmbilightEngine.Core.Audio
         private RgbColor[] GenerateClassicVuFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings, double deltaSeconds)
         {
             var frame = new RgbColor[ledCount];
-            float level = Math.Clamp(audioFrame.Rms * 1.45f, 0f, 1f);
+            float level = Math.Clamp(audioFrame.Rms * 1.25f, 0f, 1f);
             barPeakLevel = level >= barPeakLevel
                 ? level
                 : Math.Max(0f, barPeakLevel - Math.Clamp(settings.BarPeakFallPerSecond, 0.05f, 5f) * (float)deltaSeconds);
