@@ -360,61 +360,25 @@
                         </Border>
                     </StackPanel>
                 </Border>
-            </StackPanel>
-            <Grid>
-                <StackPanel x:Name="ProfilesEmptyStatePanel"
-                            Spacing="10"
-                            MaxWidth="860"
-                            HorizontalAlignment="Left"
-                            Visibility="Collapsed">
-                    <Border Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="10">
-                            <TextBlock Text="Nie masz jeszcze żadnych profili aplikacji."
-                                       Style="{StaticResource SectionHeaderTextStyle}" />
-                            <TextBlock Text="Dodaj profil i przypisz do niego plik .exe, aby automatycznie zastosować ustawienia po wykryciu aktywnej aplikacji."
-                                       Style="{StaticResource SectionSubTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <DropDownButton Content="Dodaj pierwszy profil"
-                                            HorizontalAlignment="Left"
-                                            Style="{StaticResource AccentButtonStyle}">
-                                <DropDownButton.Flyout>
-                                    <MenuFlyout Placement="Bottom">
-                                        <MenuFlyoutItem Text="Puste (własne ustawienia)"
-                                                        Tag="Custom"
-                                                        Click="AddPresetProfileButton_Click" />
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem Text="Gra"
-                                                        Tag="Gaming"
-                                                        Click="AddPresetProfileButton_Click" />
-                                        <MenuFlyoutItem Text="Film"
-                                                        Tag="Movie"
-                                                        Click="AddPresetProfileButton_Click" />
-                                        <MenuFlyoutItem Text="Lounge / Muzyka"
-                                                        Tag="Lounge"
-                                                        Click="AddPresetProfileButton_Click" />
-                                        <MenuFlyoutItem Text="Biuro / Praca"
-                                                        Tag="Office"
-                                                        Click="AddPresetProfileButton_Click" />
-                                    </MenuFlyout>
-                                </DropDownButton.Flyout>
-                            </DropDownButton>
-                        </StackPanel>
-                    </Border>
                 <Border x:Name="ListaProfiliCard"
                         Background="Transparent"
                         BorderThickness="0"
                         Padding="0"
                         Margin="0">
-                    <ItemsControl x:Name="ProfilesList">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <preview:CardGridPanel MaxColumns="1" Spacing="16" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Margin="0" Loaded="ProfileCard_Loaded"
-                                        Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Twoje profile aplikacji"
+                                   Style="{StaticResource SectionHeaderTextStyle}"
+                                   Margin="4,4,44,0" />
+                        <ItemsControl x:Name="ProfilesList">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <preview:CardGridPanel MaxColumns="1" Spacing="16" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0" Loaded="ProfileCard_Loaded"
+                                            Style="{StaticResource CardStyle}">
                                 <StackPanel Spacing="18">
                                     <Grid ColumnSpacing="12">
                                         <Grid.ColumnDefinitions>
@@ -736,9 +700,48 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                </Border>
                 </StackPanel>
-            </Grid>
+                </Border>
+            </StackPanel>
+            <StackPanel x:Name="ProfilesEmptyStatePanel"
+                        Spacing="10"
+                        MaxWidth="860"
+                        HorizontalAlignment="Left"
+                        Visibility="Collapsed">
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Nie masz jeszcze żadnych profili aplikacji."
+                                   Style="{StaticResource SectionHeaderTextStyle}" />
+                        <TextBlock Text="Dodaj profil i przypisz do niego plik .exe, aby automatycznie zastosować ustawienia po wykryciu aktywnej aplikacji."
+                                   Style="{StaticResource SectionSubTextStyle}"
+                                   TextWrapping="Wrap" />
+                        <DropDownButton Content="Dodaj pierwszy profil"
+                                        HorizontalAlignment="Left"
+                                        Style="{StaticResource AccentButtonStyle}">
+                            <DropDownButton.Flyout>
+                                <MenuFlyout Placement="Bottom">
+                                    <MenuFlyoutItem Text="Puste (własne ustawienia)"
+                                                    Tag="Custom"
+                                                    Click="AddPresetProfileButton_Click" />
+                                    <MenuFlyoutSeparator />
+                                    <MenuFlyoutItem Text="Gra"
+                                                    Tag="Gaming"
+                                                    Click="AddPresetProfileButton_Click" />
+                                    <MenuFlyoutItem Text="Film"
+                                                    Tag="Movie"
+                                                    Click="AddPresetProfileButton_Click" />
+                                    <MenuFlyoutItem Text="Lounge / Muzyka"
+                                                    Tag="Lounge"
+                                                    Click="AddPresetProfileButton_Click" />
+                                    <MenuFlyoutItem Text="Biuro / Praca"
+                                                    Tag="Office"
+                                                    Click="AddPresetProfileButton_Click" />
+                                </MenuFlyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 

@@ -32,6 +32,17 @@
                                Style="{StaticResource SectionHeaderTextStyle}" />
                         <TextBlock Text="Liczba diod LED i głębokość próbkowania krawędzi."
                                Style="{StaticResource SectionSubTextStyle}" />
+                        <Border Padding="10,6"
+                                CornerRadius="8"
+                                Background="{ThemeResource M3InnerTileBrush}"
+                                BorderBrush="{ThemeResource M3CardBorderBrush}"
+                                BorderThickness="1">
+                            <TextBlock x:Name="CaptureDiagnosticsText"
+                                       Text="Potok przechwytywania: Przechwytywanie nieaktywne"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                       TextWrapping="Wrap" />
+                        </Border>
 
                         <TextBlock Text="Liczba diod LED"
                                FontWeight="SemiBold" />

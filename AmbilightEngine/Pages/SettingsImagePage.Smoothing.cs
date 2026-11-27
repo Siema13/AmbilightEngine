@@ -57,6 +57,11 @@ public sealed partial class SettingsImagePage
         HdrExposureSlider.Value = exposure;
         HdrExposureValueText.Text = exposure.ToString("0.00");
         UpdateHdrPanelState(settings.HdrToneMappingMode != HdrToneMappingMode.Off);
+
+        if (mainWindow is not null)
+        {
+            CaptureDiagnosticsText.Text = $"Potok przechwytywania: {mainWindow.EngineHost.CaptureDiagnosticsSummary}";
+        }
     }
 
     private void UpdateHdrPanelState(bool enabled)

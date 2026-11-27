@@ -382,6 +382,9 @@ namespace AmbilightEngine
                 GlobalFpsText.Text = EngineHost.IsCapturing || EngineHost.CurrentStatus.State == EngineRunState.Running
                     ? $"{Math.Round(fps):0} FPS"
                     : "0 FPS";
+                ToolTipService.SetToolTip(
+                    GlobalStatusButton,
+                    $"Kliknij, aby uruchomić lub zatrzymać Ambilight\n{EngineHost.CaptureDiagnosticsSummary}");
                 RefreshSidebarWledInfo();
             };
             statusRefreshTimer.Start();

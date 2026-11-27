@@ -113,6 +113,24 @@ namespace AmbilightEngine
         public bool IsCapturing { get; private set; }
         public int MasterBrightnessPercent => settings.MasterBrightnessPercent;
         public string CurrentProfileName { get; private set; } = "Domyślny";
+        public string CaptureDiagnosticsSummary
+        {
+            get
+            {
+                if (!IsCapturing || captureEngine is null)
+                {
+                    return "Przechwytywanie nieaktywne";
+                }
+
+                string colorMode = captureEngine.IsHdrActive ? "HDR→SDR" : "SDR";
+                if (captureEngine.IsGpuDownscalingActive)
+                {
+                    return $"GPU Downscaling: {captureEngine.OutputWidth}×{captureEngine.OutputHeight} (z {captureEngine.SourceWidth}×{captureEngine.SourceHeight}) · {colorMode}";
+                }
+
+                return $"Pełna rozdzielczość: {captureEngine.SourceWidth}×{captureEngine.SourceHeight} (bez GPU Downscaling) · {colorMode}";
+            }
+        }
         private string? currentProfileId;
         public EngineStatusInfo CurrentStatus { get; private set; } = EngineStatusInfo.Stopped("Gotowy do startu.");
 

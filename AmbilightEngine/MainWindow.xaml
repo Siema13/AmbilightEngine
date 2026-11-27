@@ -106,7 +106,8 @@
                 </StackPanel>
 
                 <!-- Klikalna pigułka statusu + FPS -->
-                <Button Grid.Column="1"
+                <Button x:Name="GlobalStatusButton"
+                        Grid.Column="1"
                         Command="{x:Bind ToggleCommand}"
                         ToolTipService.ToolTip="Kliknij, aby uruchomić lub zatrzymać Ambilight"
                         VerticalAlignment="Center"
