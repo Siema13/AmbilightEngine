@@ -37,23 +37,25 @@
                                  PlaceholderText="np. 192.168.1.38"
                                  TextChanged="IpAddressBox_TextChanged" />
 
-                        <StackPanel Orientation="Horizontal" Spacing="12">
+                        <StackPanel Spacing="8">
                             <Button x:Name="TestWledConnectionButton"
                                     Content="Przetestuj połączenie z WLED"
                                     Click="TestWledConnectionButton_Click"
                                     Style="{StaticResource AccentButtonStyle}" />
 
-                            <Button x:Name="DiscoverWledButton"
-                                    Content="Wykryj WLED w sieci"
-                                    Click="DiscoverWledButton_Click"
-                                    Style="{StaticResource MaterialTonalButtonStyle}" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Button x:Name="DiscoverWledButton"
+                                        Content="Wykryj WLED w sieci"
+                                        Click="DiscoverWledButton_Click"
+                                        Style="{StaticResource MaterialTonalButtonStyle}" />
 
-                            <controls:ProgressRing x:Name="DiscoverProgressRing"
-                                                   Width="24"
-                                                   Height="24"
-                                                   IsActive="False"
-                                                   Visibility="Collapsed"
-                                                   VerticalAlignment="Center" />
+                                <controls:ProgressRing x:Name="DiscoverProgressRing"
+                                                       Width="24"
+                                                       Height="24"
+                                                       IsActive="False"
+                                                       Visibility="Collapsed"
+                                                       VerticalAlignment="Center" />
+                            </StackPanel>
                         </StackPanel>
 
                         <TextBlock x:Name="DiscoveryStatusText"

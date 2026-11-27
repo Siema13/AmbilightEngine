@@ -109,7 +109,7 @@
                                  TextChanged="MqttDiscoveryPrefixBox_TextChanged"
                                  PlaceholderText="homeassistant" />
 
-                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
+                        <StackPanel Spacing="8" Margin="0,8,0,0">
                             <Button x:Name="ApplyMqttButton"
                                     Content="Zapisz i połącz z MQTT"
                                     Click="ApplyMqttButton_Click"
