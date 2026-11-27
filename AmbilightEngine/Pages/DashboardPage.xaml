@@ -262,20 +262,89 @@
 
                         <Border x:Name="CustomEffectsCard" Style="{StaticResource DashboardGlassCardStyle}" Visibility="Collapsed">
                             <StackPanel x:Name="CustomEffectsPanel" Spacing="12" Visibility="Collapsed">
-                                <TextBlock Text="Własne efekty ambientowe (60 FPS w C#)" Style="{StaticResource SectionHeaderTextStyle}" />
-                                <TextBlock Text="Płynne animacje generowane bezpośrednio przez silnik przez DDP — działają niezależnie od wersji firmware WLED."
+                                <TextBlock Text="Generator własnych efektów C# (60 FPS)" Style="{StaticResource SectionHeaderTextStyle}" />
+                                <TextBlock Text="Twórz własne animacje (kolory, gęstość wzoru, kierunek) i zapisuj je jako presety."
                                            Style="{StaticResource SectionSubTextStyle}"
                                            TextWrapping="Wrap" />
 
+                                <!-- Pasek zapisanych presetów -->
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="CustomEffectPresetComboBox"
+                                              Grid.Column="0"
+                                              HorizontalAlignment="Stretch"
+                                              PlaceholderText="Zapisane presety efektów..."
+                                              SelectionChanged="CustomEffectPresetComboBox_SelectionChanged" />
+                                    <Button x:Name="SaveCustomEffectPresetButton"
+                                            Grid.Column="1"
+                                            Content="Zapisz jako preset"
+                                            Style="{StaticResource MaterialTonalButtonStyle}"
+                                            Click="SaveCustomEffectPresetButton_Click" />
+                                    <Button x:Name="DeleteCustomEffectPresetButton"
+                                            Grid.Column="2"
+                                            Content="Usuń"
+                                            Style="{StaticResource MaterialTonalButtonStyle}"
+                                            IsEnabled="False"
+                                            Click="DeleteCustomEffectPresetButton_Click" />
+                                </Grid>
+
                                 <ComboBox x:Name="CustomEffectComboBox"
-                                          Header="Efekt"
+                                          Header="Wzorzec ruchu"
                                           HorizontalAlignment="Stretch"
                                           SelectionChanged="CustomEffectComboBox_SelectionChanged">
                                     <ComboBoxItem Content="Kominek (ciepły żar i płomienie)" Tag="Fireplace" />
-                                    <ComboBoxItem Content="Zorza polarna (szmaragd, turkus, fiolet)" Tag="Aurora" />
+                                    <ComboBoxItem Content="Zorza polarna (fale wielowarstwowe)" Tag="Aurora" />
                                     <ComboBoxItem Content="Fala (płynące światło)" Tag="Wave" />
                                     <ComboBoxItem Content="Obciążenie / Temperatura CPU (chłodny → gorący)" Tag="CpuThermal" />
+                                    <ComboBoxItem Content="Puls / Oddech (płynne przejścia kolorów)" Tag="Pulse" />
+                                    <ComboBoxItem Content="Płynąca tęcza (spektrum RGB)" Tag="RainbowFlow" />
                                 </ComboBox>
+
+                                <!-- Kolory bazowe -->
+                                <StackPanel Orientation="Horizontal" Spacing="20">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Kolor główny" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                        <Button x:Name="CustomEffectPrimarySwatchButton"
+                                                Style="{StaticResource ColorSwatchButtonStyle}"
+                                                Width="36" Height="36" CornerRadius="18">
+                                            <Button.Flyout>
+                                                <Flyout Placement="Bottom">
+                                                    <ColorPicker x:Name="CustomEffectPrimaryPicker"
+                                                                 ColorChanged="CustomEffectPrimaryPicker_ColorChanged"
+                                                                 IsAlphaEnabled="False"
+                                                                 IsMoreButtonVisible="False" />
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Kolor dodatkowy" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                        <Button x:Name="CustomEffectSecondarySwatchButton"
+                                                Style="{StaticResource ColorSwatchButtonStyle}"
+                                                Width="36" Height="36" CornerRadius="18">
+                                            <Button.Flyout>
+                                                <Flyout Placement="Bottom">
+                                                    <ColorPicker x:Name="CustomEffectSecondaryPicker"
+                                                                 ColorChanged="CustomEffectSecondaryPicker_ColorChanged"
+                                                                 IsAlphaEnabled="False"
+                                                                 IsMoreButtonVisible="False" />
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
+
+                                    <ToggleSwitch x:Name="CustomEffectReverseToggle"
+                                                  Header="Kierunek"
+                                                  OnContent="Odwrócony"
+                                                  OffContent="Normalny"
+                                                  VerticalAlignment="Center"
+                                                  Toggled="CustomEffectReverseToggle_Toggled" />
+                                </StackPanel>
 
                                 <Grid Style="{StaticResource SliderLabelRowGridStyle}">
                                     <Grid.ColumnDefinitions>
@@ -297,6 +366,17 @@
                                     <TextBlock x:Name="CustomEffectIntensityValueText" Style="{StaticResource SliderValueTextStyle}" Text="75%" />
                                 </Grid>
                                 <Slider x:Name="CustomEffectIntensitySlider" Minimum="10" Maximum="100" StepFrequency="5" Value="75"
+                                        ValueChanged="CustomEffectSlider_ValueChanged" />
+
+                                <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="60" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Skala / zagęszczenie wzoru" Style="{StaticResource SliderLabelTextStyle}" />
+                                    <TextBlock x:Name="CustomEffectSpreadValueText" Style="{StaticResource SliderValueTextStyle}" Text="50%" />
+                                </Grid>
+                                <Slider x:Name="CustomEffectSpreadSlider" Minimum="10" Maximum="100" StepFrequency="5" Value="50"
                                         ValueChanged="CustomEffectSlider_ValueChanged" />
                             </StackPanel>
                         </Border>

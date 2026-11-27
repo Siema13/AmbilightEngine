@@ -1,4 +1,7 @@
-﻿namespace AmbilightEngine.Core.SystemState
+﻿using System.Collections.Generic;
+using AmbilightEngine.Core.Effects;
+
+namespace AmbilightEngine.Core.SystemState
 {
     // Algorytm wygładzania czasowego kolorów w trybie Video Sync.
     public enum SmoothingAlgorithm
@@ -51,7 +54,9 @@
         Fireplace = 0,
         Aurora = 1,
         Wave = 2,
-        CpuThermal = 3
+        CpuThermal = 3,
+        Pulse = 4,
+        RainbowFlow = 5
     }
 
     // Poziom sprzętowego skalowania klatki na GPU (balans szczegółowość vs obciążenie PCIe/CPU).
@@ -129,16 +134,19 @@
         // Wall Distance Blending: przestrzenne mieszanie sąsiednich stref LED (0.0 - 1.0).
         public double WallDistanceBlend { get; set; } = 0.0;
 
-        // Własne efekty ambientowe C# (60 FPS).
+        // Własne efekty ambientowe C# (60 FPS) + zapisane presety generatora.
         public CustomAmbientEffect CustomEffect { get; set; } = CustomAmbientEffect.Fireplace;
         public int CustomEffectSpeed { get; set; } = 50;
         public int CustomEffectIntensity { get; set; } = 75;
+        public int CustomEffectSpread { get; set; } = 50;
+        public bool CustomEffectReverse { get; set; } = false;
         public byte CustomEffectPrimaryR { get; set; } = 255;
         public byte CustomEffectPrimaryG { get; set; } = 110;
         public byte CustomEffectPrimaryB { get; set; } = 20;
         public byte CustomEffectSecondaryR { get; set; } = 30;
         public byte CustomEffectSecondaryG { get; set; } = 180;
         public byte CustomEffectSecondaryB { get; set; } = 255;
+        public List<CustomEffectPreset> CustomEffectPresets { get; set; } = new();
 
         // Natywny HDR -> SDR Tone Mapping (Windows HDR / Auto HDR).
         public HdrToneMappingMode HdrToneMappingMode { get; set; } = HdrToneMappingMode.Auto;

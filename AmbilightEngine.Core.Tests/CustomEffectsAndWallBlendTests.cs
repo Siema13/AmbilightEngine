@@ -11,14 +11,16 @@ public sealed class CustomEffectsAndWallBlendTests
     [InlineData(CustomAmbientEffect.Aurora)]
     [InlineData(CustomAmbientEffect.Wave)]
     [InlineData(CustomAmbientEffect.CpuThermal)]
+    [InlineData(CustomAmbientEffect.Pulse)]
+    [InlineData(CustomAmbientEffect.RainbowFlow)]
     public void CustomAmbientEffectGenerator_ProducesNonEmptyValidFrames(CustomAmbientEffect effect)
     {
         var generator = new CustomAmbientEffectGenerator(ledCount: 30);
         var primary = new RgbColor(255, 100, 20);
         var secondary = new RgbColor(30, 180, 255);
 
-        RgbColor[] frame1 = generator.GenerateFrame(effect, 0.016, 60, 80, primary, secondary);
-        RgbColor[] frame2 = generator.GenerateFrame(effect, 0.200, 60, 80, primary, secondary);
+        RgbColor[] frame1 = generator.GenerateFrame(effect, 0.016, 60, 80, primary, secondary, spreadPercent: 60, reverseDirection: false);
+        RgbColor[] frame2 = generator.GenerateFrame(effect, 0.200, 60, 80, primary, secondary, spreadPercent: 60, reverseDirection: true);
 
         Assert.Equal(30, frame1.Length);
         Assert.Equal(30, frame2.Length);

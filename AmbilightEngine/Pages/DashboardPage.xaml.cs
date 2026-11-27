@@ -295,14 +295,7 @@ public sealed partial class DashboardPage : Page
                 WledEffectsPanel.Visibility = Visibility.Collapsed;
                 AudioReactivePanel.Visibility = Visibility.Collapsed;
                 CustomEffectsPanel.Visibility = Visibility.Visible;
-                if (mainWindow is not null)
-                {
-                    CustomEffectComboBox.SelectedIndex = (int)mainWindow.Settings.CustomEffect;
-                    CustomEffectSpeedSlider.Value = Math.Clamp(mainWindow.Settings.CustomEffectSpeed, 5, 100);
-                    CustomEffectSpeedValueText.Text = $"{(int)CustomEffectSpeedSlider.Value}%";
-                    CustomEffectIntensitySlider.Value = Math.Clamp(mainWindow.Settings.CustomEffectIntensity, 10, 100);
-                    CustomEffectIntensityValueText.Text = $"{(int)CustomEffectIntensitySlider.Value}%";
-                }
+                SyncCustomEffectsUiFromSettings();
                 break;
 
             case DisplayMode.VideoSync:
@@ -719,11 +712,7 @@ public sealed partial class DashboardPage : Page
                     break;
 
                 case DisplayMode.CustomEffects:
-                    CustomEffectComboBox.SelectedIndex = (int)mainWindow.Settings.CustomEffect;
-                    CustomEffectSpeedSlider.Value = Math.Clamp(mainWindow.Settings.CustomEffectSpeed, 5, 100);
-                    CustomEffectSpeedValueText.Text = $"{(int)CustomEffectSpeedSlider.Value}%";
-                    CustomEffectIntensitySlider.Value = Math.Clamp(mainWindow.Settings.CustomEffectIntensity, 10, 100);
-                    CustomEffectIntensityValueText.Text = $"{(int)CustomEffectIntensitySlider.Value}%";
+                    SyncCustomEffectsUiFromSettings();
                     await mainWindow.EngineHost.ApplyCustomEffectsModeAsync();
                     break;
 
@@ -1984,37 +1973,5 @@ public sealed partial class DashboardPage : Page
             StatusInfoBar.Title = "Quick Palette";
             StatusInfoBar.Message = $"Usunięto scenę „{scene.Name}”.";
         }
-    }
-
-    private void CustomEffectComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (isLoadingUi || mainWindow is null) return;
-
-        mainWindow.Settings.CustomEffect = CustomEffectComboBox.SelectedIndex switch
-        {
-            1 => AmbilightEngine.Core.SystemState.CustomAmbientEffect.Aurora,
-            2 => AmbilightEngine.Core.SystemState.CustomAmbientEffect.Wave,
-            3 => AmbilightEngine.Core.SystemState.CustomAmbientEffect.CpuThermal,
-            _ => AmbilightEngine.Core.SystemState.CustomAmbientEffect.Fireplace
-        };
-        mainWindow.SettingsService.Save(mainWindow.Settings);
-    }
-
-    private void CustomEffectSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
-    {
-        if (CustomEffectSpeedValueText is not null && CustomEffectSpeedSlider is not null)
-        {
-            CustomEffectSpeedValueText.Text = $"{(int)Math.Round(CustomEffectSpeedSlider.Value)}%";
-        }
-        if (CustomEffectIntensityValueText is not null && CustomEffectIntensitySlider is not null)
-        {
-            CustomEffectIntensityValueText.Text = $"{(int)Math.Round(CustomEffectIntensitySlider.Value)}%";
-        }
-
-        if (isLoadingUi || mainWindow is null) return;
-
-        mainWindow.Settings.CustomEffectSpeed = (int)Math.Round(CustomEffectSpeedSlider!.Value);
-        mainWindow.Settings.CustomEffectIntensity = (int)Math.Round(CustomEffectIntensitySlider!.Value);
-        mainWindow.SettingsService.Save(mainWindow.Settings);
     }
 }

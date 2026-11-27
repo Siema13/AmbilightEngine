@@ -905,7 +905,9 @@ namespace AmbilightEngine.Core.Pipeline
                             settings.CustomEffectSpeed,
                             settings.CustomEffectIntensity,
                             primary,
-                            secondary);
+                            secondary,
+                            settings.CustomEffectSpread,
+                            settings.CustomEffectReverse);
 
                         SendAndRememberFrame(frame);
                         await Task.Delay(16, token).ConfigureAwait(false);
