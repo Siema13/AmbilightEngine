@@ -14,13 +14,11 @@
                     Spacing="16"
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
-            <StackPanel Spacing="4">
-                <TextBlock Text="Uruchamianie"
-                           Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Zachowanie aplikacji po starcie systemu i sposób uruchamiania silnika."
-                           Style="{StaticResource SectionSubTextStyle}" />
-            </StackPanel>
-            <preview:RearrangeableCardHost x:Name="CardHost" />
+            <preview:PageHeaderWithLayout
+                Title="Uruchamianie"
+                Subtitle="Zachowanie aplikacji po starcie systemu i sposób uruchamiania silnika."
+                CardHost="{x:Bind CardHost}" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="AutostartIZasobnikCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">

@@ -19,22 +19,17 @@
                     Spacing="16"
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
-            <StackPanel
-                        Spacing="4">
-                <TextBlock Text="Profile aplikacji"
-                           Style="{StaticResource PageTitleTextStyle}"
-                           />
-                <TextBlock Text="Twórz osobne profile i przypisuj je do konkretnych aplikacji. Możesz zmieniać parametry Video Sync, ustawić stały kolor, wybrać efekt WLED albo aktywować zapisany preset lub playlistę WLED."
-                           Style="{StaticResource SectionSubTextStyle}"
-                           TextWrapping="Wrap" />
-            </StackPanel>
+            <preview:PageHeaderWithLayout
+                Title="Profile aplikacji"
+                Subtitle="Twórz osobne profile i przypisuj je do konkretnych aplikacji. Możesz zmieniać parametry Video Sync, ustawić stały kolor, wybrać efekt WLED albo aktywować zapisany preset lub playlistę WLED."
+                CardHost="{x:Bind CardHost}" />
             <controls:InfoBar x:Name="ProfilesInfoBar"
                               IsOpen="False"
                               IsClosable="False"
                               Severity="Informational"
                               Title="Status"
                               Message="" />
-            <preview:RearrangeableCardHost x:Name="CardHost" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="ZarzadzanieProfilamiCard"
                     Style="{StaticResource CardStyle}">
@@ -46,8 +41,8 @@
                                Style="{StaticResource SectionSubTextStyle}"
                                TextWrapping="Wrap" />
 
-                        <StackPanel Orientation="Horizontal"
-                                Spacing="12">
+                        <preview:WrapPanel HorizontalSpacing="8"
+                                           VerticalSpacing="8">
                             <DropDownButton Content="Dodaj profil"
                                         Style="{StaticResource AccentButtonStyle}">
                                 <DropDownButton.Flyout>
@@ -76,9 +71,10 @@
                                 Click="SaveChangesButton_Click" />
 
                             <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="RefreshWledListsButton"
-                                Content="Odśwież listy WLED (efekty/presety)"
+                                Content="Odśwież listy WLED"
+                                ToolTipService.ToolTip="Odśwież listy WLED (efekty/presety)"
                                 Click="RefreshWledListsButton_Click" />
-                        </StackPanel>
+                        </preview:WrapPanel>
 
                         <TextBlock x:Name="SaveStatusText"
                                Text=""
@@ -94,14 +90,14 @@
                                 <TextBlock Text="Włącz podgląd, a zmiana parametrów obrazu suwakiem będzie od razu widoczna na LED-ach. Zapis ustawień nadal wymaga kliknięcia „Zapisz zmiany”."
                                        Style="{StaticResource SectionSubTextStyle}"
                                        TextWrapping="Wrap" />
-                                <StackPanel Orientation="Horizontal"
-                                        Spacing="12">
+                                <preview:WrapPanel HorizontalSpacing="8"
+                                                   VerticalSpacing="8">
                                     <Button Content="Włącz podgląd"
                                         Click="EnableLivePreviewButton_Click"
                                         Style="{StaticResource AccentButtonStyle}" />
                                     <Button Style="{StaticResource MaterialTonalButtonStyle}" Content="Zakończ podgląd"
                                         Click="DisableLivePreviewButton_Click" />
-                                </StackPanel>
+                                </preview:WrapPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>

@@ -17,13 +17,11 @@
                     Spacing="16"
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
-            <StackPanel Spacing="4">
-                <TextBlock Text="Obraz i kalibracja"
-                           Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Parametry obrazu stosowane do domyślnego profilu."
-                           Style="{StaticResource SectionSubTextStyle}" />
-            </StackPanel>
-            <preview:RearrangeableCardHost x:Name="CardHost" />
+            <preview:PageHeaderWithLayout
+                Title="Obraz i kalibracja"
+                Subtitle="Parametry obrazu stosowane do domyślnego profilu."
+                CardHost="{x:Bind CardHost}" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="ParametryPrzechwytywaniaCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">

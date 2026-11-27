@@ -35,12 +35,10 @@ namespace AmbilightEngine.Controls
         private const double CanvasScreenRectY = 76;
         private const double CanvasScreenRectWidth = 470;
         private const double CanvasScreenRectHeight = 256;
-        private const double SwatchSize = 9;
         private const double SwatchOffset = 10;
         private const double GlowDiameter = 320;
 
         private readonly DispatcherQueue dispatcherQueue;
-        private readonly List<SolidColorBrush> ledSwatches = new();
         private readonly List<GradientStop> ledGlowInnerStops = new();
         private readonly List<GradientStop> ledGlowMidStops = new();
         private readonly List<GradientStop> ledGlowOuterStops = new();
@@ -129,18 +127,16 @@ namespace AmbilightEngine.Controls
         private void RebuildGeometry(AmbilightSettings settings)
         {
             PreviewCanvas.Children.Clear();
-            ledSwatches.Clear();
             ledGlowInnerStops.Clear();
             ledGlowMidStops.Clear();
             ledGlowOuterStops.Clear();
 
             CaptureZone[] zones = BuildNominalZones(settings);
-            var positions = new (double X, double Y)[zones.Length];
 
-            // Warstwa 1 (spód): miękka poświata Ambilight na "ścianie" za monitorem.
+            // Warstwa 1 (spód): miękka, ciągła poświata Ambilight na "ścianie" za monitorem.
             for (int i = 0; i < zones.Length; i++)
             {
-                positions[i] = ComputeSwatchPosition(zones[i], settings.SamplingDepth);
+                (double X, double Y) position = ComputeSwatchPosition(zones[i], settings.SamplingDepth);
 
                 var innerStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 0.0 };
                 var midStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 0.52 };
@@ -159,8 +155,8 @@ namespace AmbilightEngine.Controls
                     IsHitTestVisible = false
                 };
 
-                Canvas.SetLeft(glow, positions[i].X - GlowDiameter / 2);
-                Canvas.SetTop(glow, positions[i].Y - GlowDiameter / 2);
+                Canvas.SetLeft(glow, position.X - GlowDiameter / 2);
+                Canvas.SetTop(glow, position.Y - GlowDiameter / 2);
 
                 PreviewCanvas.Children.Add(glow);
                 ledGlowInnerStops.Add(innerStop);
@@ -168,29 +164,8 @@ namespace AmbilightEngine.Controls
                 ledGlowOuterStops.Add(outerStop);
             }
 
-            // Warstwa 2 (środek): smukła ramka monitora i subtelna podstawa.
+            // Warstwa 2 (wierzch): smukła ramka monitora bez kropek diod wokół krawędzi.
             DrawScreenOutline();
-
-            // Warstwa 3 (wierzch): punkty diod na krawędzi, mutowane w miejscu (zero alokacji na klatkę).
-            for (int i = 0; i < zones.Length; i++)
-            {
-                var fillBrush = new SolidColorBrush(Color.FromArgb(255, 22, 22, 28));
-                var swatch = new Ellipse
-                {
-                    Width = SwatchSize,
-                    Height = SwatchSize,
-                    Fill = fillBrush,
-                    Stroke = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)),
-                    StrokeThickness = 1,
-                    IsHitTestVisible = false
-                };
-
-                Canvas.SetLeft(swatch, positions[i].X - SwatchSize / 2);
-                Canvas.SetTop(swatch, positions[i].Y - SwatchSize / 2);
-
-                PreviewCanvas.Children.Add(swatch);
-                ledSwatches.Add(fillBrush);
-            }
         }
 
         private void DrawScreenOutline()
@@ -353,19 +328,18 @@ namespace AmbilightEngine.Controls
         {
             dispatcherQueue.TryEnqueue(() =>
             {
-                if (!hasLoggedCountMismatch && colors.Length != ledSwatches.Count)
+                if (!hasLoggedCountMismatch && colors.Length != ledGlowInnerStops.Count)
                 {
                     hasLoggedCountMismatch = true;
                     System.Diagnostics.Debug.WriteLine(
-                        $"[DIAG] LedStripPreview: NIEZGODNOŚĆ liczby diod - WLED zwraca {colors.Length}, wizualizacja ma {ledSwatches.Count} kwadracików.");
+                        $"[DIAG] LedStripPreview: NIEZGODNOŚĆ liczby diod - WLED zwraca {colors.Length}, wizualizacja ma {ledGlowInnerStops.Count} stref poświaty.");
                 }
 
-                int count = Math.Min(colors.Length, ledSwatches.Count);
+                int count = Math.Min(colors.Length, ledGlowInnerStops.Count);
 
                 for (int i = 0; i < count; i++)
                 {
                     RgbColor c = colors[i];
-                    ledSwatches[i].Color = Color.FromArgb(255, c.R, c.G, c.B);
 
                     // Mocna, miękka poświata Ambilight za monitorem (reaguje w czasie rzeczywistym).
                     byte maxChannel = Math.Max(c.R, Math.Max(c.G, c.B));

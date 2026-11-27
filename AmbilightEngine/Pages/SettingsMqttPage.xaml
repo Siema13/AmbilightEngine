@@ -14,12 +14,10 @@
                     Spacing="16"
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
-            <StackPanel Spacing="2">
-                <TextBlock Text="MQTT / Home Assistant"
-                           Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Integracja z lokalnym brokerem MQTT oraz automatyczne wykrywanie encji w Home Assistant."
-                           Style="{StaticResource SectionSubTextStyle}" />
-            </StackPanel>
+            <preview:PageHeaderWithLayout
+                Title="MQTT / Home Assistant"
+                Subtitle="Integracja z lokalnym brokerem MQTT oraz automatyczne wykrywanie encji w Home Assistant."
+                CardHost="{x:Bind CardHost}" />
 
             <controls:InfoBar x:Name="MqttInfoBar"
                               IsOpen="False"
@@ -28,7 +26,7 @@
                               Title="MQTT"
                               Message="Gotowe do konfiguracji." />
 
-            <preview:RearrangeableCardHost x:Name="CardHost" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
 
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="PodstawowaKonfiguracjaCard" Style="{StaticResource SettingsListCardStyle}">

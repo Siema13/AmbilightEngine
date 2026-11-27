@@ -148,7 +148,6 @@ public sealed partial class DashboardPage : Page
         if (mainWindow is null)
         {
             ApplyStatus(EngineStatusInfo.Error("Nie znaleziono głównego okna aplikacji."));
-            FpsText.Text = "FPS --";
             return;
         }
 
@@ -513,17 +512,6 @@ public sealed partial class DashboardPage : Page
 
     private void UpdateFps()
     {
-        if (mainWindow is null || !mainWindow.EngineHost.IsCapturing)
-        {
-            FpsText.Text = "FPS --";
-            UpdatePreviewOverlayInfo();
-            return;
-        }
-
-        double captureFps = mainWindow.EngineHost.CaptureFps;
-        double sendFps = mainWindow.EngineHost.SendFps;
-
-        FpsText.Text = $"Capture FPS {captureFps:F1} | Send FPS {sendFps:F1}";
         UpdatePreviewOverlayInfo();
     }
 
@@ -565,7 +553,6 @@ public sealed partial class DashboardPage : Page
 
     private void ApplyStatus(EngineStatusInfo status)
     {
-        StatusText.Text = status.Message;
         StatusInfoBar.Message = status.Message;
 
         switch (status.State)

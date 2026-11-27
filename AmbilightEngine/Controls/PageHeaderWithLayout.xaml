@@ -1,0 +1,47 @@
+<UserControl
+    x:Class="AmbilightEngine.Controls.PageHeaderWithLayout"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock x:Name="TitleTextBlock"
+                       Style="{StaticResource PageTitleTextStyle}" />
+            <TextBlock x:Name="SubtitleTextBlock"
+                       Style="{StaticResource SectionSubTextStyle}"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+            <Button x:Name="HeaderResetLayoutButton"
+                    Click="HeaderResetLayoutButton_Click"
+                    Style="{StaticResource MaterialTonalButtonStyle}"
+                    Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE72C;" FontSize="12" />
+                    <TextBlock Text="Domyślny" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button x:Name="HeaderEditLayoutButton"
+                    Click="HeaderEditLayoutButton_Click"
+                    Style="{StaticResource MaterialTonalButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon x:Name="HeaderEditLayoutIcon" Glyph="&#xE70F;" FontSize="12" />
+                    <TextBlock x:Name="HeaderEditLayoutLabel" Text="Układ" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

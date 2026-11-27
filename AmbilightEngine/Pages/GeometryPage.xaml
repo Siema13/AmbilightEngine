@@ -14,13 +14,11 @@
                     Spacing="16"
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
-            <StackPanel Spacing="4">
-                <TextBlock Text="Geometria LED"
-                           Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Konfiguracja układu stref LED, kolejności mapowania oraz podglądu rozmieszczenia diod."
-                           Style="{StaticResource SectionSubTextStyle}" />
-            </StackPanel>
-            <preview:RearrangeableCardHost x:Name="CardHost" />
+            <preview:PageHeaderWithLayout
+                Title="Geometria LED"
+                Subtitle="Konfiguracja układu stref LED, kolejności mapowania oraz podglądu rozmieszczenia diod."
+                CardHost="{x:Bind CardHost}" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="PodgladRozkladuDiodCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">

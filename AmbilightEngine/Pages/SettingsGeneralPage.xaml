@@ -22,13 +22,12 @@
                         MaxWidth="1440"
                         HorizontalAlignment="Stretch">
 
-                <StackPanel Spacing="2">
-                    <TextBlock Text="Ogólne i motyw" Style="{StaticResource PageTitleTextStyle}" />
-                    <TextBlock Text="Tryb jasny/ciemny, presety akcentów, własne kolory, szkło Acrylic oraz powiadomienia."
-                               Style="{StaticResource SectionSubTextStyle}" />
-                </StackPanel>
+                <preview:PageHeaderWithLayout
+                    Title="Ogólne i motyw"
+                    Subtitle="Tryb jasny/ciemny, presety akcentów, własne kolory, szkło Acrylic oraz powiadomienia."
+                    CardHost="{x:Bind CardHost}" />
 
-                <preview:RearrangeableCardHost x:Name="CardHost" />
+                <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
 
                 <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
 

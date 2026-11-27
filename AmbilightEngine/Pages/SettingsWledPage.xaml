@@ -15,14 +15,12 @@
                     Spacing="16"
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
-            <StackPanel Spacing="2">
-                <TextBlock Text="WLED"
-                           Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Połączenie z kontrolerem WLED, wykrywanie mDNS i diagnostyka urządzenia."
-                           Style="{StaticResource SectionSubTextStyle}" />
-            </StackPanel>
+            <preview:PageHeaderWithLayout
+                Title="WLED"
+                Subtitle="Połączenie z kontrolerem WLED, wykrywanie mDNS i diagnostyka urządzenia."
+                CardHost="{x:Bind CardHost}" />
 
-            <preview:RearrangeableCardHost x:Name="CardHost" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
 
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="PolaczenieZUrzadzeniemWLEDCard" Style="{StaticResource CardStyle}">
