@@ -41,7 +41,6 @@ public sealed partial class CalibrationOverlayWindow : Window
     private VerifySource currentSource = VerifySource.White;
     private bool isInitializing = true;
     private bool isPanelVisible;
-    private bool isClosingWithoutSave;
     private DesktopPeekWindow? peekAnchor;
     private MediaPlayer? mediaPlayer;
 
@@ -405,7 +404,6 @@ public sealed partial class CalibrationOverlayWindow : Window
         switch (e.Key)
         {
             case Windows.System.VirtualKey.Escape:
-                isClosingWithoutSave = false;
                 FinishAndClose();
                 break;
 

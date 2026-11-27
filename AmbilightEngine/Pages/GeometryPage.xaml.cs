@@ -61,10 +61,12 @@ namespace AmbilightEngine.Pages
         private void GeometryPage_Loaded(object sender, RoutedEventArgs e)
         {
             mainWindow = (Application.Current as App)?.MainAppWindow;
-            if (mainWindow != null)
+            if (mainWindow is null)
             {
-                settingsApplyService = mainWindow.SettingsApplyService;
+                return;
             }
+
+            settingsApplyService = mainWindow.SettingsApplyService;
 
             isLoadingUi = true;
 

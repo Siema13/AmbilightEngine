@@ -102,7 +102,7 @@ public sealed partial class SettingsImagePage : Page
             // Ustawiamy wartość z aktualnego profilu domyślnego, ponieważ to jest
             // parametr profilu, a Attack/Decay są globalnymi parametrami silnika.
             defaultProfile.SmoothingSpeedMs =
-                settings.DefaultProfile.SmoothingSpeedMs;
+                settings.DefaultProfile?.SmoothingSpeedMs ?? defaultProfile.SmoothingSpeedMs;
 
             settings.DefaultProfile = defaultProfile;
 

@@ -8,6 +8,8 @@ namespace AmbilightEngine.Core.Processing
     {
         private readonly CaptureZone[] zones;
         private readonly RgbColor[] finalColors;
+        private readonly int zoneSpaceWidth;
+        private readonly int zoneSpaceHeight;
 
         private readonly float[] previousR;
         private readonly float[] previousG;
@@ -103,6 +105,18 @@ namespace AmbilightEngine.Core.Processing
 
             this.zones = zones;
             int ledCount = zones.Length;
+
+            int maxRight = 1;
+            int maxBottom = 1;
+            for (int i = 0; i < zones.Length; i++)
+            {
+                int r = zones[i].X + zones[i].Width;
+                int b = zones[i].Y + zones[i].Height;
+                if (r > maxRight) maxRight = r;
+                if (b > maxBottom) maxBottom = b;
+            }
+            zoneSpaceWidth = maxRight;
+            zoneSpaceHeight = maxBottom;
 
             finalColors = new RgbColor[ledCount];
             previousR = new float[ledCount];
@@ -364,25 +378,39 @@ namespace AmbilightEngine.Core.Processing
             // jest "czarny" i (przy włączonej łunie) pokazujemy bias lighting zamiast wygaszenia.
             bool anyZoneLit = false;
 
+            // Jeśli WgcCaptureEngine przeskalował klatkę na GPU (np. 4K -> 320x180),
+            // proporcjonalnie przeliczamy współrzędne stref z przestrzeni natywnej ekranu
+            // na bieżącą rozdzielczość bufora bez zmiany geometrii LED.
+            bool needsScaling = imageWidth > 0 && imageHeight > 0 &&
+                                (imageWidth != zoneSpaceWidth || imageHeight != zoneSpaceHeight) &&
+                                zoneSpaceWidth > 0 && zoneSpaceHeight > 0;
+            float scaleX = needsScaling ? imageWidth / (float)zoneSpaceWidth : 1f;
+            float scaleY = needsScaling ? imageHeight / (float)zoneSpaceHeight : 1f;
+
             // ── Pętla 1: kolor docelowy każdej strefy (próbkowanie, kalibracja, nasycenie) ──
             for (int i = 0; i < zones.Length; i++)
             {
                 CaptureZone zone = zones[i];
+                int zx = needsScaling ? Math.Clamp((int)MathF.Floor(zone.X * scaleX), 0, Math.Max(0, imageWidth - 1)) : zone.X;
+                int zy = needsScaling ? Math.Clamp((int)MathF.Floor(zone.Y * scaleY), 0, Math.Max(0, imageHeight - 1)) : zone.Y;
+                int zw = needsScaling ? Math.Max(1, Math.Min(imageWidth - zx, (int)MathF.Ceiling(zone.Width * scaleX))) : zone.Width;
+                int zh = needsScaling ? Math.Max(1, Math.Min(imageHeight - zy, (int)MathF.Ceiling(zone.Height * scaleY))) : zone.Height;
+
                 float sumB = 0f, sumG = 0f, sumR = 0f;
                 float weightSum = 0f;
 
                 int peakLuminanceScaled = -1;
                 byte peakR = 0, peakG = 0, peakB = 0;
 
-                int stepX = Math.Max(1, Math.Min(pixelSkipStep, zone.Width / TargetSamplesPerAxis));
-                int stepY = Math.Max(1, Math.Min(pixelSkipStep, zone.Height / TargetSamplesPerAxis));
+                int stepX = Math.Max(1, Math.Min(pixelSkipStep, zw / TargetSamplesPerAxis));
+                int stepY = Math.Max(1, Math.Min(pixelSkipStep, zh / TargetSamplesPerAxis));
 
-                for (int y = zone.Y; y < zone.Y + zone.Height; y += stepY)
+                for (int y = zy; y < zy + zh; y += stepY)
                 {
                     int rowOffset = y * stride;
                     float weightY = ComputeEdgeWeight(y, imageHeight);
 
-                    for (int x = zone.X; x < zone.X + zone.Width; x += stepX)
+                    for (int x = zx; x < zx + zw; x += stepX)
                     {
                         int offset = rowOffset + x * 4;
                         if (offset + 2 >= rawPixels.Length) continue;

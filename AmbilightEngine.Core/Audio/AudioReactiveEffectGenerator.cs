@@ -359,7 +359,7 @@ namespace AmbilightEngine.Core.Audio
                 double logPosition = Math.Pow(spectrumPosition, Math.Clamp(settings.SpectrumCurve, 1.0f, 3.0f));
                 int bin = Math.Min(spectrumLength - 1, (int)(logPosition * spectrumLength));
 
-                float magnitude = audioFrame.Spectrum[bin];
+                float magnitude = audioFrame.Spectrum![bin];
                 frame[led] = MagnitudeToSpectrumColor(magnitude, spectrumPosition);
             }
 

@@ -1027,6 +1027,11 @@ namespace AmbilightEngine
 
         private void AmbientBackdropCanvas_Draw(CanvasControl sender, CanvasDrawEventArgs args)
         {
+            if (!isWindowVisible)
+            {
+                return;
+            }
+
             float width = (float)sender.ActualWidth;
             float height = (float)sender.ActualHeight;
             if (width <= 2f || height <= 2f)
@@ -1308,6 +1313,8 @@ namespace AmbilightEngine
         {
             AppWindow.Hide();
             isWindowVisible = false;
+            statusRefreshTimer?.Stop();
+            ReleaseAmbientBackdropSubscription();
         }
 
         private void ShowAndFocusWindow()
@@ -1325,6 +1332,11 @@ namespace AmbilightEngine
             PInvokeHelpers.ForceForegroundWindow(hwnd);
 
             Activate();
+
+            isWindowVisible = true;
+            statusRefreshTimer?.Start();
+            EnsureAmbientBackdropSubscribed();
+            AmbientBackdropCanvas?.Invalidate();
         }
 
         // NOWOŚĆ: te trzy metody sterują TYLKO przechwytywaniem ekranu (StartCaptureAsync/

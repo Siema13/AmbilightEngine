@@ -59,6 +59,7 @@ namespace AmbilightEngine
         }
 
         private readonly AmbilightSettings settings;
+        private readonly Services.ImageProcessorConfigurator processorConfigurator = new();
 
         private WgcCaptureEngine? captureEngine;
         private ImageProcessor? imageProcessor;
@@ -137,39 +138,7 @@ namespace AmbilightEngine
         // a jednocześnie pozwala profilowi nadpisać tylko Attack/Decay (przez Smoothing).
         private void ConfigureProcessorDynamics(ImageProcessor processor)
         {
-            processor.SetDynamics(
-                (float)settings.MotionAttackSpeed,
-                (float)settings.MotionDecaySpeed,
-                (float)settings.ColorSensitivity,
-                settings.MinimumBrightnessFloor);
-
-            processor.SetQuality(settings.PixelSkipStep);
-
-            processor.SetAdvancedSampling(
-                (float)settings.ZonePeakWeight,
-                (float)settings.ShadowBoostStrength,
-                settings.NoiseFloor,
-                settings.EdgeFeatherPixels,
-                (float)settings.PhaseSmoothingStrength,
-                (float)settings.ChannelGainR,
-                (float)settings.ChannelGainG,
-                (float)settings.ChannelGainB);
-
-            // NOWOŚĆ: pełna kalibracja per-kanał RGB (Gain + Gamma + Offset), sterowana
-            // przez CalibrationOverlayWindow (9 sliderów widocznych od razu).
-            processor.SetChannelCalibration(
-                (float)settings.ChannelGainR, (float)settings.ChannelGammaR, (float)settings.ChannelOffsetR,
-                (float)settings.ChannelGainG, (float)settings.ChannelGammaG, (float)settings.ChannelOffsetG,
-                (float)settings.ChannelGainB, (float)settings.ChannelGammaB, (float)settings.ChannelOffsetB);
-            // Algorytm wygładzania i zachowanie przy czerni (strona Obraz).
-            processor.SetSmoothingAlgorithm(settings.SmoothingAlgorithm == SmoothingAlgorithm.Linear);
-
-            processor.SetBlackBehavior(
-                settings.BlackBehavior == BlackBehavior.Glow,
-                settings.BlackGlowColorR,
-                settings.BlackGlowColorG,
-                settings.BlackGlowColorB,
-                settings.BlackGlowBrightnessPercent);
+            processorConfigurator.ConfigureDynamics(processor, settings);
         }
 
         public async Task<bool> EnsureWledConnectionAsync(IntPtr windowHandle)
@@ -675,7 +644,10 @@ namespace AmbilightEngine
                 // FIX (ten sam mechanizm jak w OnBlackBarInsetsChanged) - zachowujemy
                 // płynność EMA przy ręcznej zmianie geometrii, o ile liczba LED nie
                 // zmieniła się (SeedState samo sprawdza zgodność długości tablic).
-                newProcessor.SeedState(imageProcessor);
+                if (imageProcessor is not null)
+                {
+                    newProcessor.SeedState(imageProcessor);
+                }
 
                 ConfigureProcessorDynamics(newProcessor);
                 ApplyProfileOrCalibration(newProcessor);
@@ -731,62 +703,29 @@ namespace AmbilightEngine
         }
 
         private CaptureZone[] BuildZones(
-    int width,
-    int height,
-    BlackBarInsets insets = default)
+            int width,
+            int height,
+            BlackBarInsets insets = default)
         {
-            int effectiveWidth = width - insets.Left - insets.Right;
-            int effectiveHeight = height - insets.Top - insets.Bottom;
-
-            if (effectiveWidth <= 0 || effectiveHeight <= 0)
-            {
-                insets = BlackBarInsets.None;
-                effectiveWidth = width;
-                effectiveHeight = height;
-            }
-
-            int effectiveSamplingDepth = Math.Min(
-                settings.SamplingDepth,
-                Math.Min(effectiveWidth, effectiveHeight));
-
-            effectiveSamplingDepth = Math.Max(1, effectiveSamplingDepth);
-
-            Debug.WriteLine(
-                $"[DIAG] BuildZones: ekran={width}x{height}, " +
-                $"insets={insets}, obszar={effectiveWidth}x{effectiveHeight}, " +
-                $"offsetX={insets.Left}, offsetY={insets.Top}");
-
-            if (settings.UseCustomZoneLayout)
-            {
-                return ZoneMapGenerator.Generate(
-                    effectiveWidth,
-                    effectiveHeight,
-                    settings.TopLedCount,
-                    settings.BottomLedCount,
-                    settings.LeftLedCount,
-                    settings.RightLedCount,
-                    effectiveSamplingDepth,
-                    settings.ZoneStartCorner,
-                    settings.ZoneStripDirection,
-                    settings.ZoneShiftOffset,
-                    settings.ExcludedLedIndices,
-                    offsetX: insets.Left,
-                    offsetY: insets.Top);
-            }
-
-            return ZoneMapGenerator.Generate(
-                effectiveWidth,
-                effectiveHeight,
-                settings.LedCount,
-                effectiveSamplingDepth,
-                settings.ZoneStartCorner,
-                settings.ZoneStripDirection,
-                offsetX: insets.Left,
-                offsetY: insets.Top);
+            return processorConfigurator.BuildZones(settings, width, height, insets);
         }
 
         private void OnBlackBarInsetsChanged(BlackBarInsets insets)
         {
+            // Jeśli aktywny jest GPU Downscaling, przeliczamy wykryte czarne pasy z rozdzielczości
+            // przeskalowanej z powrotem na natywną przestrzeń stref monitora.
+            if (captureEngine is { IsGpuDownscalingActive: true, OutputWidth: > 0, OutputHeight: > 0 } &&
+                lastCapturedWidth > 0 && lastCapturedHeight > 0)
+            {
+                double sx = lastCapturedWidth / (double)captureEngine.OutputWidth;
+                double sy = lastCapturedHeight / (double)captureEngine.OutputHeight;
+                insets = new BlackBarInsets(
+                    (int)Math.Round(insets.Top * sy),
+                    (int)Math.Round(insets.Bottom * sy),
+                    (int)Math.Round(insets.Left * sx),
+                    (int)Math.Round(insets.Right * sx));
+            }
+
             currentInsets = insets;
 
             if (!IsCapturing || lastCapturedWidth == 0 || lastCapturedHeight == 0)
@@ -807,7 +746,10 @@ namespace AmbilightEngine
                 // black barów - co dawało realny, widoczny skok do czerni i płynny powrót
                 // (efekt "mrygnięcia"). SeedState kopiuje stan wygładzania ze starego
                 // processora, więc zmiana geometrii stref nie przerywa płynności światła.
-                newProcessor.SeedState(imageProcessor);
+                if (imageProcessor is not null)
+                {
+                    newProcessor.SeedState(imageProcessor);
+                }
 
                 ConfigureProcessorDynamics(newProcessor);
                 ApplyProfileOrCalibration(newProcessor);

@@ -32,13 +32,55 @@ namespace AmbilightEngine.Core.Capture
         private GraphicsCaptureSession? captureSession;
         private ID3D11Texture2D? stagingTexture;
 
+        // Zasoby sprzętowego skalowania na GPU (ID3D11VideoProcessor) - redukują transfer GPU->CPU >100x.
+        private ID3D11VideoDevice? videoDevice;
+        private ID3D11VideoContext? videoContext;
+        private ID3D11VideoProcessorEnumerator? videoProcessorEnumerator;
+        private ID3D11VideoProcessor? videoProcessor;
+        private ID3D11VideoProcessorOutputView? videoProcessorOutputView;
+        private ID3D11Texture2D? downscaleTargetTexture;
+        private bool isGpuDownscalingActive;
+
         private readonly object frameLock = new object();
         private bool isRunning;
         private int currentWidth;
         private int currentHeight;
+        private int outputWidth;
+        private int outputHeight;
 
         public event ICaptureSource.FrameCapturedHandler? OnFrameCaptured;
         public bool IsBorderRequired { get; set; } = true;
+        public bool EnableGpuDownscaling { get; set; } = true;
+        public int DownscaleMaxWidth { get; set; } = 320;
+        public int DownscaleMaxHeight { get; set; } = 180;
+        public int SourceWidth => currentWidth;
+        public int SourceHeight => currentHeight;
+        public int OutputWidth => outputWidth;
+        public int OutputHeight => outputHeight;
+        public bool IsGpuDownscalingActive => isGpuDownscalingActive;
+
+        public static (int Width, int Height) CalculateDownscaledSize(
+            int sourceWidth,
+            int sourceHeight,
+            int maxWidth,
+            int maxHeight,
+            bool enabled = true)
+        {
+            if (!enabled || sourceWidth <= 0 || sourceHeight <= 0 || maxWidth <= 0 || maxHeight <= 0)
+            {
+                return (Math.Max(1, sourceWidth), Math.Max(1, sourceHeight));
+            }
+
+            if (sourceWidth <= maxWidth && sourceHeight <= maxHeight)
+            {
+                return (sourceWidth, sourceHeight);
+            }
+
+            double scale = Math.Min(maxWidth / (double)sourceWidth, maxHeight / (double)sourceHeight);
+            int w = Math.Max(2, ((int)Math.Round(sourceWidth * scale)) & ~1);
+            int h = Math.Max(2, ((int)Math.Round(sourceHeight * scale)) & ~1);
+            return (w, h);
+        }
         public WgcCaptureEngine()
         {
             InitializeDirectX();
@@ -70,6 +112,8 @@ namespace AmbilightEngine.Core.Capture
 
                 d3dDevice = device;
                 d3dContext = context;
+                videoDevice = d3dDevice.QueryInterfaceOrNull<ID3D11VideoDevice>();
+                videoContext = d3dContext.QueryInterfaceOrNull<ID3D11VideoContext>();
 
                 winrtDevice = Direct3D11Helper.CreateDirect3DDeviceFromD3D11Device(d3dDevice);
             }
@@ -162,19 +206,77 @@ namespace AmbilightEngine.Core.Capture
 
             using var sourceTexture = Direct3D11Helper.GetD3D11Texture2DFromWinRTFrame(frame.Surface);
 
-            d3dContext.CopyResource(stagingTexture, sourceTexture);
+            if (isGpuDownscalingActive &&
+                videoDevice != null &&
+                videoContext != null &&
+                videoProcessorEnumerator != null &&
+                videoProcessor != null &&
+                videoProcessorOutputView != null &&
+                downscaleTargetTexture != null)
+            {
+                try
+                {
+                    var inputViewDesc = new VideoProcessorInputViewDescription
+                    {
+                        FourCC = 0,
+                        ViewDimension = VideoProcessorInputViewDimension.Texture2D,
+                        Texture2D = new Texture2DVideoProcessorInputView
+                        {
+                            MipSlice = 0,
+                            ArraySlice = 0
+                        }
+                    };
+
+                    videoDevice.CreateVideoProcessorInputView(
+                        sourceTexture,
+                        videoProcessorEnumerator,
+                        inputViewDesc,
+                        out ID3D11VideoProcessorInputView inputView);
+
+                    using (inputView)
+                    {
+                        var stream = new VideoProcessorStream
+                        {
+                            Enable = true,
+                            InputSurface = inputView
+                        };
+
+                        videoContext.VideoProcessorBlt(
+                            videoProcessor,
+                            videoProcessorOutputView,
+                            0,
+                            1,
+                            new[] { stream });
+                    }
+
+                    d3dContext.CopyResource(stagingTexture, downscaleTargetTexture);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine(
+                        $"[DIAG] WgcCaptureEngine: GPU Downscaling fallback do pełnej rozdzielczości ({ex.Message})");
+                    DisableGpuDownscalingAndRecreateStaging();
+                    d3dContext.CopyResource(stagingTexture, sourceTexture);
+                }
+            }
+            else
+            {
+                d3dContext.CopyResource(stagingTexture, sourceTexture);
+            }
 
             MappedSubresource mappedResource = d3dContext.Map(stagingTexture, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
 
             try
             {
                 int stride = (int)mappedResource.RowPitch;
-                int totalBytes = stride * currentHeight;
+                int effectiveWidth = outputWidth > 0 ? outputWidth : currentWidth;
+                int effectiveHeight = outputHeight > 0 ? outputHeight : currentHeight;
+                int totalBytes = stride * effectiveHeight;
 
                 unsafe
                 {
                     var rawPixels = new ReadOnlySpan<byte>(mappedResource.DataPointer.ToPointer(), totalBytes);
-                    OnFrameCaptured?.Invoke(rawPixels, currentWidth, currentHeight, stride);
+                    OnFrameCaptured?.Invoke(rawPixels, effectiveWidth, effectiveHeight, stride);
                 }
             }
             finally
@@ -187,12 +289,39 @@ namespace AmbilightEngine.Core.Capture
         {
             if (d3dDevice == null) return;
 
+            DisposeGpuDownscaleResources();
+
+            (int dstWidth, int dstHeight) = CalculateDownscaledSize(
+                width,
+                height,
+                DownscaleMaxWidth,
+                DownscaleMaxHeight,
+                EnableGpuDownscaling);
+
+            bool shouldDownscale = EnableGpuDownscaling &&
+                                   videoDevice != null &&
+                                   videoContext != null &&
+                                   (dstWidth < width || dstHeight < height);
+
+            if (shouldDownscale && TryInitializeGpuDownscaler(width, height, dstWidth, dstHeight))
+            {
+                outputWidth = dstWidth;
+                outputHeight = dstHeight;
+                isGpuDownscalingActive = true;
+            }
+            else
+            {
+                outputWidth = width;
+                outputHeight = height;
+                isGpuDownscalingActive = false;
+            }
+
             stagingTexture?.Dispose();
 
             var textureDesc = new Texture2DDescription
             {
-                Width = (uint)width,
-                Height = (uint)height,
+                Width = (uint)outputWidth,
+                Height = (uint)outputHeight,
                 MipLevels = 1,
                 ArraySize = 1,
                 Format = Format.B8G8R8A8_UNorm,
@@ -205,10 +334,109 @@ namespace AmbilightEngine.Core.Capture
             stagingTexture = d3dDevice.CreateTexture2D(textureDesc);
         }
 
+        private bool TryInitializeGpuDownscaler(int srcWidth, int srcHeight, int dstWidth, int dstHeight)
+        {
+            if (d3dDevice == null || videoDevice == null) return false;
+
+            try
+            {
+                var targetDesc = new Texture2DDescription
+                {
+                    Width = (uint)dstWidth,
+                    Height = (uint)dstHeight,
+                    MipLevels = 1,
+                    ArraySize = 1,
+                    Format = Format.B8G8R8A8_UNorm,
+                    SampleDescription = new SampleDescription(1, 0),
+                    Usage = ResourceUsage.Default,
+                    BindFlags = BindFlags.RenderTarget,
+                    CPUAccessFlags = CpuAccessFlags.None
+                };
+
+                downscaleTargetTexture = d3dDevice.CreateTexture2D(targetDesc);
+
+                var contentDesc = new VideoProcessorContentDescription
+                {
+                    InputFrameFormat = VideoFrameFormat.Progressive,
+                    InputWidth = (uint)srcWidth,
+                    InputHeight = (uint)srcHeight,
+                    OutputWidth = (uint)dstWidth,
+                    OutputHeight = (uint)dstHeight,
+                    Usage = VideoUsage.PlaybackNormal
+                };
+
+                videoDevice.CreateVideoProcessorEnumerator(ref contentDesc, out videoProcessorEnumerator);
+                videoDevice.CreateVideoProcessor(videoProcessorEnumerator, 0, out videoProcessor);
+
+                var outputViewDesc = new VideoProcessorOutputViewDescription
+                {
+                    ViewDimension = VideoProcessorOutputViewDimension.Texture2D,
+                    Texture2D = new Texture2DVideoProcessorOutputView { MipSlice = 0 }
+                };
+
+                videoDevice.CreateVideoProcessorOutputView(
+                    downscaleTargetTexture,
+                    videoProcessorEnumerator,
+                    outputViewDesc,
+                    out videoProcessorOutputView);
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"[DIAG] WgcCaptureEngine: GPU Downscaling aktywny ({srcWidth}x{srcHeight} -> {dstWidth}x{dstHeight}).");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"[DIAG] WgcCaptureEngine: nie udało się zainicjalizować GPU Downscalingu ({ex.Message}) - używam pełnej rozdzielczości.");
+                DisposeGpuDownscaleResources();
+                return false;
+            }
+        }
+
+        private void DisableGpuDownscalingAndRecreateStaging()
+        {
+            DisposeGpuDownscaleResources();
+            isGpuDownscalingActive = false;
+            outputWidth = currentWidth;
+            outputHeight = currentHeight;
+
+            if (d3dDevice == null) return;
+
+            stagingTexture?.Dispose();
+            var textureDesc = new Texture2DDescription
+            {
+                Width = (uint)currentWidth,
+                Height = (uint)currentHeight,
+                MipLevels = 1,
+                ArraySize = 1,
+                Format = Format.B8G8R8A8_UNorm,
+                SampleDescription = new SampleDescription(1, 0),
+                Usage = ResourceUsage.Staging,
+                BindFlags = BindFlags.None,
+                CPUAccessFlags = CpuAccessFlags.Read
+            };
+            stagingTexture = d3dDevice.CreateTexture2D(textureDesc);
+        }
+
+        private void DisposeGpuDownscaleResources()
+        {
+            videoProcessorOutputView?.Dispose();
+            videoProcessorOutputView = null;
+            videoProcessor?.Dispose();
+            videoProcessor = null;
+            videoProcessorEnumerator?.Dispose();
+            videoProcessorEnumerator = null;
+            downscaleTargetTexture?.Dispose();
+            downscaleTargetTexture = null;
+        }
+
         public void Dispose()
         {
             Stop();
+            DisposeGpuDownscaleResources();
             stagingTexture?.Dispose();
+            videoContext?.Dispose();
+            videoDevice?.Dispose();
             d3dContext?.Dispose();
             d3dDevice?.Dispose();
             winrtDevice?.Dispose();
