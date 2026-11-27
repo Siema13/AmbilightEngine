@@ -20,11 +20,11 @@ namespace AmbilightEngine.Controls
     {
         private const int NominalScreenWidth = 1920;
         private const int NominalScreenHeight = 1080;
-        private const float MonitorWidth = 312f;
-        private const float MonitorHeight = 176f;
-        private const float GlowBlurAmount = 38f;
-        private const float GlowSpotRadiusX = 36f;
-        private const float GlowSpotRadiusY = 30f;
+        private const float MonitorWidth = 304f;
+        private const float MonitorHeight = 172f;
+        private const float GlowBlurAmount = 26f;
+        private const float GlowSpotRadiusX = 24f;
+        private const float GlowSpotRadiusY = 20f;
 
         private readonly DispatcherQueue dispatcherQueue;
 

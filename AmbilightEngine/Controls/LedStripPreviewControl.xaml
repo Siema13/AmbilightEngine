@@ -30,10 +30,10 @@
                        VerticalAlignment="Center" />
         </StackPanel>
 
-        <!-- Obszar podglądu: warstwa 1 = GPU GaussianBlur (Win2D) na pełnej szerokości,
-             warstwa 2 = ekran monitora -->
+        <!-- Obszar podglądu: zapas przestrzeni z każdej strony, aby GaussianBlur wygasł
+             całkowicie do zera przed krawędzią kontrolki (zero obciętych ramek) -->
         <Grid Grid.Row="1"
-              Height="286"
+              Height="336"
               HorizontalAlignment="Stretch">
 
             <win2d:CanvasControl x:Name="GlowCanvas"
@@ -41,8 +41,8 @@
                                  HorizontalAlignment="Stretch"
                                  VerticalAlignment="Stretch" />
 
-            <Border Width="312"
-                    Height="176"
+            <Border Width="304"
+                    Height="172"
                     CornerRadius="14"
                     Background="#F20B0C11"
                     BorderBrush="#38FFFFFF"
