@@ -151,12 +151,13 @@
                                        FontWeight="SemiBold"
                                        FontSize="13" />
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Button Content="Cyberpunk" Tag="Cyberpunk" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
-                                <Button Content="Ogień" Tag="Fire" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
-                                <Button Content="Zorza" Tag="Aurora" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
-                                <Button Content="Ocean" Tag="Ocean" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
-                                <Button Content="Zachód" Tag="Sunset" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
-                                <Button Content="Neon" Tag="NeonMatrix" Click="ColorPaletteButton_Click" Padding="10,5" FontSize="11" />
+                                <Button Content="Cyberpunk" Tag="Cyberpunk" Click="ColorPaletteButton_Click" Padding="8,5" FontSize="11" />
+                                <Button Content="Ogień" Tag="Fire" Click="ColorPaletteButton_Click" Padding="8,5" FontSize="11" />
+                                <Button Content="Zorza" Tag="Aurora" Click="ColorPaletteButton_Click" Padding="8,5" FontSize="11" />
+                                <Button Content="Ocean" Tag="Ocean" Click="ColorPaletteButton_Click" Padding="8,5" FontSize="11" />
+                                <Button Content="Zachód" Tag="Sunset" Click="ColorPaletteButton_Click" Padding="8,5" FontSize="11" />
+                                <Button Content="Neon" Tag="NeonMatrix" Click="ColorPaletteButton_Click" Padding="8,5" FontSize="11" />
+                                <Button Content="Classic VU" Tag="ClassicVu" Click="ColorPaletteButton_Click" Padding="8,5" FontSize="11" />
                             </StackPanel>
 
                             <Grid ColumnSpacing="12">
@@ -203,6 +204,32 @@
                                     </Button>
                                 </StackPanel>
                             </Grid>
+
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="4" HorizontalAlignment="Center">
+                                    <TextBlock Text="VU Start" Foreground="#CBD5E1" FontSize="11" HorizontalAlignment="Center" />
+                                    <Button x:Name="VuStartColorButton" Width="34" Height="34" CornerRadius="17" BorderThickness="1.5" BorderBrush="#88FFFFFF">
+                                        <Button.Flyout><Flyout><ColorPicker x:Name="VuStartColorPicker" IsAlphaEnabled="False" IsMoreButtonVisible="False" ColorChanged="ManualColorPicker_ColorChanged" /></Flyout></Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Center">
+                                    <TextBlock Text="VU Środek" Foreground="#CBD5E1" FontSize="11" HorizontalAlignment="Center" />
+                                    <Button x:Name="VuMidColorButton" Width="34" Height="34" CornerRadius="17" BorderThickness="1.5" BorderBrush="#88FFFFFF">
+                                        <Button.Flyout><Flyout><ColorPicker x:Name="VuMidColorPicker" IsAlphaEnabled="False" IsMoreButtonVisible="False" ColorChanged="ManualColorPicker_ColorChanged" /></Flyout></Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="4" HorizontalAlignment="Center">
+                                    <TextBlock Text="VU Szczyt" Foreground="#CBD5E1" FontSize="11" HorizontalAlignment="Center" />
+                                    <Button x:Name="VuPeakColorButton" Width="34" Height="34" CornerRadius="17" BorderThickness="1.5" BorderBrush="#88FFFFFF">
+                                        <Button.Flyout><Flyout><ColorPicker x:Name="VuPeakColorPicker" IsAlphaEnabled="False" IsMoreButtonVisible="False" ColorChanged="ManualColorPicker_ColorChanged" /></Flyout></Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -244,6 +271,7 @@
                                 <ComboBoxItem Content="Audio Meteor (kometa w rytm)" Tag="MeteorAudio" />
                                 <ComboBoxItem Content="Dual Clash (bas vs wysokie tony)" Tag="DualBandClash" />
                                 <ComboBoxItem Content="Audio Plasma (organiczne fale)" Tag="PlasmaAudio" />
+                                <ComboBoxItem Content="Classic VU (Zielony → Żółty → Czerwony)" Tag="ClassicVu" />
                             </ComboBox>
 
                             <TextBlock x:Name="AudioModeDescriptionText"
@@ -282,7 +310,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="Położenie środka / startu na ekranie (kliknij lub przeciągnij)" Foreground="#CBD5E1" FontSize="12" />
-                                    <TextBlock x:Name="StripOffsetValueText" Grid.Column="1" Foreground="White" FontSize="12" Text="16%" />
+                                    <TextBlock x:Name="StripOffsetValueText" Grid.Column="1" Foreground="White" FontSize="12" Text="0%" />
                                 </Grid>
 
                                 <Border Background="#0B0E14" CornerRadius="10" BorderBrush="#1EFFFFFF" BorderThickness="1" Height="150">
@@ -298,9 +326,9 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Slider x:Name="StripOffsetSlider" Minimum="0" Maximum="100" StepFrequency="1" Value="16"
+                                    <Slider x:Name="StripOffsetSlider" Minimum="0" Maximum="100" StepFrequency="1" Value="0"
                                             ValueChanged="StripOffsetSlider_ValueChanged" />
-                                    <Button Grid.Column="1" Content="Domyślny (16%)" Click="ResetStripOffsetButton_Click" Padding="8,3" FontSize="11" />
+                                    <Button Grid.Column="1" Content="Środek dołu (0%)" Click="ResetStripOffsetButton_Click" Padding="8,3" FontSize="11" />
                                 </Grid>
                             </StackPanel>
                         </StackPanel>

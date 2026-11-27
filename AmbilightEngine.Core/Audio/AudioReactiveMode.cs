@@ -84,6 +84,9 @@ namespace AmbilightEngine.Core.Audio
         DualBandClash,
 
         // Audio Plazma - organiczne fale kolorów przyspieszane głośnością.
-        PlasmaAudio
+        PlasmaAudio,
+
+        // Klasyczny wskaźnik VU (Zielony -> Żółty -> Czerwony, lub własne kolory Start -> Środek -> Szczyt).
+        ClassicVu
     }
 }

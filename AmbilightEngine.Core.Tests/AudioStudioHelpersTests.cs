@@ -30,6 +30,7 @@ public sealed class AudioStudioHelpersTests
     [InlineData("Aurora")]
     [InlineData("Ocean")]
     [InlineData("Sunset")]
+    [InlineData("ClassicVu")]
     [InlineData("NeonMatrix")]
     public void ApplyColorPalette_SetsPrimaryAndBandColors(string palette)
     {
@@ -108,6 +109,7 @@ public sealed class AudioStudioHelpersTests
     [InlineData(AudioReactiveMode.MeteorAudio)]
     [InlineData(AudioReactiveMode.DualBandClash)]
     [InlineData(AudioReactiveMode.PlasmaAudio)]
+    [InlineData(AudioReactiveMode.ClassicVu)]
     public void NewAudioModes_GenerateValidLitOutput(AudioReactiveMode mode)
     {
         var spectrum = new float[AudioAnalyzer.SpectrumBinCount];

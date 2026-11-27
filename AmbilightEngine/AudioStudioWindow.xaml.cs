@@ -72,7 +72,8 @@ public sealed partial class AudioStudioWindow : Window
         [AudioReactiveMode.EqualizerBands] = "8 wyraźnych pasm korektora graficznego od basu po wysokie tony.",
         [AudioReactiveMode.MeteorAudio] = "Świecący meteor przyspieszający wraz z głośnością i beatem.",
         [AudioReactiveMode.DualBandClash] = "Bas i wysokie tony napływają z przeciwnych stron i spotykają się na pasku.",
-        [AudioReactiveMode.PlasmaAudio] = "Organiczne fale kolorów falujące w rytm muzyki."
+        [AudioReactiveMode.PlasmaAudio] = "Organiczne fale kolorów falujące w rytm muzyki.",
+        [AudioReactiveMode.ClassicVu] = "Klasyczny wskaźnik VU (Zielony → Żółty → Czerwony lub własne kolory Start/Środek/Szczyt)."
     };
 
     private readonly MainWindow ownerWindow;
@@ -231,7 +232,7 @@ public sealed partial class AudioStudioWindow : Window
         isSyncingUi = true;
         try
         {
-            AudioModeComboBox.SelectedIndex = Math.Clamp((int)workingMode, 0, 19);
+            AudioModeComboBox.SelectedIndex = Math.Clamp((int)workingMode, 0, 20);
             AudioModeDescriptionText.Text = ModeDescriptions.TryGetValue(workingMode, out string? desc) ? desc : string.Empty;
 
             AudioDirectionComboBox.SelectedIndex = Math.Clamp((int)workingSettings.Direction, 0, 3);
@@ -283,6 +284,9 @@ public sealed partial class AudioStudioWindow : Window
         SetColorButton(BassColorButton, BassColorPicker, workingSettings.BassColorR, workingSettings.BassColorG, workingSettings.BassColorB);
         SetColorButton(MidColorButton, MidColorPicker, workingSettings.MidColorR, workingSettings.MidColorG, workingSettings.MidColorB);
         SetColorButton(TrebleColorButton, TrebleColorPicker, workingSettings.TrebleColorR, workingSettings.TrebleColorG, workingSettings.TrebleColorB);
+        SetColorButton(VuStartColorButton, VuStartColorPicker, workingSettings.VuStartColorR, workingSettings.VuStartColorG, workingSettings.VuStartColorB);
+        SetColorButton(VuMidColorButton, VuMidColorPicker, workingSettings.VuMidColorR, workingSettings.VuMidColorG, workingSettings.VuMidColorB);
+        SetColorButton(VuPeakColorButton, VuPeakColorPicker, workingSettings.VuPeakColorR, workingSettings.VuPeakColorG, workingSettings.VuPeakColorB);
     }
 
     private static void SetColorButton(Button button, ColorPicker picker, byte r, byte g, byte b)
@@ -551,6 +555,27 @@ public sealed partial class AudioStudioWindow : Window
             workingSettings.TrebleColorB = c.B;
             TrebleColorButton.Background = new SolidColorBrush(c);
         }
+        else if (sender == VuStartColorPicker)
+        {
+            workingSettings.VuStartColorR = c.R;
+            workingSettings.VuStartColorG = c.G;
+            workingSettings.VuStartColorB = c.B;
+            VuStartColorButton.Background = new SolidColorBrush(c);
+        }
+        else if (sender == VuMidColorPicker)
+        {
+            workingSettings.VuMidColorR = c.R;
+            workingSettings.VuMidColorG = c.G;
+            workingSettings.VuMidColorB = c.B;
+            VuMidColorButton.Background = new SolidColorBrush(c);
+        }
+        else if (sender == VuPeakColorPicker)
+        {
+            workingSettings.VuPeakColorR = c.R;
+            workingSettings.VuPeakColorG = c.G;
+            workingSettings.VuPeakColorB = c.B;
+            VuPeakColorButton.Background = new SolidColorBrush(c);
+        }
 
         PushChangesToEngine();
     }
@@ -559,7 +584,7 @@ public sealed partial class AudioStudioWindow : Window
     {
         if (isSyncingUi) return;
 
-        workingMode = (AudioReactiveMode)Math.Clamp(AudioModeComboBox.SelectedIndex, 0, 19);
+        workingMode = (AudioReactiveMode)Math.Clamp(AudioModeComboBox.SelectedIndex, 0, 20);
         AudioModeDescriptionText.Text = ModeDescriptions.TryGetValue(workingMode, out string? desc) ? desc : string.Empty;
         PushChangesToEngine();
     }
@@ -600,10 +625,11 @@ public sealed partial class AudioStudioWindow : Window
 
     private void ResetStripOffsetButton_Click(object sender, RoutedEventArgs e)
     {
-        StripOffsetSlider.Value = 16;
+        StripOffsetSlider.Value = 0;
     }
 
-    private int GetBaseMarkerPercent() => 0;
+    // Bazowe 16% obwodu = środek dołu ekranu odpowiada 0% na suwaku użytkownika.
+    private int GetBaseMarkerPercent() => 16;
 
     private static Point GetPerimeterPointForFraction(double frac, float left, float top, float rectW, float rectH)
     {

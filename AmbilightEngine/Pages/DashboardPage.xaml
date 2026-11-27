@@ -611,6 +611,7 @@
                                     <ComboBoxItem Content="Audio Meteor" Tag="MeteorAudio" />
                                     <ComboBoxItem Content="Dual Clash (Bas vs Wysokie)" Tag="DualBandClash" />
                                     <ComboBoxItem Content="Audio Plasma" Tag="PlasmaAudio" />
+                                    <ComboBoxItem Content="Classic VU (Zielony → Żółty → Czerwony)" Tag="ClassicVu" />
                                 </ComboBox>
 
                                 <TextBlock x:Name="AudioEffectDescriptionText"

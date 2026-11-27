@@ -120,7 +120,21 @@ namespace AmbilightEngine.Core.Audio
         public int SegmentCount { get; set; } = 1;
 
         // Ręczne przesunięcie punktu początkowego / środka symetrii na obwodzie paska (0..100%).
-        public int StripOffsetPercent { get; set; } = 16;
+        // 0% odpowiada domyślnemu środkowi u dołu ekranu (bazowe 16% obwodu).
+        public int StripOffsetPercent { get; set; } = 0;
+
+        // Kolory skali dla klasycznego VU i trybów gradientowych (domyślnie Zielony -> Żółty -> Czerwony).
+        public byte VuStartColorR { get; set; } = 0;
+        public byte VuStartColorG { get; set; } = 235;
+        public byte VuStartColorB { get; set; } = 60;
+
+        public byte VuMidColorR { get; set; } = 255;
+        public byte VuMidColorG { get; set; } = 215;
+        public byte VuMidColorB { get; set; } = 0;
+
+        public byte VuPeakColorR { get; set; } = 255;
+        public byte VuPeakColorG { get; set; } = 25;
+        public byte VuPeakColorB { get; set; } = 25;
 
         // Ograniczenia jasności końcowej w procentach. Minimum tworzy stałe delikatne
         // podświetlenie (kolorem podstawowym) tam, gdzie efekt jest czarny, maksimum ogranicza

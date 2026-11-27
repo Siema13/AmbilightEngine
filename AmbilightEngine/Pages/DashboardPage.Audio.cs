@@ -89,7 +89,8 @@ public sealed partial class DashboardPage
         [AudioReactiveMode.EqualizerBands] = "8 wyraźnych pasm korektora graficznego od basu po wysokie tony.",
         [AudioReactiveMode.MeteorAudio] = "Świecący meteor przyspieszający wraz z głośnością i beatem.",
         [AudioReactiveMode.DualBandClash] = "Bas i wysokie tony napływają z przeciwnych stron i spotykają się na pasku.",
-        [AudioReactiveMode.PlasmaAudio] = "Organiczne fale kolorów falujące w rytm muzyki."
+        [AudioReactiveMode.PlasmaAudio] = "Organiczne fale kolorów falujące w rytm muzyki.",
+        [AudioReactiveMode.ClassicVu] = "Klasyczny wskaźnik VU (Zielony → Żółty → Czerwony lub własne kolory Start/Środek/Szczyt)."
     };
 
     // Suwaki sekcji "Pasma i dynamika".

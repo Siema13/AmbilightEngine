@@ -159,6 +159,9 @@ namespace AmbilightEngine.Core.Audio
                 case "Sunset":
                     SetColors(s, (255, 130, 40), (160, 35, 120), (255, 65, 30), (255, 155, 45), (210, 60, 155));
                     break;
+                case "ClassicVu":
+                    SetColors(s, (0, 235, 60), (255, 25, 25), (0, 235, 60), (255, 215, 0), (255, 25, 25));
+                    break;
                 case "NeonMatrix":
                 default:
                     SetColors(s, (40, 255, 100), (0, 70, 35), (0, 255, 70), (120, 255, 40), (0, 230, 180));
@@ -193,6 +196,18 @@ namespace AmbilightEngine.Core.Audio
             s.TrebleColorR = treble.R;
             s.TrebleColorG = treble.G;
             s.TrebleColorB = treble.B;
+
+            s.VuStartColorR = bass.R;
+            s.VuStartColorG = bass.G;
+            s.VuStartColorB = bass.B;
+
+            s.VuMidColorR = mid.R;
+            s.VuMidColorG = mid.G;
+            s.VuMidColorB = mid.B;
+
+            s.VuPeakColorR = treble.R;
+            s.VuPeakColorG = treble.G;
+            s.VuPeakColorB = treble.B;
         }
 
         /// <summary>

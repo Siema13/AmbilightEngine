@@ -113,6 +113,7 @@ namespace AmbilightEngine.Core.Audio
                 AudioReactiveMode.MeteorAudio => GenerateMeteorAudioFrame(conditioned, settings, deltaSeconds),
                 AudioReactiveMode.DualBandClash => GenerateDualBandClashFrame(conditioned, settings),
                 AudioReactiveMode.PlasmaAudio => GeneratePlasmaAudioFrame(conditioned, settings, deltaSeconds),
+                AudioReactiveMode.ClassicVu => GenerateClassicVuFrame(conditioned, settings, deltaSeconds),
                 _ => GenerateVuMeterFrame(conditioned, settings)
             };
 
@@ -223,7 +224,9 @@ namespace AmbilightEngine.Core.Audio
                 result = ApplyDirection(result, settings.Direction);
             }
 
-            int offsetPercent = ((settings.StripOffsetPercent % 100) + 100) % 100;
+            // Bazowe 16% ustawia 0% użytkownika na środku dolnej krawędzi ekranu we wszystkich trybach.
+            const int DefaultBaseOffsetPercent = 16;
+            int offsetPercent = ((DefaultBaseOffsetPercent + settings.StripOffsetPercent) % 100 + 100) % 100;
             if (offsetPercent != 0)
             {
                 result = ApplyStripOffset(result, offsetPercent);
@@ -274,13 +277,13 @@ namespace AmbilightEngine.Core.Audio
                         break;
 
                     case AudioEffectDirection.MirrorEdges:
-                        // Od punktu startu (0% + StripOffsetPercent) na zewnątrz.
-                        sourceIndex = (int)Math.Round(Math.Clamp(cyclicDist, 0.0, 1.0) * (length - 1));
+                        // Schodzi się z przeciwnej strony do znacznika ŚRODEK.
+                        sourceIndex = (int)Math.Round(Math.Clamp(1.0 - cyclicDist, 0.0, 1.0) * (length - 1));
                         break;
 
                     case AudioEffectDirection.MirrorCenter:
-                        // Schodzi się / rozchodzi względem środka w (0% + StripOffsetPercent).
-                        sourceIndex = (int)Math.Round(Math.Clamp(1.0 - cyclicDist, 0.0, 1.0) * (length - 1));
+                        // Startuje od znacznika ŚRODEK i rośnie na boki ku górze.
+                        sourceIndex = (int)Math.Round(Math.Clamp(cyclicDist, 0.0, 1.0) * (length - 1));
                         break;
 
                     default:
@@ -965,6 +968,44 @@ namespace AmbilightEngine.Core.Audio
                 double x = led / (double)Math.Max(1, ledCount - 1) * Math.PI * 3.0;
                 double v = 0.5 + 0.5 * Math.Sin(x + plasmaPhase) * Math.Cos(x * 0.6 - plasmaPhase * 0.7);
                 frame[led] = ScaleColor(LerpColor(secondary, primary, (float)v), brightness);
+            }
+
+            return frame;
+        }
+
+        private RgbColor[] GenerateClassicVuFrame(AudioSpectrumFrame audioFrame, AudioReactiveSettings settings, double deltaSeconds)
+        {
+            var frame = new RgbColor[ledCount];
+            float level = Math.Clamp(audioFrame.Rms * 1.45f, 0f, 1f);
+            barPeakLevel = level >= barPeakLevel
+                ? level
+                : Math.Max(0f, barPeakLevel - Math.Clamp(settings.BarPeakFallPerSecond, 0.05f, 5f) * (float)deltaSeconds);
+
+            int litCount = (int)Math.Round(level * ledCount);
+            int peakIdx = Math.Clamp((int)Math.Round(barPeakLevel * (ledCount - 1)), 0, Math.Max(0, ledCount - 1));
+
+            var vuStart = new RgbColor(settings.VuStartColorR, settings.VuStartColorG, settings.VuStartColorB);
+            var vuMid = new RgbColor(settings.VuMidColorR, settings.VuMidColorG, settings.VuMidColorB);
+            var vuPeak = new RgbColor(settings.VuPeakColorR, settings.VuPeakColorG, settings.VuPeakColorB);
+
+            for (int led = 0; led < ledCount; led++)
+            {
+                if (led < litCount)
+                {
+                    float pos = led / (float)Math.Max(1, ledCount - 1);
+                    frame[led] = pos < 0.55f
+                        ? LerpColor(vuStart, vuMid, pos / 0.55f)
+                        : LerpColor(vuMid, vuPeak, (pos - 0.55f) / 0.45f);
+                }
+                else
+                {
+                    frame[led] = new RgbColor(0, 0, 0);
+                }
+            }
+
+            if (barPeakLevel > 0.02f && ledCount > 0)
+            {
+                frame[peakIdx] = vuPeak;
             }
 
             return frame;
