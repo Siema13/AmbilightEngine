@@ -653,6 +653,37 @@
                             <TextBlock Text="Łuna pojawia się tylko wtedy, gdy wszystkie strefy są poniżej progu czerni. Przejście do i z łuny jest wygładzane wybranym algorytmem."
                        Style="{StaticResource SectionSubTextStyle}" />
                         </StackPanel>
+
+                        <MenuFlyoutSeparator Margin="0,4" />
+
+                        <TextBlock Text="Low-FPS Watchdog (ochrona przed przycięciami)"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <ToggleSwitch x:Name="LowFpsWatchdogToggle"
+                                      Header="Reaguj na długie przerwy w klatkach"
+                                      OnContent="Włączony"
+                                      OffContent="Wyłączony"
+                                      Toggled="LowFpsWatchdogToggle_Toggled" />
+                        <StackPanel x:Name="LowFpsWatchdogPanel" Spacing="10">
+                            <ComboBox x:Name="LowFpsWatchdogActionComboBox"
+                                      Header="Akcja przy przycięciu / braku klatek"
+                                      HorizontalAlignment="Stretch"
+                                      Style="{StaticResource SettingsComboBoxStyle}"
+                                      SelectionChanged="LowFpsWatchdogActionComboBox_SelectionChanged">
+                                <ComboBoxItem Content="Zamroź ostatni stabilny kolor" Tag="Freeze" />
+                                <ComboBoxItem Content="Płynnie wygaś diody" Tag="FadeOut" />
+                            </ComboBox>
+                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="72" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Próg przerwy klatek (ms)" Style="{StaticResource SliderLabelTextStyle}" />
+                                <TextBlock x:Name="LowFpsWatchdogThresholdValueText" Style="{StaticResource SliderValueTextStyle}" Text="1500 ms" />
+                            </Grid>
+                            <Slider x:Name="LowFpsWatchdogThresholdSlider"
+                                    Minimum="500" Maximum="10000" StepFrequency="100"
+                                    ValueChanged="LowFpsWatchdogThresholdSlider_ValueChanged" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border x:Name="DefaultProfileCard" Style="{StaticResource CardStyle}">

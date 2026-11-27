@@ -27,6 +27,8 @@ namespace AmbilightEngine
     public sealed partial class MainWindow : Window
     {
         private readonly StartupRegistrationService startupRegistrationService = new();
+        private readonly TrayIconBadgeService trayIconBadgeService = new();
+        private EngineRunState? lastTrayBadgeState;
         public GlobalHotkeyService? GlobalHotkeyService { get; private set; }
         public OsdNotificationService? OsdService { get; private set; }
         private DesktopAcrylicController? acrylicController;
@@ -280,8 +282,9 @@ namespace AmbilightEngine
                 return false;
             }
 
-            bool hasTrayArgument = args.Any(a => string.Equals(a, "--tray", StringComparison.OrdinalIgnoreCase));
-            return Settings.StartMinimizedToTray || hasTrayArgument;
+            // Ręczne uruchomienie .exe zawsze otwiera okno; start ukryty do zasobnika
+            // następuje wyłącznie z argumentem --tray (przekazywanym przez autostart Windows).
+            return args.Any(a => string.Equals(a, "--tray", StringComparison.OrdinalIgnoreCase));
         }
 
         public void NavigateToSettings()
@@ -763,17 +766,55 @@ namespace AmbilightEngine
                 _ => "Gotowy"
             };
 
-            if (RootGrid.Resources.TryGetValue("TrayIcon", out object trayObject) &&
-                trayObject is H.NotifyIcon.TaskbarIcon tray)
+            if (TrayIcon is not null)
             {
                 try
                 {
-                    tray.ToolTipText = $"Ambilight Engine - {statusText}";
+                    TrayIcon.ToolTipText = $"Ambilight Engine - {statusText}";
                 }
                 catch
                 {
                     // Ignorujemy błąd aktualizacji podpowiedzi, jeśli ikona w zasobniku nie została utworzona.
                 }
+
+                if (lastTrayBadgeState != status.State)
+                {
+                    lastTrayBadgeState = status.State;
+                    _ = UpdateTrayBadgeIconAsync(status.State);
+                }
+            }
+        }
+
+        private async System.Threading.Tasks.Task UpdateTrayBadgeIconAsync(EngineRunState state)
+        {
+            try
+            {
+                Uri? iconUri = await trayIconBadgeService.GetIconUriAsync(state);
+                if (iconUri is null)
+                {
+                    return;
+                }
+
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (lastTrayBadgeState != state || TrayIcon is null)
+                    {
+                        return;
+                    }
+
+                    try
+                    {
+                        TrayIcon.IconSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(iconUri);
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[DIAG] UpdateTrayBadgeIconAsync: {ex.Message}");
+                    }
+                });
+            }
+            catch
+            {
+                // Ignorujemy błąd generowania ikony statusu.
             }
         }
 
@@ -1232,19 +1273,19 @@ namespace AmbilightEngine
 
         private void RestoreWindow()
         {
-            ShowDashboardFromTray();
+            ShowAndFocusWindow();
+            isWindowVisible = true;
+
+            if (ContentFrame.Content is null)
+            {
+                NavView.SelectedItem = NavView.MenuItems[0];
+                ContentFrame.Navigate(typeof(DashboardPage));
+            }
         }
 
         private void ToggleWindowVisibility()
         {
-            if (isWindowVisible)
-            {
-                HideWindowToTray();
-            }
-            else
-            {
-                ShowDashboardFromTray();
-            }
+            RestoreWindow();
         }
 
         private void OpenSettingsFromTray()
@@ -1271,6 +1312,12 @@ namespace AmbilightEngine
 
         private void ShowAndFocusWindow()
         {
+            if (AppWindow.Presenter is OverlappedPresenter presenter &&
+                presenter.State == OverlappedPresenterState.Minimized)
+            {
+                presenter.Restore();
+            }
+
             AppWindow.Show();
             AppWindow.MoveInZOrderAtTop();
 

@@ -34,7 +34,7 @@
                                   Unchecked="StartWithWindowsCheckBox_Unchecked" />
 
                         <CheckBox x:Name="StartMinimizedToTrayCheckBox"
-                                  Content="Uruchamiaj zminimalizowane do zasobnika"
+                                  Content="Przy autostarcie Windows uruchamiaj zminimalizowane do zasobnika"
                                   Style="{StaticResource SettingsCheckBoxStyle}"
                                   Checked="StartMinimizedToTrayCheckBox_Checked"
                                   Unchecked="StartMinimizedToTrayCheckBox_Unchecked" />
@@ -45,7 +45,7 @@
                                   Checked="CloseToTrayCheckBox_Checked"
                                   Unchecked="CloseToTrayCheckBox_Unchecked" />
 
-                        <TextBlock Text="To ustawienie ma sens, jeśli Ambilight ma pracować stale w tle po zalogowaniu do Windows."
+                        <TextBlock Text="Ręczne uruchomienie pliku .exe zawsze otwiera okno aplikacji. Start ukryty w zasobniku działa wyłącznie przy autostarcie z systemem Windows (--tray)."
                                    Style="{StaticResource SectionSubTextStyle}" />
                     </StackPanel>
                 </Border>

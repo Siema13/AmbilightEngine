@@ -46,7 +46,8 @@
         <tb:TaskbarIcon x:Name="TrayIcon"
                         IconSource="/Assets/AppIcon.ico"
                         ToolTipText="Ambilight Engine"
-                        LeftClickCommand="{x:Bind ToggleWindowVisibilityCommand}"
+                        LeftClickCommand="{x:Bind ShowCommand}"
+                        DoubleClickCommand="{x:Bind ShowCommand}"
                         ContextFlyout="{StaticResource TrayMenuFlyout}" />
 
         <!-- Kompaktowy pasek tytułu (wzór HTML: ikona + nazwa + pigułka profilu | pigułka statusu + FPS) -->

@@ -20,6 +20,16 @@
         Glow = 1
     }
 
+    // Reakcja Low-FPS Watchdoga przy długiej przerwie w klatkach lub przycięciu gry.
+    public enum LowFpsWatchdogAction
+    {
+        // Utrzymuje ostatnią stabilną ramkę LED bez migotania.
+        Freeze = 0,
+
+        // Płynnie wygasza diody do czerni po przekroczeniu progu czasu.
+        FadeOut = 1
+    }
+
     // Rozszerzenie AmbilightSettings (klasa jest partial) o ustawienia przetwarzania obrazu:
     // wygładzanie i zachowanie przy czerni. Brak pól w starszym settings.json oznacza wartości
     // domyślne (EMA, wygaszenie), więc dotychczasowe zachowanie się nie zmienia.
@@ -37,5 +47,12 @@
         public byte BlackGlowColorB { get; set; } = 255;
 
         public int BlackGlowBrightnessPercent { get; set; } = 5;
+
+        // Low-FPS Watchdog: wykrywanie długich przerw w dostarczaniu klatek (np. przycięcie gry).
+        public bool EnableLowFpsWatchdog { get; set; } = false;
+
+        public int LowFpsWatchdogThresholdMs { get; set; } = 1500;
+
+        public LowFpsWatchdogAction LowFpsWatchdogAction { get; set; } = LowFpsWatchdogAction.Freeze;
     }
 }

@@ -38,6 +38,60 @@ public sealed partial class SettingsImagePage
         BlackGlowBrightnessValueText.Text = brightness.ToString();
 
         UpdateBlackGlowPanelState(settings.BlackBehavior == BlackBehavior.Glow);
+
+        LowFpsWatchdogToggle.IsOn = settings.EnableLowFpsWatchdog;
+        LowFpsWatchdogActionComboBox.SelectedIndex = settings.LowFpsWatchdogAction == LowFpsWatchdogAction.FadeOut ? 1 : 0;
+        int watchdogThreshold = Math.Clamp(settings.LowFpsWatchdogThresholdMs, 500, 10000);
+        LowFpsWatchdogThresholdSlider.Value = watchdogThreshold;
+        LowFpsWatchdogThresholdValueText.Text = $"{watchdogThreshold} ms";
+        UpdateWatchdogPanelState(settings.EnableLowFpsWatchdog);
+    }
+
+    private void UpdateWatchdogPanelState(bool enabled)
+    {
+        LowFpsWatchdogPanel.Opacity = enabled ? 1.0 : 0.45;
+        LowFpsWatchdogPanel.IsHitTestVisible = enabled;
+    }
+
+    private void LowFpsWatchdogToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        bool enabled = LowFpsWatchdogToggle.IsOn;
+        UpdateWatchdogPanelState(enabled);
+
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.EnableLowFpsWatchdog = enabled;
+        SaveImageSettings();
+    }
+
+    private void LowFpsWatchdogActionComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.LowFpsWatchdogAction = LowFpsWatchdogActionComboBox.SelectedIndex == 1
+            ? LowFpsWatchdogAction.FadeOut
+            : LowFpsWatchdogAction.Freeze;
+        SaveImageSettings();
+    }
+
+    private void LowFpsWatchdogThresholdSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        int threshold = (int)Math.Round(e.NewValue);
+        LowFpsWatchdogThresholdValueText.Text = $"{threshold} ms";
+
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.LowFpsWatchdogThresholdMs = threshold;
+        SaveImageSettings();
     }
 
     // Opcje łuny są aktywne tylko po wybraniu trybu "łuna" (reszta przygaszona i nieklikalna).

@@ -114,8 +114,12 @@ namespace AmbilightEngine.Core.Pipeline
         private const int TransitionFrameIntervalMs = 25;
         private long framesCaptured;
         private long framesSent;
+        private long lastFrameTimestampTicks;
+        private volatile bool isWatchdogTriggered;
         public double CurrentCaptureFps { get; private set; }
         public double CurrentSendFps { get; private set; }
+        public bool IsWatchdogTriggered => isWatchdogTriggered;
+        public event Action<bool>? WatchdogStateChanged;
 
         // Podsystem audio-reaktywny - działa CAŁKOWICIE równolegle do głównego potoku
         // Capture->Process->Send (analogicznie do trybu ambientowego, patrz EnterAmbientMode),
@@ -188,6 +192,8 @@ namespace AmbilightEngine.Core.Pipeline
         {
             if (isRunning) return;
             isRunning = true;
+            Interlocked.Exchange(ref lastFrameTimestampTicks, 0);
+            isWatchdogTriggered = false;
             fpsStopwatch.Restart();
 
             outputDevice.Open();
@@ -471,6 +477,14 @@ namespace AmbilightEngine.Core.Pipeline
                 }
             }
             frameGapStopwatch.Restart();
+            Interlocked.Exchange(ref lastFrameTimestampTicks, Stopwatch.GetTimestamp());
+
+            if (isWatchdogTriggered)
+            {
+                isWatchdogTriggered = false;
+                WatchdogStateChanged?.Invoke(false);
+                Debug.WriteLine("[DIAG] PipelineManager: Low-FPS Watchdog zakończony - wznowiono napływ klatek.");
+            }
 
             Interlocked.Increment(ref framesCaptured);
 
@@ -1032,10 +1046,12 @@ namespace AmbilightEngine.Core.Pipeline
             {
                 while (isRunning)
                 {
-                    await Task.Delay(1000, cts.Token);
+                    await Task.Delay(250, cts.Token);
+
+                    EvaluateLowFpsWatchdog();
 
                     double elapsedSeconds = fpsStopwatch.Elapsed.TotalSeconds;
-                    if (elapsedSeconds <= 0) continue;
+                    if (elapsedSeconds < 1.0) continue;
 
                     CurrentCaptureFps = Interlocked.Exchange(ref framesCaptured, 0) / elapsedSeconds;
                     CurrentSendFps = Interlocked.Exchange(ref framesSent, 0) / elapsedSeconds;
@@ -1045,6 +1061,48 @@ namespace AmbilightEngine.Core.Pipeline
             catch (OperationCanceledException)
             {
                 // Oczekiwane zamknięcie przy Dispose().
+            }
+        }
+
+        private void EvaluateLowFpsWatchdog()
+        {
+            if (!settings.EnableLowFpsWatchdog ||
+                settings.ActiveDisplayMode != DisplayMode.VideoSync ||
+                isAmbientModeActive ||
+                isAudioReactiveModeActive)
+            {
+                if (isWatchdogTriggered)
+                {
+                    isWatchdogTriggered = false;
+                    WatchdogStateChanged?.Invoke(false);
+                }
+
+                return;
+            }
+
+            long lastTicks = Interlocked.Read(ref lastFrameTimestampTicks);
+            if (lastTicks <= 0)
+            {
+                return;
+            }
+
+            double gapMs = (Stopwatch.GetTimestamp() - lastTicks) * 1000.0 / Stopwatch.Frequency;
+            int thresholdMs = Math.Clamp(settings.LowFpsWatchdogThresholdMs, 300, 15000);
+
+            if (gapMs >= thresholdMs && !isWatchdogTriggered)
+            {
+                isWatchdogTriggered = true;
+                WatchdogStateChanged?.Invoke(true);
+                Debug.WriteLine(
+                    $"[DIAG] PipelineManager: Low-FPS Watchdog aktywowany (przerwa={gapMs:F0} ms, próg={thresholdMs} ms, akcja={settings.LowFpsWatchdogAction}).");
+
+                if (settings.LowFpsWatchdogAction == LowFpsWatchdogAction.FadeOut)
+                {
+                    StartFrameTransition(new RgbColor[ledCount], () =>
+                    {
+                        Debug.WriteLine("[DIAG] PipelineManager: Low-FPS Watchdog płynnie wygasił LED.");
+                    });
+                }
             }
         }
 
