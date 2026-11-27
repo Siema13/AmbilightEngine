@@ -2,6 +2,7 @@
     x:Class="AmbilightEngine.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:AmbilightEngine.Controls"
     Background="{ThemeResource M3SurfaceContainerBrush}">
 
     <Grid>
@@ -10,28 +11,24 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Górny pasek zakładek (zgodny z projektem HTML: kompaktowe pigułki + linia podziału) -->
+        <!-- Górny pasek zakładek: zawijany WrapPanel, dzięki czemu żadna kategoria
+             nie chowa się za poziomym paskiem przewijania przy mniejszym oknie -->
         <Border Grid.Row="0"
                 Padding="24,10,24,10"
                 Background="{ThemeResource M3SurfaceContainerBrush}"
                 BorderBrush="{ThemeResource M3CardBorderBrush}"
                 BorderThickness="0,0,0,1">
-            <ScrollViewer HorizontalScrollMode="Auto"
-                          HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollMode="Disabled"
-                          VerticalScrollBarVisibility="Hidden">
-                <StackPanel x:Name="SettingsTabBar"
-                            Orientation="Horizontal"
-                            Spacing="6">
-                    <Button x:Name="TabGeneral" Content="Ogólne" Tag="general" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                    <Button x:Name="TabImage" Content="Obraz" Tag="image" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                    <Button x:Name="TabGeometry" Content="Geometria LED" Tag="geometry" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                    <Button x:Name="TabWled" Content="WLED" Tag="wled" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                    <Button x:Name="TabStartup" Content="Uruchamianie" Tag="startup" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                    <Button x:Name="TabHotkeys" Content="Skróty klawiszowe" Tag="hotkeys" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                    <Button x:Name="TabMqtt" Content="MQTT" Tag="mqtt" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                </StackPanel>
-            </ScrollViewer>
+            <controls:WrapPanel x:Name="SettingsTabBar"
+                                HorizontalSpacing="6"
+                                VerticalSpacing="6">
+                <Button x:Name="TabGeneral" Content="Ogólne" Tag="general" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabImage" Content="Obraz" Tag="image" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabGeometry" Content="Geometria LED" Tag="geometry" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabWled" Content="WLED" Tag="wled" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabStartup" Content="Uruchamianie" Tag="startup" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabHotkeys" Content="Skróty klawiszowe" Tag="hotkeys" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabMqtt" Content="MQTT" Tag="mqtt" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+            </controls:WrapPanel>
         </Border>
 
         <Frame x:Name="SettingsContentFrame"
