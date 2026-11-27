@@ -611,10 +611,12 @@ public sealed partial class AudioStudioWindow : Window
         double perimeter = 2.0 * (rectW + rectH);
         double dist = f * perimeter;
 
-        if (dist < rectW) return new Point(left + dist, top);
-        if (dist < rectW + rectH) return new Point(left + rectW, top + (dist - rectW));
-        if (dist < 2.0 * rectW + rectH) return new Point(left + rectW - (dist - (rectW + rectH)), top + rectH);
-        return new Point(left, top + rectH - (dist - (2.0 * rectW + rectH)));
+        // Lewy dolny róg -> przeciwnie do zegara (dół -> prawa -> góra -> lewa),
+        // dzięki czemu 16% obwodu 16:9 wypada dokładnie na środku dolnej krawędzi.
+        if (dist < rectW) return new Point(left + dist, top + rectH);
+        if (dist < rectW + rectH) return new Point(left + rectW, top + rectH - (dist - rectW));
+        if (dist < 2.0 * rectW + rectH) return new Point(left + rectW - (dist - (rectW + rectH)), top);
+        return new Point(left, top + (dist - (2.0 * rectW + rectH)));
     }
 
     private void StripCenterCanvas_Draw(CanvasControl sender, CanvasDrawEventArgs args)
@@ -664,7 +666,8 @@ public sealed partial class AudioStudioWindow : Window
 
         ds.FillCircle((float)markerPt.X, (float)markerPt.Y, 9.5f, Color.FromArgb(245, 250, 204, 21));
         ds.DrawCircle((float)markerPt.X, (float)markerPt.Y, 9.5f, Colors.White, 2f);
-        ds.DrawText(markerLabel, (float)markerPt.X, (float)markerPt.Y - 22f, Color.FromArgb(255, 253, 224, 71),
+        float labelY = markerPt.Y > top + rectH * 0.5f ? (float)markerPt.Y + 11f : (float)markerPt.Y - 22f;
+        ds.DrawText(markerLabel, (float)markerPt.X, labelY, Color.FromArgb(255, 253, 224, 71),
             new Microsoft.Graphics.Canvas.Text.CanvasTextFormat
             {
                 FontSize = 10f,
