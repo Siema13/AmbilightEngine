@@ -530,7 +530,8 @@ namespace AmbilightEngine.Pages
                                 StringComparison.OrdinalIgnoreCase);
 
             button.Background = (Brush)Application.Current.Resources[isActive ? "M3PrimaryContainerBrush" : "M3InnerTileBrush"];
-            button.BorderThickness = new Thickness(0);
+            button.BorderBrush = (Brush)Application.Current.Resources[isActive ? "M3PrimaryBrush" : "M3GlassBorderBrush"];
+            button.BorderThickness = new Thickness(1);
         }
 
         private void UpdateBackgroundStyleButtons()
@@ -566,7 +567,8 @@ namespace AmbilightEngine.Pages
                 StringComparison.OrdinalIgnoreCase);
 
             button.Background = (Brush)Application.Current.Resources[isActive ? "M3PrimaryContainerBrush" : "M3InnerTileBrush"];
-            button.BorderThickness = new Thickness(0);
+            button.BorderBrush = (Brush)Application.Current.Resources[isActive ? "M3PrimaryBrush" : "M3GlassBorderBrush"];
+            button.BorderThickness = new Thickness(1);
         }
 
         private void ApplyCustomThemeLive()

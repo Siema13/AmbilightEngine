@@ -307,28 +307,28 @@ namespace AmbilightEngine.Services
                 switch (normalized)
                 {
                     case "Smoked":
-                        // Ciemny glassmorphism: cienki, ostry polysk 1px na krawedziach po przekatnej
-                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(148, 255, 255, 255) : Color.FromArgb(175, 255, 255, 255);
-                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(36, 255, 255, 255) : Color.FromArgb(52, 255, 255, 255);
-                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(18, 255, 255, 255) : Color.FromArgb(24, 15, 23, 42);
-                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(72, 255, 255, 255) : Color.FromArgb(88, 255, 255, 255);
+                        // Ciemny glassmorphism: blask u gory i na dole, wygaszony srodek
+                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(108, 255, 255, 255) : Color.FromArgb(145, 255, 255, 255);
+                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(8, 255, 255, 255) : Color.FromArgb(14, 255, 255, 255);
+                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(4, 255, 255, 255) : Color.FromArgb(8, 15, 23, 42);
+                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(46, 255, 255, 255) : Color.FromArgb(68, 255, 255, 255);
                         break;
 
                     case "Glass3D":
-                        // Krystaliczne szklo 3D z mocnym specular highlightem i odbiciem
-                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(205, 255, 255, 255) : Color.FromArgb(225, 255, 255, 255);
-                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(54, 255, 255, 255) : Color.FromArgb(85, 255, 255, 255);
-                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(22, 255, 255, 255) : Color.FromArgb(32, 15, 23, 42);
-                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(96, 255, 255, 255) : Color.FromArgb(120, 255, 255, 255);
+                        // Wyrazisty blask gora-dol jak na wzorze Frosted Glass Button
+                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(172, 255, 255, 255) : Color.FromArgb(215, 255, 255, 255);
+                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(14, 255, 255, 255) : Color.FromArgb(24, 255, 255, 255);
+                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(8, 255, 255, 255) : Color.FromArgb(14, 15, 23, 42);
+                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(74, 255, 255, 255) : Color.FromArgb(110, 255, 255, 255);
                         break;
 
                     case "Frosted":
                     default:
-                        // Mleczne szklo Liquid Glass: miekki jedwabisty blask bez ostrej ramki
-                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(105, 255, 255, 255) : Color.FromArgb(185, 255, 255, 255);
-                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(26, 255, 255, 255) : Color.FromArgb(44, 255, 255, 255);
-                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(8, 255, 255, 255) : Color.FromArgb(12, 255, 255, 255);
-                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(46, 255, 255, 255) : Color.FromArgb(96, 255, 255, 255);
+                        // Mleczne szklo bez twardej ramki po bokach, delikatny polysk gora-dol
+                        lgb.GradientStops[0].Color = isDarkMode ? Color.FromArgb(82, 255, 255, 255) : Color.FromArgb(165, 255, 255, 255);
+                        lgb.GradientStops[1].Color = isDarkMode ? Color.FromArgb(6, 255, 255, 255) : Color.FromArgb(14, 255, 255, 255);
+                        lgb.GradientStops[2].Color = isDarkMode ? Color.FromArgb(3, 255, 255, 255) : Color.FromArgb(6, 255, 255, 255);
+                        lgb.GradientStops[3].Color = isDarkMode ? Color.FromArgb(36, 255, 255, 255) : Color.FromArgb(76, 255, 255, 255);
                         break;
                 }
             }

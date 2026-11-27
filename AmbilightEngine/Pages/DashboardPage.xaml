@@ -39,14 +39,14 @@
         <Style x:Key="DashboardAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
             <Setter Property="BorderBrush" Value="{StaticResource M3GlassBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="CornerRadius" Value="12" />
         </Style>
 
         <Style x:Key="DashboardTonalButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialTonalButtonStyle}">
             <Setter Property="Background" Value="{StaticResource DashboardTonalFillBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource M3GlassBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="CornerRadius" Value="12" />
         </Style>
     </Page.Resources>
 
