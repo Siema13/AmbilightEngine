@@ -78,4 +78,53 @@ public sealed class CustomEffectsAndWallBlendTests
         Assert.Equal(0, blendColors[2].G);
         Assert.Equal(0, blendColors[2].B);
     }
+
+    [Fact]
+    public void CustomDiyEffectRenderer_KeyframeSequence_MorphsBetweenFrames()
+    {
+        var cfg = new CustomDiyEffectConfig
+        {
+            MotionMode = DiyMotionMode.KeyframeSequence,
+            Speed = 50,
+            Intensity = 100
+        };
+
+        var f1 = new DiyAnimationFrame { DurationMs = 1000, TransitionMs = 1000 };
+        var f2 = new DiyAnimationFrame { DurationMs = 1000, TransitionMs = 1000 };
+        for (int i = 0; i < 10; i++)
+        {
+            f1.LedColors.Add(CustomDiyEffectConfig.PackRgb(255, 0, 0));
+            f2.LedColors.Add(CustomDiyEffectConfig.PackRgb(0, 0, 255));
+        }
+        cfg.Frames.Add(f1);
+        cfg.Frames.Add(f2);
+
+        var renderer = new CustomDiyEffectRenderer(10);
+        // Pierwsza klatka tuż po starcie: blisko czerwieni
+        RgbColor[] start = renderer.RenderFrame(cfg, 0.05);
+        Assert.True(start[0].R > 220 && start[0].B < 30);
+
+        // W połowie 1000ms przejścia: fiolet (R i B zbliżone)
+        RgbColor[] mid = renderer.RenderFrame(cfg, 0.25);
+        mid = renderer.RenderFrame(cfg, 0.25);
+        Assert.True(mid[0].R > 80 && mid[0].B > 80, $"W połowie przejścia powinien być fiolet, R={mid[0].R}, B={mid[0].B}");
+    }
+
+    [Theory]
+    [InlineData(DiyMotionMode.Static)]
+    [InlineData(DiyMotionMode.Marquee)]
+    [InlineData(DiyMotionMode.Twinkle)]
+    [InlineData(DiyMotionMode.Breathing)]
+    [InlineData(DiyMotionMode.Bounce)]
+    [InlineData(DiyMotionMode.SmoothWave)]
+    public void CustomDiyEffectRenderer_AllMotionModesProduceValidOutput(DiyMotionMode mode)
+    {
+        CustomDiyEffectConfig cfg = CustomDiyEffectConfig.CreateDefault(24);
+        cfg.MotionMode = mode;
+
+        var renderer = new CustomDiyEffectRenderer(24);
+        RgbColor[] frame = renderer.RenderFrame(cfg, 0.05);
+        Assert.Equal(24, frame.Length);
+        Assert.Contains(frame, c => c.R > 0 || c.G > 0 || c.B > 0);
+    }
 }

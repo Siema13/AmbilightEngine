@@ -263,9 +263,14 @@
                         <Border x:Name="CustomEffectsCard" Style="{StaticResource DashboardGlassCardStyle}" Visibility="Collapsed">
                             <StackPanel x:Name="CustomEffectsPanel" Spacing="12" Visibility="Collapsed">
                                 <TextBlock Text="Generator własnych efektów C# (60 FPS)" Style="{StaticResource SectionHeaderTextStyle}" />
-                                <TextBlock Text="Twórz własne animacje (kolory, gęstość wzoru, kierunek) i zapisuj je jako presety."
+                                <TextBlock Text="Twórz własne animacje (kolory, gęstość wzoru, kierunek), maluj diody w DIY Studio i zapisuj presety."
                                            Style="{StaticResource SectionSubTextStyle}"
                                            TextWrapping="Wrap" />
+
+                                <Button Content="🎨 Otwórz Zaawansowany Edytor (DIY Studio)"
+                                        Style="{StaticResource DashboardAccentButtonStyle}"
+                                        HorizontalAlignment="Stretch"
+                                        Click="OpenEffectsStudioButton_Click" />
 
                                 <!-- Pasek zapisanych presetów -->
                                 <Grid ColumnSpacing="8">

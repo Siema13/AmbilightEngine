@@ -146,6 +146,8 @@ namespace AmbilightEngine.Core.SystemState
         public byte CustomEffectSecondaryR { get; set; } = 30;
         public byte CustomEffectSecondaryG { get; set; } = 180;
         public byte CustomEffectSecondaryB { get; set; } = 255;
+        public bool UseDiyStudioEffect { get; set; }
+        public CustomDiyEffectConfig? ActiveDiyEffectConfig { get; set; }
         public List<CustomEffectPreset> CustomEffectPresets { get; set; } = new();
 
         // Natywny HDR -> SDR Tone Mapping (Windows HDR / Auto HDR).

@@ -85,6 +85,17 @@ public sealed partial class DashboardPage
         }
     }
 
+    private void OpenEffectsStudioButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (mainWindow is null) return;
+
+        var studio = new EffectsStudioWindow(mainWindow, () =>
+        {
+            DispatcherQueue.TryEnqueue(() => SyncCustomEffectsUiFromSettings());
+        });
+        studio.Activate();
+    }
+
     private void CustomEffectPresetComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         DeleteCustomEffectPresetButton.IsEnabled = CustomEffectPresetComboBox.SelectedItem is CustomEffectPreset;
@@ -93,17 +104,26 @@ public sealed partial class DashboardPage
         if (CustomEffectPresetComboBox.SelectedItem is not CustomEffectPreset preset) return;
 
         var s = mainWindow.Settings;
-        s.CustomEffect = preset.Effect;
-        s.CustomEffectSpeed = preset.Speed;
-        s.CustomEffectIntensity = preset.Intensity;
-        s.CustomEffectSpread = preset.Spread;
-        s.CustomEffectReverse = preset.ReverseDirection;
-        s.CustomEffectPrimaryR = preset.PrimaryR;
-        s.CustomEffectPrimaryG = preset.PrimaryG;
-        s.CustomEffectPrimaryB = preset.PrimaryB;
-        s.CustomEffectSecondaryR = preset.SecondaryR;
-        s.CustomEffectSecondaryG = preset.SecondaryG;
-        s.CustomEffectSecondaryB = preset.SecondaryB;
+        if (preset.IsDiyStudioPreset && preset.DiyConfig is not null)
+        {
+            s.UseDiyStudioEffect = true;
+            s.ActiveDiyEffectConfig = preset.DiyConfig;
+        }
+        else
+        {
+            s.UseDiyStudioEffect = false;
+            s.CustomEffect = preset.Effect;
+            s.CustomEffectSpeed = preset.Speed;
+            s.CustomEffectIntensity = preset.Intensity;
+            s.CustomEffectSpread = preset.Spread;
+            s.CustomEffectReverse = preset.ReverseDirection;
+            s.CustomEffectPrimaryR = preset.PrimaryR;
+            s.CustomEffectPrimaryG = preset.PrimaryG;
+            s.CustomEffectPrimaryB = preset.PrimaryB;
+            s.CustomEffectSecondaryR = preset.SecondaryR;
+            s.CustomEffectSecondaryG = preset.SecondaryG;
+            s.CustomEffectSecondaryB = preset.SecondaryB;
+        }
 
         mainWindow.SettingsService.Save(s);
         SyncCustomEffectsUiFromSettings();
@@ -181,6 +201,7 @@ public sealed partial class DashboardPage
     {
         if (isSyncingCustomEffectsUi || isLoadingUi || mainWindow is null) return;
 
+        mainWindow.Settings.UseDiyStudioEffect = false;
         mainWindow.Settings.CustomEffect = CustomEffectComboBox.SelectedIndex switch
         {
             1 => CustomAmbientEffect.Aurora,

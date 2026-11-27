@@ -1,0 +1,105 @@
+using System.Collections.Generic;
+
+namespace AmbilightEngine.Core.Effects
+{
+    public enum DiyMotionMode
+    {
+        Static = 0,
+        Marquee = 1,
+        Twinkle = 2,
+        Breathing = 3,
+        Bounce = 4,
+        SmoothWave = 5,
+        KeyframeSequence = 6
+    }
+
+    public sealed class DiyGradientStop
+    {
+        public double Offset { get; set; }
+        public byte R { get; set; } = 255;
+        public byte G { get; set; } = 255;
+        public byte B { get; set; } = 255;
+    }
+
+    public sealed class DiyAnimationFrame
+    {
+        public string Name { get; set; } = "Klatka";
+        public int DurationMs { get; set; } = 800;
+        public int TransitionMs { get; set; } = 400;
+        /// <summary>
+        /// Kolory diod w formacie spakowanego RGB (0xRRGGBB) — kompaktowa i szybka serializacja JSON.
+        /// </summary>
+        public List<uint> LedColors { get; set; } = new();
+    }
+
+    public sealed class CustomDiyEffectConfig
+    {
+        public DiyMotionMode MotionMode { get; set; } = DiyMotionMode.Marquee;
+        public int Speed { get; set; } = 50;
+        public int Intensity { get; set; } = 85;
+        public bool ReverseDirection { get; set; }
+        public List<DiyAnimationFrame> Frames { get; set; } = new();
+        public List<DiyGradientStop> GradientStops { get; set; } = new()
+        {
+            new DiyGradientStop { Offset = 0.0, R = 255, G = 60, B = 120 },
+            new DiyGradientStop { Offset = 0.5, R = 80, G = 120, B = 255 },
+            new DiyGradientStop { Offset = 1.0, R = 20, G = 230, B = 180 }
+        };
+
+        public static CustomDiyEffectConfig CreateDefault(int ledCount)
+        {
+            var cfg = new CustomDiyEffectConfig();
+            var frame = new DiyAnimationFrame { Name = "Klatka 1", DurationMs = 1000, TransitionMs = 500 };
+            for (int i = 0; i < ledCount; i++)
+            {
+                double t = ledCount <= 1 ? 0.0 : i / (double)(ledCount - 1);
+                (byte r, byte g, byte b) = SampleGradient(cfg.GradientStops, t);
+                frame.LedColors.Add(PackRgb(r, g, b));
+            }
+            cfg.Frames.Add(frame);
+            return cfg;
+        }
+
+        public static uint PackRgb(byte r, byte g, byte b) => ((uint)r << 16) | ((uint)g << 8) | b;
+
+        public static (byte R, byte G, byte B) UnpackRgb(uint packed)
+            => ((byte)((packed >> 16) & 0xFF), (byte)((packed >> 8) & 0xFF), (byte)(packed & 0xFF));
+
+        public static (byte R, byte G, byte B) SampleGradient(IReadOnlyList<DiyGradientStop> stops, double t)
+        {
+            if (stops is null || stops.Count == 0)
+            {
+                return (255, 255, 255);
+            }
+
+            if (stops.Count == 1)
+            {
+                return (stops[0].R, stops[0].G, stops[0].B);
+            }
+
+            double clamped = System.Math.Clamp(t, 0.0, 1.0);
+            DiyGradientStop left = stops[0];
+            DiyGradientStop right = stops[^1];
+
+            for (int i = 0; i < stops.Count - 1; i++)
+            {
+                if (clamped >= stops[i].Offset && clamped <= stops[i + 1].Offset)
+                {
+                    left = stops[i];
+                    right = stops[i + 1];
+                    break;
+                }
+            }
+
+            if (clamped <= stops[0].Offset) return (stops[0].R, stops[0].G, stops[0].B);
+            if (clamped >= stops[^1].Offset) return (stops[^1].R, stops[^1].G, stops[^1].B);
+
+            double span = right.Offset - left.Offset;
+            double localT = span <= 0.0001 ? 0.0 : (clamped - left.Offset) / span;
+            byte r = (byte)System.Math.Clamp(left.R + (right.R - left.R) * localT, 0, 255);
+            byte g = (byte)System.Math.Clamp(left.G + (right.G - left.G) * localT, 0, 255);
+            byte b = (byte)System.Math.Clamp(left.B + (right.B - left.B) * localT, 0, 255);
+            return (r, g, b);
+        }
+    }
+}

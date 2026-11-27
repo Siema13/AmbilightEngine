@@ -20,6 +20,9 @@ namespace AmbilightEngine.Core.Effects
         public byte SecondaryG { get; set; } = 180;
         public byte SecondaryB { get; set; } = 255;
 
+        public bool IsDiyStudioPreset { get; set; }
+        public CustomDiyEffectConfig? DiyConfig { get; set; }
+
         public override string ToString() => Name;
     }
 }

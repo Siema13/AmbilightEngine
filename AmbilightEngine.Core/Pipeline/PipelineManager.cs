@@ -156,6 +156,7 @@ namespace AmbilightEngine.Core.Pipeline
         public bool IsAudioReactiveModeActive => isAudioReactiveModeActive;
 
         private CustomAmbientEffectGenerator? customEffectGenerator;
+        private CustomDiyEffectRenderer? customDiyRenderer;
         private CancellationTokenSource? customEffectCts;
         private volatile bool isCustomEffectsModeActive;
         public bool IsCustomEffectsModeActive => isCustomEffectsModeActive;
@@ -883,6 +884,7 @@ namespace AmbilightEngine.Core.Pipeline
             CancellationToken token = customEffectCts.Token;
 
             customEffectGenerator ??= new CustomAmbientEffectGenerator(ledCount);
+            customDiyRenderer ??= new CustomDiyEffectRenderer(ledCount);
             isCustomEffectsModeActive = true;
             UpdateRealtimeSession(true);
 
@@ -896,18 +898,26 @@ namespace AmbilightEngine.Core.Pipeline
                         double dt = sw.Elapsed.TotalSeconds;
                         sw.Restart();
 
-                        var primary = new RgbColor(settings.CustomEffectPrimaryR, settings.CustomEffectPrimaryG, settings.CustomEffectPrimaryB);
-                        var secondary = new RgbColor(settings.CustomEffectSecondaryR, settings.CustomEffectSecondaryG, settings.CustomEffectSecondaryB);
+                        RgbColor[] frame;
+                        if (settings.UseDiyStudioEffect && settings.ActiveDiyEffectConfig is { Frames.Count: > 0 } diyCfg)
+                        {
+                            frame = customDiyRenderer.RenderFrame(diyCfg, dt);
+                        }
+                        else
+                        {
+                            var primary = new RgbColor(settings.CustomEffectPrimaryR, settings.CustomEffectPrimaryG, settings.CustomEffectPrimaryB);
+                            var secondary = new RgbColor(settings.CustomEffectSecondaryR, settings.CustomEffectSecondaryG, settings.CustomEffectSecondaryB);
 
-                        RgbColor[] frame = customEffectGenerator.GenerateFrame(
-                            settings.CustomEffect,
-                            dt,
-                            settings.CustomEffectSpeed,
-                            settings.CustomEffectIntensity,
-                            primary,
-                            secondary,
-                            settings.CustomEffectSpread,
-                            settings.CustomEffectReverse);
+                            frame = customEffectGenerator.GenerateFrame(
+                                settings.CustomEffect,
+                                dt,
+                                settings.CustomEffectSpeed,
+                                settings.CustomEffectIntensity,
+                                primary,
+                                secondary,
+                                settings.CustomEffectSpread,
+                                settings.CustomEffectReverse);
+                        }
 
                         SendAndRememberFrame(frame);
                         await Task.Delay(16, token).ConfigureAwait(false);
