@@ -31,10 +31,20 @@ namespace AmbilightEngine.Services
                 (float)settings.ChannelGainG,
                 (float)settings.ChannelGainB);
 
+            processor.SetWs2812CurveCompensation(settings.UseWs2812CurveCompensation);
+
             processor.SetChannelCalibration(
                 (float)settings.ChannelGainR, (float)settings.ChannelGammaR, (float)settings.ChannelOffsetR,
                 (float)settings.ChannelGainG, (float)settings.ChannelGammaG, (float)settings.ChannelOffsetG,
                 (float)settings.ChannelGainB, (float)settings.ChannelGammaB, (float)settings.ChannelOffsetB);
+
+            processor.SetSixAxisCalibration(
+                (float)settings.SixAxisRedHue, (float)settings.SixAxisRedSat,
+                (float)settings.SixAxisYellowHue, (float)settings.SixAxisYellowSat,
+                (float)settings.SixAxisGreenHue, (float)settings.SixAxisGreenSat,
+                (float)settings.SixAxisCyanHue, (float)settings.SixAxisCyanSat,
+                (float)settings.SixAxisBlueHue, (float)settings.SixAxisBlueSat,
+                (float)settings.SixAxisMagentaHue, (float)settings.SixAxisMagentaSat);
 
             processor.SetColorMatrix(
                 (float)settings.ColorMatrixRR, (float)settings.ColorMatrixRG, (float)settings.ColorMatrixRB,

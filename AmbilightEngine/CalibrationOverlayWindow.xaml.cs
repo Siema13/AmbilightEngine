@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using AmbilightEngine.Core.Capture;
 using AmbilightEngine.Core.SystemState;
@@ -21,10 +22,6 @@ public sealed partial class CalibrationOverlayWindow : Window
 {
     private enum VerifySource { White, Desktop, Video, Rainbow }
 
-    // NOWOŚĆ: ścieżka do LOKALNEGO pliku wideo (nie YouTube) - eliminuje całkowicie
-    // problemy z embedowaniem/referrer-policy/blokadami YouTube (Error 153), korzystając
-    // z natywnego MediaPlayerElement (Windows Media Foundation). Podmień na dowolny plik
-    // .mp4 na dysku - np. skopiowany lokalnie materiał promocyjny.
     private const string LocalVideoPath = @"C:\AmbilightAssets\calibration_demo.mp4";
 
     [DllImport("kernel32.dll")]
@@ -39,17 +36,28 @@ public sealed partial class CalibrationOverlayWindow : Window
     private readonly ISettingsApplyService settingsApplyService;
 
     private VerifySource currentSource = VerifySource.White;
+    private Color currentSwatchColor = Colors.White;
     private bool isInitializing = true;
     private bool isPanelVisible;
     private DesktopPeekWindow? peekAnchor;
     private MediaPlayer? mediaPlayer;
 
+    // Zakładka 1: Biel 100% (Gain) i Szarość 50% (Gamma per kanał - 1.0^p == 1.0, nie zmienia bieli!)
     private double sessionGainR, sessionGammaR, sessionOffsetR;
     private double sessionGainG, sessionGammaG, sessionOffsetG;
     private double sessionGainB, sessionGammaB, sessionOffsetB;
-    private double sessionCmRR, sessionCmRG, sessionCmRB;
-    private double sessionCmGR, sessionCmGG, sessionCmGB;
-    private double sessionCmBR, sessionCmBG, sessionCmBB;
+
+    // Zakładka 2: 6-osiowa korekcja kolorów HSV (nie zmienia bieli ani szarości!)
+    private double sessionRedHue, sessionRedSat;
+    private double sessionYellowHue, sessionYellowSat;
+    private double sessionGreenHue, sessionGreenSat;
+    private double sessionCyanHue, sessionCyanSat;
+    private double sessionBlueHue, sessionBlueSat;
+    private double sessionMagentaHue, sessionMagentaSat;
+
+    // Zakładka 3: Globalna Gamma i krzywa WS2812
+    private double sessionGlobalGamma;
+    private bool sessionUseWs2812Curve;
 
     public CalibrationOverlayWindow(MainWindow owner)
     {
@@ -60,13 +68,25 @@ public sealed partial class CalibrationOverlayWindow : Window
         settings = owner.Settings;
         settingsApplyService = owner.SettingsApplyService;
 
+        // Czyścimy pozostałości surowej macierzy 3x3, która mogła zażółcać szarości.
+        ResetLegacyColorMatrixToIdentity();
+
         sessionGainR = settings.ChannelGainR; sessionGammaR = settings.ChannelGammaR; sessionOffsetR = settings.ChannelOffsetR;
         sessionGainG = settings.ChannelGainG; sessionGammaG = settings.ChannelGammaG; sessionOffsetG = settings.ChannelOffsetG;
         sessionGainB = settings.ChannelGainB; sessionGammaB = settings.ChannelGammaB; sessionOffsetB = settings.ChannelOffsetB;
 
-        sessionCmRR = settings.ColorMatrixRR; sessionCmRG = settings.ColorMatrixRG; sessionCmRB = settings.ColorMatrixRB;
-        sessionCmGR = settings.ColorMatrixGR; sessionCmGG = settings.ColorMatrixGG; sessionCmGB = settings.ColorMatrixGB;
-        sessionCmBR = settings.ColorMatrixBR; sessionCmBG = settings.ColorMatrixBG; sessionCmBB = settings.ColorMatrixBB;
+        sessionRedHue = settings.SixAxisRedHue; sessionRedSat = settings.SixAxisRedSat;
+        sessionYellowHue = settings.SixAxisYellowHue; sessionYellowSat = settings.SixAxisYellowSat;
+        sessionGreenHue = settings.SixAxisGreenHue; sessionGreenSat = settings.SixAxisGreenSat;
+        sessionCyanHue = settings.SixAxisCyanHue; sessionCyanSat = settings.SixAxisCyanSat;
+        sessionBlueHue = settings.SixAxisBlueHue; sessionBlueSat = settings.SixAxisBlueSat;
+        sessionMagentaHue = settings.SixAxisMagentaHue; sessionMagentaSat = settings.SixAxisMagentaSat;
+
+        sessionGlobalGamma = settings.DefaultProfile?.GammaValue ?? 2.2;
+        sessionUseWs2812Curve = settings.UseWs2812CurveCompensation;
+
+        // Domyślnie włączamy czysty tor referencyjny (6500K, nasycenie 1.0) na czas kalibracji.
+        ownerWindow.EngineHost.SetCalibrationSceneBypass(true);
 
         LoadSlidersFromSession();
         BuildRainbowGradient();
@@ -78,6 +98,13 @@ public sealed partial class CalibrationOverlayWindow : Window
         RootGrid.KeyDown += RootGrid_KeyDown;
 
         PreventIdleSleep();
+    }
+
+    private void ResetLegacyColorMatrixToIdentity()
+    {
+        settings.ColorMatrixRR = 1.0; settings.ColorMatrixRG = 0.0; settings.ColorMatrixRB = 0.0;
+        settings.ColorMatrixGR = 0.0; settings.ColorMatrixGG = 1.0; settings.ColorMatrixGB = 0.0;
+        settings.ColorMatrixBR = 0.0; settings.ColorMatrixBG = 0.0; settings.ColorMatrixBB = 1.0;
     }
 
     private void PreventIdleSleep() => SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
@@ -133,8 +160,6 @@ public sealed partial class CalibrationOverlayWindow : Window
         }
     }
 
-    // ── Powitanie / panel ────────────────────────────────────────────────────
-
     private void ShowWelcome()
     {
         WelcomePanel.Visibility = Visibility.Visible;
@@ -149,6 +174,7 @@ public sealed partial class CalibrationOverlayWindow : Window
     private void StartButton_Click(object sender, RoutedEventArgs e)
     {
         WelcomePanel.Visibility = Visibility.Collapsed;
+        currentSwatchColor = Colors.White;
         ShowPanel();
         ApplyVerifySource(currentSource);
         ApplyLivePreview();
@@ -173,106 +199,190 @@ public sealed partial class CalibrationOverlayWindow : Window
         ExpandHintButton.Visibility = Visibility.Visible;
     }
 
-    // ── Kolor testowy (dla źródła Biały) ─────────────────────────────────────
+    // ── Przełączanie zakładek ────────────────────────────────────────────────
 
-    private void RgbTestColorRadio_Checked(object sender, RoutedEventArgs e)
+    private void TabButton_Click(object sender, RoutedEventArgs e)
     {
-        if (isInitializing || currentSource != VerifySource.White) return;
+        bool t1 = ReferenceEquals(sender, TabWhiteGrayButton);
+        bool t2 = ReferenceEquals(sender, TabSixColorsButton);
+        bool t3 = ReferenceEquals(sender, TabGammaWledButton);
 
-        if (ReferenceEquals(sender, RgbTestBlackRadio)) ColorSwatch.Background = new SolidColorBrush(Colors.Black);
-        else if (ReferenceEquals(sender, RgbTestWhiteRadio)) ColorSwatch.Background = new SolidColorBrush(Colors.White);
-        else if (ReferenceEquals(sender, RgbTestGrayRadio)) ColorSwatch.Background = new SolidColorBrush(Color.FromArgb(255, 128, 128, 128));
-        else if (ReferenceEquals(sender, RgbTestRedRadio)) ColorSwatch.Background = new SolidColorBrush(Color.FromArgb(255, 255, 0, 0));
-        else if (ReferenceEquals(sender, RgbTestGreenRadio)) ColorSwatch.Background = new SolidColorBrush(Color.FromArgb(255, 0, 255, 0));
-        else if (ReferenceEquals(sender, RgbTestBlueRadio)) ColorSwatch.Background = new SolidColorBrush(Color.FromArgb(255, 0, 0, 255));
+        TabWhiteGrayPanel.Visibility = t1 ? Visibility.Visible : Visibility.Collapsed;
+        TabSixColorsPanel.Visibility = t2 ? Visibility.Visible : Visibility.Collapsed;
+        TabGammaWledPanel.Visibility = t3 ? Visibility.Visible : Visibility.Collapsed;
+
+        Style accent = (Style)Application.Current.Resources["AccentButtonStyle"];
+        Style def = (Style)Application.Current.Resources["DefaultButtonStyle"];
+        TabWhiteGrayButton.Style = t1 ? accent : def;
+        TabSixColorsButton.Style = t2 ? accent : def;
+        TabGammaWledButton.Style = t3 ? accent : def;
     }
 
-    private object GetCheckedTestColorRadio()
+    // ── Plansze testowe i tor referencyjny ───────────────────────────────────
+
+    private void SwatchButton_Click(object sender, RoutedEventArgs e)
     {
-        if (RgbTestBlackRadio.IsChecked == true) return RgbTestBlackRadio;
-        if (RgbTestGrayRadio.IsChecked == true) return RgbTestGrayRadio;
-        if (RgbTestRedRadio.IsChecked == true) return RgbTestRedRadio;
-        if (RgbTestGreenRadio.IsChecked == true) return RgbTestGreenRadio;
-        if (RgbTestBlueRadio.IsChecked == true) return RgbTestBlueRadio;
-        return RgbTestWhiteRadio;
+        if (sender is not Button btn || btn.Tag is not string rgbTag) return;
+
+        string[] parts = rgbTag.Split(',');
+        if (parts.Length == 3 &&
+            byte.TryParse(parts[0], out byte r) &&
+            byte.TryParse(parts[1], out byte g) &&
+            byte.TryParse(parts[2], out byte b))
+        {
+            currentSwatchColor = Color.FromArgb(255, r, g, b);
+            if (currentSource != VerifySource.White)
+            {
+                SourceWhiteRadio.IsChecked = true;
+            }
+            else
+            {
+                ColorSwatch.Background = new SolidColorBrush(currentSwatchColor);
+            }
+        }
     }
 
-    // ── 9 sliderów RGB ────────────────────────────────────────────────────────
+    private void PreviewWithProfileCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (isInitializing) return;
+
+        bool withProfile = PreviewWithProfileCheckBox.IsChecked == true;
+        ownerWindow.EngineHost.SetCalibrationSceneBypass(!withProfile);
+        BypassStatusText.Text = withProfile
+            ? $"Podgląd z aktywnym profilem ({ownerWindow.EngineHost.CurrentProfileName})"
+            : "Tor referencyjny: czysty sygnał 6500K / Nasycenie 1.0 (profil wstrzymany)";
+        BypassStatusText.Foreground = new SolidColorBrush(withProfile
+            ? Color.FromArgb(255, 253, 224, 71)
+            : Color.FromArgb(255, 134, 239, 172));
+    }
+
+    // Konwersja między suwakiem Szarości (-50..+50) a wykładnikiem Gamma kanału (0.5..2.0):
+    // 0 -> gamma 1.0; +50 -> gamma 2.0 (jaśniejsza szarość); -50 -> gamma 0.5 (ciemniejsza szarość).
+    private static double GraySliderToChannelGamma(double sliderValue)
+        => Math.Pow(2.0, Math.Clamp(sliderValue, -50.0, 50.0) / 50.0);
+
+    private static double ChannelGammaToGraySlider(double gamma)
+        => Math.Clamp(Math.Log2(Math.Clamp(gamma, 0.5, 2.0)) * 50.0, -50.0, 50.0);
 
     private void LoadSlidersFromSession()
     {
+        bool prev = isInitializing;
         isInitializing = true;
 
-        GainRSlider.Value = sessionGainR * 100.0; GammaRSlider.Value = sessionGammaR * 10.0; OffsetRSlider.Value = sessionOffsetR * 100.0;
-        GainGSlider.Value = sessionGainG * 100.0; GammaGSlider.Value = sessionGammaG * 10.0; OffsetGSlider.Value = sessionOffsetG * 100.0;
-        GainBSlider.Value = sessionGainB * 100.0; GammaBSlider.Value = sessionGammaB * 10.0; OffsetBSlider.Value = sessionOffsetB * 100.0;
+        GainRSlider.Value = Math.Clamp(sessionGainR * 100.0, 20, 150);
+        GainGSlider.Value = Math.Clamp(sessionGainG * 100.0, 20, 150);
+        GainBSlider.Value = Math.Clamp(sessionGainB * 100.0, 20, 150);
 
-        CmRRSlider.Value = sessionCmRR * 100.0; CmRGSlider.Value = sessionCmRG * 100.0; CmRBSlider.Value = sessionCmRB * 100.0;
-        CmGRSlider.Value = sessionCmGR * 100.0; CmGGSlider.Value = sessionCmGG * 100.0; CmGBSlider.Value = sessionCmGB * 100.0;
-        CmBRSlider.Value = sessionCmBR * 100.0; CmBGSlider.Value = sessionCmBG * 100.0; CmBBSlider.Value = sessionCmBB * 100.0;
+        GrayRSlider.Value = Math.Round(ChannelGammaToGraySlider(sessionGammaR));
+        GrayGSlider.Value = Math.Round(ChannelGammaToGraySlider(sessionGammaG));
+        GrayBSlider.Value = Math.Round(ChannelGammaToGraySlider(sessionGammaB));
+
+        HueRedSlider.Value = sessionRedHue; SatRedSlider.Value = sessionRedSat * 100.0;
+        HueYellowSlider.Value = sessionYellowHue; SatYellowSlider.Value = sessionYellowSat * 100.0;
+        HueGreenSlider.Value = sessionGreenHue; SatGreenSlider.Value = sessionGreenSat * 100.0;
+        HueCyanSlider.Value = sessionCyanHue; SatCyanSlider.Value = sessionCyanSat * 100.0;
+        HueBlueSlider.Value = sessionBlueHue; SatBlueSlider.Value = sessionBlueSat * 100.0;
+        HueMagentaSlider.Value = sessionMagentaHue; SatMagentaSlider.Value = sessionMagentaSat * 100.0;
+
+        GlobalGammaSlider.Value = Math.Clamp(Math.Round(sessionGlobalGamma * 10.0), 10, 35);
+        Ws2812CurveToggle.IsOn = sessionUseWs2812Curve;
+
+        OffsetRSlider.Value = Math.Clamp(sessionOffsetR * 100.0, -20, 20);
+        OffsetGSlider.Value = Math.Clamp(sessionOffsetG * 100.0, -20, 20);
+        OffsetBSlider.Value = Math.Clamp(sessionOffsetB * 100.0, -20, 20);
 
         UpdateAllValueTexts();
-        isInitializing = false;
+        isInitializing = prev;
     }
 
     private void UpdateAllValueTexts()
     {
-        GainRValueText.Text = ((int)Math.Round(sessionGainR * 100.0)).ToString();
-        GammaRValueText.Text = sessionGammaR.ToString("0.0");
-        OffsetRValueText.Text = ((int)Math.Round(sessionOffsetR * 100.0)).ToString();
+        GainRValueText.Text = $"{(int)Math.Round(sessionGainR * 100.0)}%";
+        GainGValueText.Text = $"{(int)Math.Round(sessionGainG * 100.0)}%";
+        GainBValueText.Text = $"{(int)Math.Round(sessionGainB * 100.0)}%";
 
-        GainGValueText.Text = ((int)Math.Round(sessionGainG * 100.0)).ToString();
-        GammaGValueText.Text = sessionGammaG.ToString("0.0");
-        OffsetGValueText.Text = ((int)Math.Round(sessionOffsetG * 100.0)).ToString();
+        int gr = (int)Math.Round(ChannelGammaToGraySlider(sessionGammaR));
+        int gg = (int)Math.Round(ChannelGammaToGraySlider(sessionGammaG));
+        int gb = (int)Math.Round(ChannelGammaToGraySlider(sessionGammaB));
+        GrayRValueText.Text = gr > 0 ? $"+{gr}" : gr.ToString(CultureInfo.InvariantCulture);
+        GrayGValueText.Text = gg > 0 ? $"+{gg}" : gg.ToString(CultureInfo.InvariantCulture);
+        GrayBValueText.Text = gb > 0 ? $"+{gb}" : gb.ToString(CultureInfo.InvariantCulture);
 
-        GainBValueText.Text = ((int)Math.Round(sessionGainB * 100.0)).ToString();
-        GammaBValueText.Text = sessionGammaB.ToString("0.0");
-        OffsetBValueText.Text = ((int)Math.Round(sessionOffsetB * 100.0)).ToString();
+        HueRedText.Text = $"{FormatSigned((int)Math.Round(sessionRedHue))}°";
+        SatRedText.Text = $"{(int)Math.Round(sessionRedSat * 100.0)}%";
+        HueYellowText.Text = $"{FormatSigned((int)Math.Round(sessionYellowHue))}°";
+        SatYellowText.Text = $"{(int)Math.Round(sessionYellowSat * 100.0)}%";
+        HueGreenText.Text = $"{FormatSigned((int)Math.Round(sessionGreenHue))}°";
+        SatGreenText.Text = $"{(int)Math.Round(sessionGreenSat * 100.0)}%";
+        HueCyanText.Text = $"{FormatSigned((int)Math.Round(sessionCyanHue))}°";
+        SatCyanText.Text = $"{(int)Math.Round(sessionCyanSat * 100.0)}%";
+        HueBlueText.Text = $"{FormatSigned((int)Math.Round(sessionBlueHue))}°";
+        SatBlueText.Text = $"{(int)Math.Round(sessionBlueSat * 100.0)}%";
+        HueMagentaText.Text = $"{FormatSigned((int)Math.Round(sessionMagentaHue))}°";
+        SatMagentaText.Text = $"{(int)Math.Round(sessionMagentaSat * 100.0)}%";
 
-        CmRRValueText.Text = $"{(int)Math.Round(sessionCmRR * 100.0)}%";
-        CmRGValueText.Text = $"{(int)Math.Round(sessionCmRG * 100.0)}%";
-        CmRBValueText.Text = $"{(int)Math.Round(sessionCmRB * 100.0)}%";
-        CmGRValueText.Text = $"{(int)Math.Round(sessionCmGR * 100.0)}%";
-        CmGGValueText.Text = $"{(int)Math.Round(sessionCmGG * 100.0)}%";
-        CmGBValueText.Text = $"{(int)Math.Round(sessionCmGB * 100.0)}%";
-        CmBRValueText.Text = $"{(int)Math.Round(sessionCmBR * 100.0)}%";
-        CmBGValueText.Text = $"{(int)Math.Round(sessionCmBG * 100.0)}%";
-        CmBBValueText.Text = $"{(int)Math.Round(sessionCmBB * 100.0)}%";
+        GlobalGammaValueText.Text = sessionGlobalGamma.ToString("0.0", CultureInfo.InvariantCulture);
+        OffsetRValueText.Text = FormatSigned((int)Math.Round(sessionOffsetR * 100.0));
+        OffsetGValueText.Text = FormatSigned((int)Math.Round(sessionOffsetG * 100.0));
+        OffsetBValueText.Text = FormatSigned((int)Math.Round(sessionOffsetB * 100.0));
     }
 
-    private void ColorMatrixSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private static string FormatSigned(int v) => v > 0 ? $"+{v}" : v.ToString(CultureInfo.InvariantCulture);
+
+    private void WhiteGraySlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (isInitializing) return;
 
-        if (ReferenceEquals(sender, CmRRSlider)) sessionCmRR = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, CmRGSlider)) sessionCmRG = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, CmRBSlider)) sessionCmRB = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, CmGRSlider)) sessionCmGR = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, CmGGSlider)) sessionCmGG = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, CmGBSlider)) sessionCmGB = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, CmBRSlider)) sessionCmBR = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, CmBGSlider)) sessionCmBG = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, CmBBSlider)) sessionCmBB = e.NewValue / 100.0;
+        if (ReferenceEquals(sender, GainRSlider)) sessionGainR = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, GainGSlider)) sessionGainG = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, GainBSlider)) sessionGainB = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, GrayRSlider)) sessionGammaR = GraySliderToChannelGamma(e.NewValue);
+        else if (ReferenceEquals(sender, GrayGSlider)) sessionGammaG = GraySliderToChannelGamma(e.NewValue);
+        else if (ReferenceEquals(sender, GrayBSlider)) sessionGammaB = GraySliderToChannelGamma(e.NewValue);
 
         UpdateAllValueTexts();
         ApplyLivePreview();
     }
 
-    private void ChannelSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private void SixAxisSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (isInitializing) return;
 
-        if (ReferenceEquals(sender, GainRSlider)) sessionGainR = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, GammaRSlider)) sessionGammaR = e.NewValue / 10.0;
+        if (ReferenceEquals(sender, HueRedSlider)) sessionRedHue = e.NewValue;
+        else if (ReferenceEquals(sender, SatRedSlider)) sessionRedSat = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, HueYellowSlider)) sessionYellowHue = e.NewValue;
+        else if (ReferenceEquals(sender, SatYellowSlider)) sessionYellowSat = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, HueGreenSlider)) sessionGreenHue = e.NewValue;
+        else if (ReferenceEquals(sender, SatGreenSlider)) sessionGreenSat = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, HueCyanSlider)) sessionCyanHue = e.NewValue;
+        else if (ReferenceEquals(sender, SatCyanSlider)) sessionCyanSat = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, HueBlueSlider)) sessionBlueHue = e.NewValue;
+        else if (ReferenceEquals(sender, SatBlueSlider)) sessionBlueSat = e.NewValue / 100.0;
+        else if (ReferenceEquals(sender, HueMagentaSlider)) sessionMagentaHue = e.NewValue;
+        else if (ReferenceEquals(sender, SatMagentaSlider)) sessionMagentaSat = e.NewValue / 100.0;
+
+        UpdateAllValueTexts();
+        ApplyLivePreview();
+    }
+
+    private void GammaWledSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (isInitializing) return;
+
+        if (ReferenceEquals(sender, GlobalGammaSlider)) sessionGlobalGamma = Math.Round(e.NewValue / 10.0, 1);
         else if (ReferenceEquals(sender, OffsetRSlider)) sessionOffsetR = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, GainGSlider)) sessionGainG = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, GammaGSlider)) sessionGammaG = e.NewValue / 10.0;
         else if (ReferenceEquals(sender, OffsetGSlider)) sessionOffsetG = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, GainBSlider)) sessionGainB = e.NewValue / 100.0;
-        else if (ReferenceEquals(sender, GammaBSlider)) sessionGammaB = e.NewValue / 10.0;
         else if (ReferenceEquals(sender, OffsetBSlider)) sessionOffsetB = e.NewValue / 100.0;
 
         UpdateAllValueTexts();
+        ApplyLivePreview();
+    }
+
+    private void Ws2812CurveToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (isInitializing) return;
+
+        sessionUseWs2812Curve = Ws2812CurveToggle.IsOn;
         ApplyLivePreview();
     }
 
@@ -282,9 +392,15 @@ public sealed partial class CalibrationOverlayWindow : Window
         sessionGainG = 1.0; sessionGammaG = 1.0; sessionOffsetG = 0.0;
         sessionGainB = 1.0; sessionGammaB = 1.0; sessionOffsetB = 0.0;
 
-        sessionCmRR = 1.0; sessionCmRG = 0.0; sessionCmRB = 0.0;
-        sessionCmGR = 0.0; sessionCmGG = 1.0; sessionCmGB = 0.0;
-        sessionCmBR = 0.0; sessionCmBG = 0.0; sessionCmBB = 1.0;
+        sessionRedHue = 0.0; sessionRedSat = 1.0;
+        sessionYellowHue = 0.0; sessionYellowSat = 1.0;
+        sessionGreenHue = 0.0; sessionGreenSat = 1.0;
+        sessionCyanHue = 0.0; sessionCyanSat = 1.0;
+        sessionBlueHue = 0.0; sessionBlueSat = 1.0;
+        sessionMagentaHue = 0.0; sessionMagentaSat = 1.0;
+
+        sessionUseWs2812Curve = false;
+        ResetLegacyColorMatrixToIdentity();
 
         LoadSlidersFromSession();
         ApplyLivePreview();
@@ -296,14 +412,24 @@ public sealed partial class CalibrationOverlayWindow : Window
         settings.ChannelGainG = sessionGainG; settings.ChannelGammaG = sessionGammaG; settings.ChannelOffsetG = sessionOffsetG;
         settings.ChannelGainB = sessionGainB; settings.ChannelGammaB = sessionGammaB; settings.ChannelOffsetB = sessionOffsetB;
 
-        settings.ColorMatrixRR = sessionCmRR; settings.ColorMatrixRG = sessionCmRG; settings.ColorMatrixRB = sessionCmRB;
-        settings.ColorMatrixGR = sessionCmGR; settings.ColorMatrixGG = sessionCmGG; settings.ColorMatrixGB = sessionCmGB;
-        settings.ColorMatrixBR = sessionCmBR; settings.ColorMatrixBG = sessionCmBG; settings.ColorMatrixBB = sessionCmBB;
+        settings.SixAxisRedHue = sessionRedHue; settings.SixAxisRedSat = sessionRedSat;
+        settings.SixAxisYellowHue = sessionYellowHue; settings.SixAxisYellowSat = sessionYellowSat;
+        settings.SixAxisGreenHue = sessionGreenHue; settings.SixAxisGreenSat = sessionGreenSat;
+        settings.SixAxisCyanHue = sessionCyanHue; settings.SixAxisCyanSat = sessionCyanSat;
+        settings.SixAxisBlueHue = sessionBlueHue; settings.SixAxisBlueSat = sessionBlueSat;
+        settings.SixAxisMagentaHue = sessionMagentaHue; settings.SixAxisMagentaSat = sessionMagentaSat;
+
+        settings.UseWs2812CurveCompensation = sessionUseWs2812Curve;
+        if (settings.DefaultProfile is not null)
+        {
+            settings.DefaultProfile.GammaValue = sessionGlobalGamma;
+        }
 
         ownerWindow.EngineHost.ApplyLiveSettings();
+        ownerWindow.EngineHost.ApplyLiveColorCalibration();
     }
 
-    // ── Źródło podglądu (zawsze wybieralne, niezależnie od sliderów) ─────────
+    // ── Źródło podglądu ──────────────────────────────────────────────────────
 
     private void SourceRadio_Checked(object sender, RoutedEventArgs e)
     {
@@ -330,7 +456,7 @@ public sealed partial class CalibrationOverlayWindow : Window
             case VerifySource.White:
                 ColorSwatch.Visibility = Visibility.Visible;
                 TestColorPicker.Visibility = Visibility.Visible;
-                RgbTestColorRadio_Checked(GetCheckedTestColorRadio(), new RoutedEventArgs());
+                ColorSwatch.Background = new SolidColorBrush(currentSwatchColor);
                 break;
 
             case VerifySource.Desktop:
@@ -347,7 +473,6 @@ public sealed partial class CalibrationOverlayWindow : Window
         }
     }
 
-   
     private void MinimizeForDesktopPeek()
     {
         peekAnchor ??= new DesktopPeekWindow(this);
@@ -369,8 +494,6 @@ public sealed partial class CalibrationOverlayWindow : Window
         RootGrid.Focus(FocusState.Programmatic);
     }
 
-    // ── Wideo lokalne (MediaPlayerElement, bez YouTube/WebView2) ─────────────
-
     private void StartVideoPlayback()
     {
         try
@@ -378,7 +501,7 @@ public sealed partial class CalibrationOverlayWindow : Window
             if (!System.IO.File.Exists(LocalVideoPath))
             {
                 ErrorDiagnosticsText.Text =
-                    $"Nie znaleziono pliku wideo:\n{LocalVideoPath}\n\nUmieść plik .mp4 w tej lokalizacji lub zmień ścieżkę LocalVideoPath w kodzie.";
+                    $"Nie znaleziono pliku wideo:\n{LocalVideoPath}\n\nUmieść plik .mp4 w tej lokalizacji.";
                 ErrorDiagnosticsText.Visibility = Visibility.Visible;
                 return;
             }
@@ -389,10 +512,6 @@ public sealed partial class CalibrationOverlayWindow : Window
             VideoPlayer.SetMediaPlayer(mediaPlayer);
             VideoPlayer.Visibility = Visibility.Visible;
             mediaPlayer.Play();
-
-            // NOWOŚĆ: pokaż od razu pasek sterowania (play/pauza + scrubber),
-            // żeby użytkownik widział, że wideo można kontrolować, bez konieczności
-            // ruszania myszą, by wywołać auto-show.
             VideoPlayer.TransportControls.Show();
         }
         catch (Exception ex)
@@ -444,8 +563,6 @@ public sealed partial class CalibrationOverlayWindow : Window
         return Color.FromArgb(255, (byte)Math.Round((r + m) * 255), (byte)Math.Round((g + m) * 255), (byte)Math.Round((b + m) * 255));
     }
 
-    // ── Sterowanie klawiaturą ────────────────────────────────────────────────
-
     private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         switch (e.Key)
@@ -473,23 +590,16 @@ public sealed partial class CalibrationOverlayWindow : Window
         }
     }
 
-    // ── Zapis i zamknięcie ───────────────────────────────────────────────────
-
     private void FinishButton_Click(object sender, RoutedEventArgs e) => FinishAndClose();
 
     private void FinishAndClose()
     {
+        ownerWindow.EngineHost.SetCalibrationSceneBypass(false);
         ApplyLivePreview();
         settings.HasCompletedCalibrationOnboarding = true;
         settingsApplyService.SaveAndApplyImage(settings);
 
-        // FIX: musimy w pełni odłączyć i zwolnić MediaPlayer PRZED Close() - jeśli
-        // Dispose() następuje w handlerze Closed (czyli już w trakcie destrukcji
-        // okna), WinRT bywa w stanie, gdzie operacje COM na MediaPlayer kończą się
-        // COMException 0x80004004 (E_ABORT), bo silnik Media Foundation jest już
-        // częściowo ubity razem z oknem.
         DisposeMediaPlayerSafely();
-
         Close();
     }
 
@@ -505,7 +615,6 @@ public sealed partial class CalibrationOverlayWindow : Window
         }
         catch (Exception)
         {
-            // Best-effort - zwolnienie zasobów multimedialnych nie może zablokować zamknięcia okna.
         }
         finally
         {
@@ -515,10 +624,10 @@ public sealed partial class CalibrationOverlayWindow : Window
 
     private void CalibrationOverlayWindow_Closed(object sender, WindowEventArgs args)
     {
+        ownerWindow.EngineHost.SetCalibrationSceneBypass(false);
         RestoreNormalIdleBehavior();
 
         peekAnchor?.Close();
-        StopVideoPlayback();
-        mediaPlayer?.Dispose();
+        peekAnchor = null;
     }
 }

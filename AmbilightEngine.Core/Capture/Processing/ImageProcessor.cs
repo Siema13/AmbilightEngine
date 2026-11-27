@@ -1,6 +1,7 @@
 ﻿// AmbilightEngine.Core/Capture/Processing/ImageProcessor.cs
 using System;
 using System.Runtime.CompilerServices;
+using AmbilightEngine.Core.ColorCalibration;
 
 namespace AmbilightEngine.Core.Processing
 {
@@ -73,6 +74,10 @@ namespace AmbilightEngine.Core.Processing
         private float cmGR = 0f, cmGG = 1f, cmGB = 0f;
         private float cmBR = 0f, cmBG = 0f, cmBB = 1f;
         private bool hasCustomColorMatrix;
+
+        private readonly SixAxisColorCalibrator sixAxisCalibrator = new();
+        private bool useWs2812CurveCompensation;
+        private volatile bool calibrationSceneBypass;
 
         private static readonly float[] MeasuredWs2812Curve = BuildMeasuredWs2812Curve();
         // NOWOŚĆ: kalibracja per-kanał RGB - model Lift/Gamma/Gain znany z kolorystyki
@@ -295,9 +300,59 @@ namespace AmbilightEngine.Core.Processing
             channelOffsetG = Math.Clamp(offsetG, -0.2f, 0.2f);
             channelOffsetB = Math.Clamp(offsetB, -0.2f, 0.2f);
 
-            channelLutR = BuildChannelLut(channelGainR, channelGammaR, channelOffsetR);
-            channelLutG = BuildChannelLut(channelGainG, channelGammaG, channelOffsetG);
-            channelLutB = BuildChannelLut(channelGainB, channelGammaB, channelOffsetB);
+            RebuildHardwareChannelLuts();
+        }
+
+        private void RebuildHardwareChannelLuts()
+        {
+            channelLutR = BuildChannelLut(channelGainR, channelGammaR, channelOffsetR, useWs2812CurveCompensation);
+            channelLutG = BuildChannelLut(channelGainG, channelGammaG, channelOffsetG, useWs2812CurveCompensation);
+            channelLutB = BuildChannelLut(channelGainB, channelGammaB, channelOffsetB, useWs2812CurveCompensation);
+        }
+
+        /// <summary>
+        /// Włącza lub wyłącza kompensację nieliniowej krzywej chipu WS2812.
+        /// Domyślnie wyłączona, gdy użytkownik korzysta z własnego White Balance / Gamma w WLED.
+        /// </summary>
+        public void SetWs2812CurveCompensation(bool enabled)
+        {
+            if (useWs2812CurveCompensation == enabled)
+            {
+                return;
+            }
+
+            useWs2812CurveCompensation = enabled;
+            RebuildHardwareChannelLuts();
+        }
+
+        /// <summary>
+        /// Konfiguruje 6-osiową korekcję barw HSV (Czerwony, Żółty, Zielony, Cyjan, Niebieski, Magenta).
+        /// Działa wyłącznie na kolorach nasyconych (S &gt; 0) - nigdy nie zmienia bieli ani szarości.
+        /// </summary>
+        public void SetSixAxisCalibration(
+            float redHueDeg, float redSatScale,
+            float yellowHueDeg, float yellowSatScale,
+            float greenHueDeg, float greenSatScale,
+            float cyanHueDeg, float cyanSatScale,
+            float blueHueDeg, float blueSatScale,
+            float magentaHueDeg, float magentaSatScale)
+        {
+            sixAxisCalibrator.Configure(
+                redHueDeg, redSatScale,
+                yellowHueDeg, yellowSatScale,
+                greenHueDeg, greenSatScale,
+                cyanHueDeg, cyanSatScale,
+                blueHueDeg, blueSatScale,
+                magentaHueDeg, magentaSatScale);
+        }
+
+        /// <summary>
+        /// Włącza/wyłącza czysty tor referencyjny na czas pracy kreatora kalibracji (pomija artystyczne
+        /// efekty profilu: temperaturę barwową K, podbicie nasycenia, shadow boost i łunę czerni).
+        /// </summary>
+        public void SetCalibrationSceneBypass(bool bypassSceneEffects)
+        {
+            calibrationSceneBypass = bypassSceneEffects;
         }
 
         /// <summary>
@@ -360,18 +415,27 @@ namespace AmbilightEngine.Core.Processing
         // dotychczas w ApplyChannelCalibration), a następnie znajdujemy kod wejściowy,
         // który na ZMIERZONEJ krzywej WS2812 faktycznie produkuje tę jasność - to jest
         // różnica względem czystej funkcji gamma, która zakłada liniowy PWM.
-        private static byte[] BuildChannelLut(float gain, float gamma, float offset)
+        private static byte[] BuildChannelLut(float gain, float gamma, float offset, bool useWs2812Curve = false)
         {
             var lut = new byte[256];
 
             for (int input = 0; input < 256; input++)
             {
-                float normalized = input / 255f;
-                float lifted = Math.Clamp(normalized + offset, 0f, 1f);
-                float gammaCorrected = MathF.Pow(lifted, 1.0f / gamma);
-                float targetPerceived = Math.Clamp(gammaCorrected * gain, 0f, 1f);
+                if (input == 0 && offset <= 0f)
+                {
+                    lut[0] = 0;
+                    continue;
+                }
 
-                lut[input] = FindClosestWs2812Code(targetPerceived);
+                float normalized = input / 255f;
+                // Wykładnik gamma działa wokół środka skali: dla 0 daje 0, dla 1.0 daje dokładnie 1.0,
+                // dzięki czemu regulacja Szarości 50% NIGDY nie przesuwa ustalonego Balansu Bieli 100%!
+                float midtoned = MathF.Pow(normalized, 1.0f / gamma);
+                float target = Math.Clamp(midtoned * gain + offset, 0f, 1f);
+
+                lut[input] = useWs2812Curve
+                    ? FindClosestWs2812Code(target)
+                    : (byte)Math.Clamp(MathF.Round(target * 255f), 0f, 255f);
             }
 
             return lut;
@@ -544,84 +608,71 @@ namespace AmbilightEngine.Core.Processing
                 float blendedG = rawAvgG + (peakG - rawAvgG) * zonePeakWeight;
                 float blendedB = rawAvgB + (peakB - rawAvgB) * zonePeakWeight;
 
-                float correctedR = blendedR * temperatureFactorR;
-                float correctedG = blendedG * temperatureFactorG;
-                float correctedB = blendedB * temperatureFactorB;
-
-                // ── Kalibracja per-kanał RGB: Lift (Offset) → Gamma → Gain ─────────
-                // NOWOŚĆ: pełny model Lift/Gamma/Gain per kanał, zamiast samego mnożnika.
-                // 1) Offset (Lift) przesuwa czernie kanału - koryguje "podbarwienie" diody
-                //    nawet przy zerowym sygnale wejściowym.
-                // 2) Gamma per kanał koryguje nieliniowość w środkowych tonach TEGO kanału
-                //    niezależnie od pozostałych - w przeciwieństwie do globalnej gammaValue.
-                // 3) Gain skaluje wynik na końcu, tak jak dotychczas.
-                correctedR = channelLutR[(byte)Math.Clamp(correctedR, 0f, 255f)];
-                correctedG = channelLutG[(byte)Math.Clamp(correctedG, 0f, 255f)];
-                correctedB = channelLutB[(byte)Math.Clamp(correctedB, 0f, 255f)];
-
-                if (hasCustomColorMatrix)
+                if (calibrationSceneBypass)
                 {
-                    float mr = Math.Clamp(correctedR * cmRR + correctedG * cmRG + correctedB * cmRB, 0f, 255f);
-                    float mg = Math.Clamp(correctedR * cmGR + correctedG * cmGG + correctedB * cmGB, 0f, 255f);
-                    float mb = Math.Clamp(correctedR * cmBR + correctedG * cmBG + correctedB * cmBB, 0f, 255f);
-                    correctedR = mr;
-                    correctedG = mg;
-                    correctedB = mb;
-                }
-                // ─────────────────────────────────────────────────────────────────
-
-                float denoisedR = ApplyNoiseFloor(correctedR);
-                float denoisedG = ApplyNoiseFloor(correctedG);
-                float denoisedB = ApplyNoiseFloor(correctedB);
-
-                float shadowedR = ApplyShadowBoost(denoisedR);
-                float shadowedG = ApplyShadowBoost(denoisedG);
-                float shadowedB = ApplyShadowBoost(denoisedB);
-
-                float gainedR = Math.Clamp(shadowedR * sensitivityMultiplier, 0f, 255f);
-                float gainedG = Math.Clamp(shadowedG * sensitivityMultiplier, 0f, 255f);
-                float gainedB = Math.Clamp(shadowedB * sensitivityMultiplier, 0f, 255f);
-
-                float luminance = 0.299f * gainedR + 0.587f * gainedG + 0.114f * gainedB;
-
-                if (luminance < blackCutoffThreshold)
-                {
-                    gainedR = 0f;
-                    gainedG = 0f;
-                    gainedB = 0f;
+                    // Czysty sygnał referencyjny w trakcie kalibracji sprzętu (6500K, nasycenie 1.0).
+                    float refLum = 0.299f * blendedR + 0.587f * blendedG + 0.114f * blendedB;
+                    if (refLum < 1.5f)
+                    {
+                        targetR[i] = 0f;
+                        targetG[i] = 0f;
+                        targetB[i] = 0f;
+                    }
+                    else
+                    {
+                        anyZoneLit = true;
+                        targetR[i] = Math.Clamp(blendedR, 0f, 255f);
+                        targetG[i] = Math.Clamp(blendedG, 0f, 255f);
+                        targetB[i] = Math.Clamp(blendedB, 0f, 255f);
+                    }
                 }
                 else
                 {
-                    anyZoneLit = true;
+                    // Etap 1: Artystyczne przetwarzanie obrazu w czystej przestrzeni sRGB monitora
+                    // (PRZED kalibracją sprzętową taśmy LED - dzięki temu SaturationBoost nigdy nie
+                    // traktuje korekty bieli taśmy jako koloru i nie zażółca szarości!).
+                    float denoisedR = ApplyNoiseFloor(blendedR);
+                    float denoisedG = ApplyNoiseFloor(blendedG);
+                    float denoisedB = ApplyNoiseFloor(blendedB);
 
-                    if (saturationBoost != 1.0f)
+                    float shadowedR = ApplyShadowBoost(denoisedR);
+                    float shadowedG = ApplyShadowBoost(denoisedG);
+                    float shadowedB = ApplyShadowBoost(denoisedB);
+
+                    float gainedR = Math.Clamp(shadowedR * sensitivityMultiplier * temperatureFactorR, 0f, 255f);
+                    float gainedG = Math.Clamp(shadowedG * sensitivityMultiplier * temperatureFactorG, 0f, 255f);
+                    float gainedB = Math.Clamp(shadowedB * sensitivityMultiplier * temperatureFactorB, 0f, 255f);
+
+                    float luminance = 0.299f * gainedR + 0.587f * gainedG + 0.114f * gainedB;
+
+                    if (luminance < blackCutoffThreshold)
                     {
-                        gainedR = luminance + (gainedR - luminance) * saturationBoost;
-                        gainedG = luminance + (gainedG - luminance) * saturationBoost;
-                        gainedB = luminance + (gainedB - luminance) * saturationBoost;
-
-                        gainedR = Math.Clamp(gainedR, 0f, 255f);
-                        gainedG = Math.Clamp(gainedG, 0f, 255f);
-                        gainedB = Math.Clamp(gainedB, 0f, 255f);
+                        gainedR = 0f;
+                        gainedG = 0f;
+                        gainedB = 0f;
                     }
-                }
+                    else
+                    {
+                        anyZoneLit = true;
 
-                if (wallCompEnabled)
-                {
-                    gainedR = Math.Clamp(gainedR * wallCompR, 0f, 255f);
-                    gainedG = Math.Clamp(gainedG * wallCompG, 0f, 255f);
-                    gainedB = Math.Clamp(gainedB * wallCompB, 0f, 255f);
-                }
+                        if (saturationBoost != 1.0f)
+                        {
+                            gainedR = Math.Clamp(luminance + (gainedR - luminance) * saturationBoost, 0f, 255f);
+                            gainedG = Math.Clamp(luminance + (gainedG - luminance) * saturationBoost, 0f, 255f);
+                            gainedB = Math.Clamp(luminance + (gainedB - luminance) * saturationBoost, 0f, 255f);
+                        }
+                    }
 
-                targetR[i] = gainedR;
-                targetG[i] = gainedG;
-                targetB[i] = gainedB;
+                    targetR[i] = gainedR;
+                    targetG[i] = gainedG;
+                    targetB[i] = gainedB;
+                }
             }
 
             // ── Czerń: łuna zamiast wygaszenia ─────────────────────────────────────────
             // Poziom łuny jest liczony "przed gammą", żeby po końcowej korekcji gamma diody
             // świeciły z żądaną jasnością (inaczej 5% zniknęłoby po potęgowaniu 2.2).
-            if (blackGlowEnabled && !anyZoneLit)
+            if (!calibrationSceneBypass && blackGlowEnabled && !anyZoneLit)
             {
                 float fraction = blackGlowBrightnessPercent / 100f;
                 float level = 255f * MathF.Pow(fraction, 1.0f / gammaValue);
@@ -638,26 +689,59 @@ namespace AmbilightEngine.Core.Processing
                 }
             }
 
-            // ── Pętla 2: wygładzanie czasowe, jasność, gamma, minimalna jasność ────────
+            // ── Pętla 2: wygładzanie -> Gamma -> 6-osiowa korekcja barw -> sprzętowe LUT taśmy LED ──
             for (int i = 0; i < zones.Length; i++)
             {
-                float smoothedR = Smooth(previousR[i], targetR[i]);
-                float smoothedG = Smooth(previousG[i], targetG[i]);
-                float smoothedB = Smooth(previousB[i], targetB[i]);
+                float smoothedR = calibrationSceneBypass
+                    ? (targetR[i] * 0.55f + previousR[i] * 0.45f)
+                    : Smooth(previousR[i], targetR[i]);
+                float smoothedG = calibrationSceneBypass
+                    ? (targetG[i] * 0.55f + previousG[i] * 0.45f)
+                    : Smooth(previousG[i], targetG[i]);
+                float smoothedB = calibrationSceneBypass
+                    ? (targetB[i] * 0.55f + previousB[i] * 0.45f)
+                    : Smooth(previousB[i], targetB[i]);
 
                 previousR[i] = smoothedR;
                 previousG[i] = smoothedG;
                 previousB[i] = smoothedB;
 
-                float brightR = Math.Clamp(smoothedR * brightnessMultiplier, 0f, 255f);
-                float brightG = Math.Clamp(smoothedG * brightnessMultiplier, 0f, 255f);
-                float brightB = Math.Clamp(smoothedB * brightnessMultiplier, 0f, 255f);
+                float effectiveBrightness = calibrationSceneBypass ? 1.0f : brightnessMultiplier;
+                float brightR = Math.Clamp(smoothedR * effectiveBrightness, 0f, 255f);
+                float brightG = Math.Clamp(smoothedG * effectiveBrightness, 0f, 255f);
+                float brightB = Math.Clamp(smoothedB * effectiveBrightness, 0f, 255f);
 
+                // Globalna krzywa Gamma (dla równych kanałów R=G=B zachowuje 100% neutralności S==0).
                 float finalR = ApplyGamma(brightR);
                 float finalG = ApplyGamma(brightG);
                 float finalB = ApplyGamma(brightB);
 
-                if (minBrightnessFloor > 0f)
+                // Etap 2: 6-osiowa kalibracja barw HSV (dla bieli i szarości S==0 -> 0 wpływu!).
+                sixAxisCalibrator.Apply(ref finalR, ref finalG, ref finalB);
+
+                // Etap 3 (NA SAMYM KOŃCU): kalibracja sprzętowa fizycznej taśmy LED (Biel 100%, Szarość 50%, Offset).
+                finalR = channelLutR[(byte)Math.Clamp(MathF.Round(finalR), 0f, 255f)];
+                finalG = channelLutG[(byte)Math.Clamp(MathF.Round(finalG), 0f, 255f)];
+                finalB = channelLutB[(byte)Math.Clamp(MathF.Round(finalB), 0f, 255f)];
+
+                if (hasCustomColorMatrix)
+                {
+                    float mr = Math.Clamp(finalR * cmRR + finalG * cmRG + finalB * cmRB, 0f, 255f);
+                    float mg = Math.Clamp(finalR * cmGR + finalG * cmGG + finalB * cmGB, 0f, 255f);
+                    float mb = Math.Clamp(finalR * cmBR + finalG * cmBG + finalB * cmBB, 0f, 255f);
+                    finalR = mr;
+                    finalG = mg;
+                    finalB = mb;
+                }
+
+                if (!calibrationSceneBypass && wallCompEnabled)
+                {
+                    finalR = Math.Clamp(finalR * wallCompR, 0f, 255f);
+                    finalG = Math.Clamp(finalG * wallCompG, 0f, 255f);
+                    finalB = Math.Clamp(finalB * wallCompB, 0f, 255f);
+                }
+
+                if (!calibrationSceneBypass && minBrightnessFloor > 0f)
                 {
                     float peak = MathF.Max(finalR, MathF.Max(finalG, finalB));
                     if (peak > 0f && peak < minBrightnessFloor)
@@ -669,7 +753,10 @@ namespace AmbilightEngine.Core.Processing
                     }
                 }
 
-                finalColors[i] = new RgbColor((byte)finalR, (byte)finalG, (byte)finalB);
+                finalColors[i] = new RgbColor(
+                    (byte)Math.Clamp(MathF.Round(finalR), 0f, 255f),
+                    (byte)Math.Clamp(MathF.Round(finalG), 0f, 255f),
+                    (byte)Math.Clamp(MathF.Round(finalB), 0f, 255f));
             }
 
             hasPreviousRaw = true;

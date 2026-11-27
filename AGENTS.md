@@ -40,3 +40,4 @@
 - Natywny HDR → SDR Tone Mapping (`HdrDisplayDetector.cs`, `HdrToneMapper.cs` — ACES/Reinhard LUT).
 - Low-FPS Watchdog (`PipelineManager.cs`) + dynamiczna ikona zasobnika z kropką statusu (`TrayIconBadgeService.cs`).
 - Harmonogram nocny / tryb nocny (`NightScheduleEvaluator.cs` — jasność + ocieplenie punktu bieli).
+- Fizycznie poprawny potok kalibracji taśmy LED (`SixAxisColorCalibrator.cs`, `ImageProcessor.cs`, 3-zakładkowy `CalibrationOverlayWindow` — kalibracja sprzętowa wykonywana zawsze na końcu potoku, 6-osiowe HSV nie dotyka bieli/szarości, szarość 50% nie przesuwa bieli 100%, czysty tor referencyjny podczas kalibracji).

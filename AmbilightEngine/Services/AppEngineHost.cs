@@ -68,6 +68,7 @@ namespace AmbilightEngine
         private SystemStateWatcher? stateWatcher;
         private ProcessProfileWatcher? profileWatcher;
         private volatile bool isProfilePreviewActive;
+        private volatile bool isCalibrationSceneBypassActive;
         private int videoSyncTransitionInProgress;
         private readonly object whitePresetTransitionLock = new();
         private CancellationTokenSource? whitePresetTransitionCts;
@@ -158,6 +159,13 @@ namespace AmbilightEngine
         private void ConfigureProcessorDynamics(ImageProcessor processor)
         {
             processorConfigurator.ConfigureDynamics(processor, settings);
+            processor.SetCalibrationSceneBypass(isCalibrationSceneBypassActive);
+        }
+
+        public void SetCalibrationSceneBypass(bool active)
+        {
+            isCalibrationSceneBypassActive = active;
+            imageProcessor?.SetCalibrationSceneBypass(active);
         }
 
         public async Task<bool> EnsureWledConnectionAsync(IntPtr windowHandle)

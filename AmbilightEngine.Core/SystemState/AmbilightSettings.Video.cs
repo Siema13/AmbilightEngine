@@ -86,7 +86,7 @@
 
         public int CaptureMaxFps { get; set; } = 60;
 
-        // Macierz korekcji kolorów 3x3 (RGB Primaries Matrix - kalibracja kolorów bazowych i wtórnych LED).
+        // Macierz korekcji kolorów 3x3 (zachowana dla kompatybilności wstecznej konfiguracji).
         public double ColorMatrixRR { get; set; } = 1.0;
         public double ColorMatrixRG { get; set; } = 0.0;
         public double ColorMatrixRB { get; set; } = 0.0;
@@ -98,6 +98,24 @@
         public double ColorMatrixBR { get; set; } = 0.0;
         public double ColorMatrixBG { get; set; } = 0.0;
         public double ColorMatrixBB { get; set; } = 1.0;
+
+        // Fizycznie poprawna kalibracja taśmy LED:
+        // 1) Opcjonalna krzywa chipu WS2812 (domyślnie wyłączona, aby nie dublować Gamma/WB w WLED).
+        public bool UseWs2812CurveCompensation { get; set; } = false;
+
+        // 2) 6-osiowa korekcja barw HSV (nie rusza bieli ani szarości!).
+        public double SixAxisRedHue { get; set; } = 0.0;
+        public double SixAxisRedSat { get; set; } = 1.0;
+        public double SixAxisYellowHue { get; set; } = 0.0;
+        public double SixAxisYellowSat { get; set; } = 1.0;
+        public double SixAxisGreenHue { get; set; } = 0.0;
+        public double SixAxisGreenSat { get; set; } = 1.0;
+        public double SixAxisCyanHue { get; set; } = 0.0;
+        public double SixAxisCyanSat { get; set; } = 1.0;
+        public double SixAxisBlueHue { get; set; } = 0.0;
+        public double SixAxisBlueSat { get; set; } = 1.0;
+        public double SixAxisMagentaHue { get; set; } = 0.0;
+        public double SixAxisMagentaSat { get; set; } = 1.0;
 
         // Natywny HDR -> SDR Tone Mapping (Windows HDR / Auto HDR).
         public HdrToneMappingMode HdrToneMappingMode { get; set; } = HdrToneMappingMode.Auto;

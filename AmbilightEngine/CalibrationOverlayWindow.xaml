@@ -12,8 +12,8 @@
         <Border x:Name="ColorSwatch" Visibility="Visible" />
         <Border x:Name="RainbowSwatch" Visibility="Collapsed" />
         <MediaPlayerElement x:Name="VideoPlayer"
-                             Visibility="Collapsed"
-                             AreTransportControlsEnabled="True" />
+                            Visibility="Collapsed"
+                            AreTransportControlsEnabled="True" />
 
         <TextBlock x:Name="ErrorDiagnosticsText"
                    Foreground="White"
@@ -29,263 +29,397 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     MaxWidth="720"
-                    Spacing="20"
+                    Spacing="18"
                     Visibility="Collapsed">
-            <TextBlock Text="Kalibracja obrazu i światła"
+            <TextBlock Text="Kalibracja taśmy LED i kolorów"
                        Foreground="White"
-                       FontSize="34"
+                       FontSize="32"
                        FontWeight="SemiBold"
                        HorizontalAlignment="Center" />
             <TextBlock Foreground="#CCCCCC"
-                       FontSize="16"
+                       FontSize="15"
                        TextWrapping="Wrap"
                        TextAlignment="Center"
-                       Text="Wybierz materiał referencyjny i dostrajaj kolory, obserwując diody LED na żywo. Panel jest półprzezroczysty i wyśrodkowany, żeby nie zakłócać oceny krawędzi ekranu." />
+                       Text="1. Najpierw ustaw Biel 100%, a potem Szarość 50% (szarość nie psuje bieli).&#x0a;2. Następnie dostrój 6 kolorów — korekcja barw matematycznie nie dotyka bieli ani szarości.&#x0a;3. Na czas kalibracji efekty profilu (Temperatura K, Nasycenie) są tymczasowo pominięte." />
             <TextBlock Foreground="#999999"
                        FontSize="13"
                        HorizontalAlignment="Center"
-                       Text="Sterowanie: F9 - pokaż/schowaj panel • 1-4 - źródło podglądu • Esc - zamknij i zapisz" />
+                       Text="Skróty: F9 — pokaż/ukryj panel • 1–4 — źródło podglądu • Esc — zapisz i zamknij" />
             <Button x:Name="StartButton"
-                    Content="Zacznij kalibrację"
+                    Content="Rozpocznij kalibrację"
                     Click="StartButton_Click"
                     Style="{StaticResource AccentButtonStyle}"
                     HorizontalAlignment="Center"
-                    Margin="0,16,0,0"
+                    Margin="0,12,0,0"
                     Padding="32,12" />
         </StackPanel>
 
-        <!-- ══════ PANEL KALIBRACJI: wyśrodkowany, półprzezroczysty ══════ -->
+        <!-- ══════ PANEL KALIBRACJI: wyśrodkowany, półprzezroczysty, 3 zakładki ══════ -->
         <Border x:Name="MainPanel"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                MaxWidth="700"
-                MaxHeight="620"
-                CornerRadius="14"
-                Background="#D9101010"
+                Width="780"
+                MaxHeight="680"
+                CornerRadius="16"
+                Background="#E0101218"
                 BorderThickness="1"
-                BorderBrush="#33FFFFFF"
+                BorderBrush="#38FFFFFF"
                 Visibility="Collapsed">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-                <StackPanel Margin="24" Spacing="18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                <StackPanel Margin="22,18,22,18" Spacing="14">
 
-                    <Grid>
+                    <!-- Górny pasek tytułu i przełącznik toru referencyjnego -->
+                    <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Kalibracja RGB" Foreground="White" FontSize="18" FontWeight="SemiBold" />
-                        <Button Grid.Column="1" Content="Zwiń (F9)" Click="ToggleDrawer_Click" Padding="10,4" />
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Kalibracja sprzętowa LED" Foreground="White" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock x:Name="BypassStatusText"
+                                       Text="Tor referencyjny: czysty sygnał 6500K / Nasycenie 1.0 (profil wstrzymany)"
+                                       Foreground="#86EFAC"
+                                       FontSize="11" />
+                        </StackPanel>
+                        <CheckBox x:Name="PreviewWithProfileCheckBox"
+                                  Grid.Column="1"
+                                  Content="Podgląd z profilem"
+                                  Foreground="White"
+                                  FontSize="12"
+                                  VerticalAlignment="Center"
+                                  Checked="PreviewWithProfileCheckBox_Changed"
+                                  Unchecked="PreviewWithProfileCheckBox_Changed" />
+                        <Button Grid.Column="2" Content="Ukryj (F9)" Click="ToggleDrawer_Click" Padding="10,5" VerticalAlignment="Center" />
                     </Grid>
 
-                    <!-- Wybór źródła podglądu - zawsze widoczny razem ze sliderami -->
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Materiał referencyjny (1-4):" Foreground="#AAAAAA" FontSize="12" />
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <RadioButton x:Name="SourceWhiteRadio" Content="1. Biały" GroupName="Source" IsChecked="True" Checked="SourceRadio_Checked" Foreground="White" FontSize="12" />
-                            <RadioButton x:Name="SourceDesktopRadio" Content="2. Live pulpit" GroupName="Source" Checked="SourceRadio_Checked" Foreground="White" FontSize="12" />
-                            <RadioButton x:Name="SourceVideoRadio" Content="3. Wideo" GroupName="Source" Checked="SourceRadio_Checked" Foreground="White" FontSize="12" />
-                            <RadioButton x:Name="SourceRainbowRadio" Content="4. Tęcza" GroupName="Source" Checked="SourceRadio_Checked" Foreground="White" FontSize="12" />
+                    <!-- Wybór źródła podglądu -->
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="Źródło (1–4):" Foreground="#BBBBBB" FontSize="12" VerticalAlignment="Center" />
+                        <RadioButton x:Name="SourceWhiteRadio" Content="1. Plansze kolorów" GroupName="Source" IsChecked="True" Checked="SourceRadio_Checked" Foreground="White" FontSize="12" MinWidth="0" />
+                        <RadioButton x:Name="SourceDesktopRadio" Content="2. Live pulpit" GroupName="Source" Checked="SourceRadio_Checked" Foreground="White" FontSize="12" MinWidth="0" />
+                        <RadioButton x:Name="SourceVideoRadio" Content="3. Wideo" GroupName="Source" Checked="SourceRadio_Checked" Foreground="White" FontSize="12" MinWidth="0" />
+                        <RadioButton x:Name="SourceRainbowRadio" Content="4. Tęcza" GroupName="Source" Checked="SourceRadio_Checked" Foreground="White" FontSize="12" MinWidth="0" />
+                    </StackPanel>
+
+                    <!-- Szybkie plansze testowe (Biel, Szarości, 6 barw) -->
+                    <StackPanel x:Name="TestColorPicker" Spacing="6">
+                        <TextBlock Text="Kliknij planszę testową wyświetlaną na całym ekranie:" Foreground="#AAAAAA" FontSize="11" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Button Content="Biały 100%" Tag="255,255,255" Click="SwatchButton_Click" Padding="9,4" FontSize="11" />
+                            <Button Content="Szary 50%" Tag="128,128,128" Click="SwatchButton_Click" Padding="9,4" FontSize="11" />
+                            <Button Content="Szary 20%" Tag="51,51,51" Click="SwatchButton_Click" Padding="9,4" FontSize="11" />
+                            <Button Content="Czarny" Tag="0,0,0" Click="SwatchButton_Click" Padding="9,4" FontSize="11" />
+                            <Button Content="Czerwony" Tag="255,0,0" Click="SwatchButton_Click" Padding="9,4" FontSize="11" Foreground="#FF8A8A" />
+                            <Button Content="Żółty" Tag="255,255,0" Click="SwatchButton_Click" Padding="9,4" FontSize="11" Foreground="#FDE047" />
+                            <Button Content="Zielony" Tag="0,255,0" Click="SwatchButton_Click" Padding="9,4" FontSize="11" Foreground="#86EFAC" />
+                            <Button Content="Cyjan" Tag="0,255,255" Click="SwatchButton_Click" Padding="9,4" FontSize="11" Foreground="#67E8F9" />
+                            <Button Content="Niebieski" Tag="0,0,255" Click="SwatchButton_Click" Padding="9,4" FontSize="11" Foreground="#93C5FD" />
+                            <Button Content="Magenta" Tag="255,0,255" Click="SwatchButton_Click" Padding="9,4" FontSize="11" Foreground="#F0ABFC" />
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Wybór koloru testowego - widoczny tylko dla źródła Biały (statyczny kolor) -->
-                    <StackPanel x:Name="TestColorPicker" Spacing="6" Visibility="Visible">
-                        <TextBlock Text="Kolor testowy:" Foreground="#AAAAAA" FontSize="12" />
-                        <VariableSizedWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemHeight="30" Margin="0,4,0,8">
-                            <RadioButton x:Name="RgbTestBlackRadio" Content="Czarny" GroupName="RgbTestColor" Checked="RgbTestColorRadio_Checked" Foreground="White" FontSize="11" Margin="0,0,10,4" />
-                            <RadioButton x:Name="RgbTestWhiteRadio" Content="Biały" GroupName="RgbTestColor" IsChecked="True" Checked="RgbTestColorRadio_Checked" Foreground="White" FontSize="11" Margin="0,0,10,4" />
-                            <RadioButton x:Name="RgbTestGrayRadio" Content="Szary 50%" GroupName="RgbTestColor" Checked="RgbTestColorRadio_Checked" Foreground="White" FontSize="11" Margin="0,0,10,4" />
-                            <RadioButton x:Name="RgbTestRedRadio" Content="Czerwony" GroupName="RgbTestColor" Checked="RgbTestColorRadio_Checked" Foreground="White" FontSize="11" Margin="0,0,10,4" />
-                            <RadioButton x:Name="RgbTestGreenRadio" Content="Zielony" GroupName="RgbTestColor" Checked="RgbTestColorRadio_Checked" Foreground="White" FontSize="11" Margin="0,0,10,4" />
-                            <RadioButton x:Name="RgbTestBlueRadio" Content="Niebieski" GroupName="RgbTestColor" Checked="RgbTestColorRadio_Checked" Foreground="White" FontSize="11" Margin="0,0,10,4" />
-                        </VariableSizedWrapGrid>
-                    </StackPanel>
-
-                    <!-- 9 sliderów RGB - zawsze widoczne razem z podglądem -->
-                    <Grid ColumnSpacing="20" Margin="0,4,0,0">
+                    <!-- Pasek wyboru 3 zakładek -->
+                    <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock Text="KANAŁ R" Foreground="#FF6B6B" FontWeight="Bold" FontSize="11" />
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Gain" Foreground="White" FontSize="10" />
-                                <TextBlock x:Name="GainRValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="100" />
-                            </Grid>
-                            <Slider x:Name="GainRSlider" Minimum="20" Maximum="200" Value="100" ValueChanged="ChannelSlider_ValueChanged" />
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Gamma" Foreground="White" FontSize="10" />
-                                <TextBlock x:Name="GammaRValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="1.0" />
-                            </Grid>
-                            <Slider x:Name="GammaRSlider" Minimum="3" Maximum="30" Value="10" ValueChanged="ChannelSlider_ValueChanged" />
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Offset" Foreground="White" FontSize="10" />
-                                <TextBlock x:Name="OffsetRValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0" />
-                            </Grid>
-                            <Slider x:Name="OffsetRSlider" Minimum="-20" Maximum="20" Value="0" ValueChanged="ChannelSlider_ValueChanged" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock Text="KANAŁ G" Foreground="#6BFF6B" FontWeight="Bold" FontSize="11" />
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Gain" Foreground="White" FontSize="10" />
-                                <TextBlock x:Name="GainGValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="100" />
-                            </Grid>
-                            <Slider x:Name="GainGSlider" Minimum="20" Maximum="200" Value="100" ValueChanged="ChannelSlider_ValueChanged" />
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Gamma" Foreground="White" FontSize="10" />
-                                <TextBlock x:Name="GammaGValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="1.0" />
-                            </Grid>
-                            <Slider x:Name="GammaGSlider" Minimum="3" Maximum="30" Value="10" ValueChanged="ChannelSlider_ValueChanged" />
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Offset" Foreground="White" FontSize="10" />
-                                <TextBlock x:Name="OffsetGValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0" />
-                            </Grid>
-                            <Slider x:Name="OffsetGSlider" Minimum="-20" Maximum="20" Value="0" ValueChanged="ChannelSlider_ValueChanged" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="2" Spacing="4">
-                            <TextBlock Text="KANAŁ B" Foreground="#6B6BFF" FontWeight="Bold" FontSize="11" />
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Gain" Foreground="White" FontSize="10" />
-                                <TextBlock x:Name="GainBValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="100" />
-                            </Grid>
-                            <Slider x:Name="GainBSlider" Minimum="20" Maximum="200" Value="100" ValueChanged="ChannelSlider_ValueChanged" />
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Gamma" Foreground="White" FontSize="10" />
-                                <TextBlock x:Name="GammaBValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="1.0" />
-                            </Grid>
-                            <Slider x:Name="GammaBSlider" Minimum="3" Maximum="30" Value="10" ValueChanged="ChannelSlider_ValueChanged" />
-                            <Grid ColumnSpacing="6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Offset" Foreground="White" FontSize="10" />
-                                <TextBlock x:Name="OffsetBValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0" />
-                            </Grid>
-                            <Slider x:Name="OffsetBSlider" Minimum="-20" Maximum="20" Value="0" ValueChanged="ChannelSlider_ValueChanged" />
-                        </StackPanel>
+                        <Button x:Name="TabWhiteGrayButton"
+                                Grid.Column="0"
+                                Content="1. Biel i Szarość"
+                                HorizontalAlignment="Stretch"
+                                Style="{StaticResource AccentButtonStyle}"
+                                Click="TabButton_Click" />
+                        <Button x:Name="TabSixColorsButton"
+                                Grid.Column="1"
+                                Content="2. 6 Kolorów (bez wpływu na biel)"
+                                HorizontalAlignment="Stretch"
+                                Click="TabButton_Click" />
+                        <Button x:Name="TabGammaWledButton"
+                                Grid.Column="2"
+                                Content="3. Jasność i Gamma (WLED)"
+                                HorizontalAlignment="Stretch"
+                                Click="TabButton_Click" />
                     </Grid>
 
-                    <!-- Macierz korekcji kolorów 3x3 (RGB Primaries Matrix) -->
-                    <Expander Header="Macierz kolorów 3×3 (kalibracja żółtego, cyjanu, magenty i barw LED)"
-                              HorizontalAlignment="Stretch"
-                              HorizontalContentAlignment="Stretch"
-                              Foreground="White">
-                        <Grid ColumnSpacing="14" Padding="0,8,0,0">
+                    <!-- ════════ ZAKŁADKA 1: BIEL I SZAROŚĆ ════════ -->
+                    <StackPanel x:Name="TabWhiteGrayPanel" Spacing="14">
+                        <Border Padding="14,12" CornerRadius="10" Background="#1AFFFFFF">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Krok A — Balans Bieli 100% (wybierz powyżej planszę „Biały 100%”)"
+                                           Foreground="White" FontWeight="SemiBold" FontSize="13" />
+                                <TextBlock Text="Jeśli biały na ścianie wpada np. w róż/żółć, zmniejsz lekko R lub G; jeśli jest za zimny/niebieski, zmniejsz B."
+                                           Foreground="#BBBBBB" FontSize="11" TextWrapping="Wrap" />
+                                <Grid ColumnSpacing="18">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="Biel — Czerwony (R)" Foreground="#FF8A8A" FontSize="11" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="GainRValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="100%" />
+                                        </Grid>
+                                        <Slider x:Name="GainRSlider" Minimum="20" Maximum="150" Value="100" ValueChanged="WhiteGraySlider_ValueChanged" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="Biel — Zielony (G)" Foreground="#86EFAC" FontSize="11" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="GainGValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="100%" />
+                                        </Grid>
+                                        <Slider x:Name="GainGSlider" Minimum="20" Maximum="150" Value="100" ValueChanged="WhiteGraySlider_ValueChanged" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="2">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="Biel — Niebieski (B)" Foreground="#93C5FD" FontSize="11" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="GainBValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="100%" />
+                                        </Grid>
+                                        <Slider x:Name="GainBSlider" Minimum="20" Maximum="150" Value="100" ValueChanged="WhiteGraySlider_ValueChanged" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Padding="14,12" CornerRadius="10" Background="#1AFFFFFF">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Krok B — Balans Szarości 50% (wybierz planszę „Szary 50%” — NIE zmienia ustawionej Bieli 100%!)"
+                                           Foreground="White" FontWeight="SemiBold" FontSize="13" />
+                                <TextBlock Text="Użyj tylko wtedy, gdy szary ma inny odcień niż biały (np. szary jest lekko żółty → zmniejsz Szarość R/G lub podnieś Szarość B)."
+                                           Foreground="#BBBBBB" FontSize="11" TextWrapping="Wrap" />
+                                <Grid ColumnSpacing="18">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="Szarość — R" Foreground="#FF8A8A" FontSize="11" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="GrayRValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="0" />
+                                        </Grid>
+                                        <Slider x:Name="GrayRSlider" Minimum="-50" Maximum="50" Value="0" ValueChanged="WhiteGraySlider_ValueChanged" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="Szarość — G" Foreground="#86EFAC" FontSize="11" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="GrayGValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="0" />
+                                        </Grid>
+                                        <Slider x:Name="GrayGSlider" Minimum="-50" Maximum="50" Value="0" ValueChanged="WhiteGraySlider_ValueChanged" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="2">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="Szarość — B" Foreground="#93C5FD" FontSize="11" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="GrayBValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="0" />
+                                        </Grid>
+                                        <Slider x:Name="GrayBSlider" Minimum="-50" Maximum="50" Value="0" ValueChanged="WhiteGraySlider_ValueChanged" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ════════ ZAKŁADKA 2: 6 KOLORÓW (HSV SELECTIVE) ════════ -->
+                    <StackPanel x:Name="TabSixColorsPanel" Spacing="10" Visibility="Collapsed">
+                        <TextBlock Text="Każdy suwak działa tylko na wybrany kolor (dla bieli i szarości S = 0, więc biel i szarość pozostają w 100% nienaruszone)."
+                                   Foreground="#BBBBBB" FontSize="11" TextWrapping="Wrap" />
+
+                        <Grid ColumnSpacing="14" RowSpacing="10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
-                            <StackPanel Grid.Column="0" Spacing="4">
-                                <TextBlock Text="WYJŚCIE R (Czerwony)" Foreground="#FF6B6B" FontWeight="Bold" FontSize="11" />
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="z R" Foreground="White" FontSize="10" />
-                                    <TextBlock x:Name="CmRRValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
-                                </Grid>
-                                <Slider x:Name="CmRRSlider" Minimum="0" Maximum="150" Value="100" ValueChanged="ColorMatrixSlider_ValueChanged" />
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="z G (ociepla zieleń/żółty)" Foreground="White" FontSize="10" />
-                                    <TextBlock x:Name="CmRGValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
-                                </Grid>
-                                <Slider x:Name="CmRGSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="z B" Foreground="White" FontSize="10" />
-                                    <TextBlock x:Name="CmRBValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
-                                </Grid>
-                                <Slider x:Name="CmRBSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
-                            </StackPanel>
+                            <!-- Czerwony -->
+                            <Border Grid.Row="0" Grid.Column="0" Padding="12,8" CornerRadius="10" Background="#1AFFFFFF">
+                                <StackPanel Spacing="4">
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="CZERWONY" Foreground="#FF8A8A" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Content="Pokaż" Tag="255,0,0" Click="SwatchButton_Click" Padding="8,2" FontSize="10" />
+                                    </Grid>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Odcień (← róż | pomarańcz →)" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="HueRedText" Grid.Column="1" Foreground="White" FontSize="10" Text="0°" />
+                                    </Grid>
+                                    <Slider x:Name="HueRedSlider" Minimum="-45" Maximum="45" Value="0" ValueChanged="SixAxisSlider_ValueChanged" />
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Nasycenie" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="SatRedText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
+                                    </Grid>
+                                    <Slider x:Name="SatRedSlider" Minimum="50" Maximum="150" Value="100" ValueChanged="SixAxisSlider_ValueChanged" />
+                                </StackPanel>
+                            </Border>
 
-                            <StackPanel Grid.Column="1" Spacing="4">
-                                <TextBlock Text="WYJŚCIE G (Zielony)" Foreground="#6BFF6B" FontWeight="Bold" FontSize="11" />
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="z R" Foreground="White" FontSize="10" />
-                                    <TextBlock x:Name="CmGRValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
-                                </Grid>
-                                <Slider x:Name="CmGRSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="z G" Foreground="White" FontSize="10" />
-                                    <TextBlock x:Name="CmGGValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
-                                </Grid>
-                                <Slider x:Name="CmGGSlider" Minimum="0" Maximum="150" Value="100" ValueChanged="ColorMatrixSlider_ValueChanged" />
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="z B" Foreground="White" FontSize="10" />
-                                    <TextBlock x:Name="CmGBValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
-                                </Grid>
-                                <Slider x:Name="CmGBSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
-                            </StackPanel>
+                            <!-- Żółty -->
+                            <Border Grid.Row="0" Grid.Column="1" Padding="12,8" CornerRadius="10" Background="#1AFFFFFF">
+                                <StackPanel Spacing="4">
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="ŻÓŁTY" Foreground="#FDE047" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Content="Pokaż" Tag="255,255,0" Click="SwatchButton_Click" Padding="8,2" FontSize="10" />
+                                    </Grid>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Odcień (← złoty/ciepły | limonka →)" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="HueYellowText" Grid.Column="1" Foreground="White" FontSize="10" Text="0°" />
+                                    </Grid>
+                                    <Slider x:Name="HueYellowSlider" Minimum="-45" Maximum="45" Value="0" ValueChanged="SixAxisSlider_ValueChanged" />
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Nasycenie" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="SatYellowText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
+                                    </Grid>
+                                    <Slider x:Name="SatYellowSlider" Minimum="50" Maximum="150" Value="100" ValueChanged="SixAxisSlider_ValueChanged" />
+                                </StackPanel>
+                            </Border>
 
-                            <StackPanel Grid.Column="2" Spacing="4">
-                                <TextBlock Text="WYJŚCIE B (Niebieski)" Foreground="#6B6BFF" FontWeight="Bold" FontSize="11" />
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="z R" Foreground="White" FontSize="10" />
-                                    <TextBlock x:Name="CmBRValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
-                                </Grid>
-                                <Slider x:Name="CmBRSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="z G" Foreground="White" FontSize="10" />
-                                    <TextBlock x:Name="CmBGValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0%" />
-                                </Grid>
-                                <Slider x:Name="CmBGSlider" Minimum="-30" Maximum="50" Value="0" ValueChanged="ColorMatrixSlider_ValueChanged" />
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="z B" Foreground="White" FontSize="10" />
-                                    <TextBlock x:Name="CmBBValueText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
-                                </Grid>
-                                <Slider x:Name="CmBBSlider" Minimum="0" Maximum="150" Value="100" ValueChanged="ColorMatrixSlider_ValueChanged" />
-                            </StackPanel>
+                            <!-- Zielony -->
+                            <Border Grid.Row="1" Grid.Column="0" Padding="12,8" CornerRadius="10" Background="#1AFFFFFF">
+                                <StackPanel Spacing="4">
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="ZIELONY" Foreground="#86EFAC" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Content="Pokaż" Tag="0,255,0" Click="SwatchButton_Click" Padding="8,2" FontSize="10" />
+                                    </Grid>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Odcień (← żółtawy | szmaragd →)" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="HueGreenText" Grid.Column="1" Foreground="White" FontSize="10" Text="0°" />
+                                    </Grid>
+                                    <Slider x:Name="HueGreenSlider" Minimum="-45" Maximum="45" Value="0" ValueChanged="SixAxisSlider_ValueChanged" />
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Nasycenie" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="SatGreenText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
+                                    </Grid>
+                                    <Slider x:Name="SatGreenSlider" Minimum="50" Maximum="150" Value="100" ValueChanged="SixAxisSlider_ValueChanged" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Cyjan -->
+                            <Border Grid.Row="1" Grid.Column="1" Padding="12,8" CornerRadius="10" Background="#1AFFFFFF">
+                                <StackPanel Spacing="4">
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="CYJAN" Foreground="#67E8F9" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Content="Pokaż" Tag="0,255,255" Click="SwatchButton_Click" Padding="8,2" FontSize="10" />
+                                    </Grid>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Odcień (← morski | błękit →)" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="HueCyanText" Grid.Column="1" Foreground="White" FontSize="10" Text="0°" />
+                                    </Grid>
+                                    <Slider x:Name="HueCyanSlider" Minimum="-45" Maximum="45" Value="0" ValueChanged="SixAxisSlider_ValueChanged" />
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Nasycenie" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="SatCyanText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
+                                    </Grid>
+                                    <Slider x:Name="SatCyanSlider" Minimum="50" Maximum="150" Value="100" ValueChanged="SixAxisSlider_ValueChanged" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Niebieski -->
+                            <Border Grid.Row="2" Grid.Column="0" Padding="12,8" CornerRadius="10" Background="#1AFFFFFF">
+                                <StackPanel Spacing="4">
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="NIEBIESKI" Foreground="#93C5FD" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Content="Pokaż" Tag="0,0,255" Click="SwatchButton_Click" Padding="8,2" FontSize="10" />
+                                    </Grid>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Odcień (← błękit | fiolet →)" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="HueBlueText" Grid.Column="1" Foreground="White" FontSize="10" Text="0°" />
+                                    </Grid>
+                                    <Slider x:Name="HueBlueSlider" Minimum="-45" Maximum="45" Value="0" ValueChanged="SixAxisSlider_ValueChanged" />
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Nasycenie" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="SatBlueText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
+                                    </Grid>
+                                    <Slider x:Name="SatBlueSlider" Minimum="50" Maximum="150" Value="100" ValueChanged="SixAxisSlider_ValueChanged" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Magenta -->
+                            <Border Grid.Row="2" Grid.Column="1" Padding="12,8" CornerRadius="10" Background="#1AFFFFFF">
+                                <StackPanel Spacing="4">
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="MAGENTA" Foreground="#F0ABFC" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Content="Pokaż" Tag="255,0,255" Click="SwatchButton_Click" Padding="8,2" FontSize="10" />
+                                    </Grid>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Odcień (← fiolet | róż/czerwień →)" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="HueMagentaText" Grid.Column="1" Foreground="White" FontSize="10" Text="0°" />
+                                    </Grid>
+                                    <Slider x:Name="HueMagentaSlider" Minimum="-45" Maximum="45" Value="0" ValueChanged="SixAxisSlider_ValueChanged" />
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Nasycenie" Foreground="#CCCCCC" FontSize="10" />
+                                        <TextBlock x:Name="SatMagentaText" Grid.Column="1" Foreground="White" FontSize="10" Text="100%" />
+                                    </Grid>
+                                    <Slider x:Name="SatMagentaSlider" Minimum="50" Maximum="150" Value="100" ValueChanged="SixAxisSlider_ValueChanged" />
+                                </StackPanel>
+                            </Border>
                         </Grid>
-                    </Expander>
+                    </StackPanel>
 
+                    <!-- ════════ ZAKŁADKA 3: JASNOŚĆ I GAMMA (WLED) ════════ -->
+                    <StackPanel x:Name="TabGammaWledPanel" Spacing="14" Visibility="Collapsed">
+                        <Border Padding="14,12" CornerRadius="10" Background="#1AFFFFFF">
+                            <StackPanel Spacing="8">
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="Globalna Gamma obrazu" Foreground="White" FontWeight="SemiBold" FontSize="13" />
+                                    <TextBlock x:Name="GlobalGammaValueText" Grid.Column="1" Foreground="White" FontWeight="SemiBold" FontSize="13" Text="2.2" />
+                                </Grid>
+                                <Slider x:Name="GlobalGammaSlider" Minimum="10" Maximum="35" StepFrequency="1" Value="22" ValueChanged="GammaWledSlider_ValueChanged" />
+                                <TextBlock Text="Wskazówka WLED: jeśli masz już włączoną korekcję Gamma w ustawieniach WLED, ustaw tutaj niżej (np. 1.0 – 1.5), żeby nie przyciemniać szarości podwójnie."
+                                           Foreground="#BBBBBB" FontSize="11" TextWrapping="Wrap" />
+
+                                <ToggleSwitch x:Name="Ws2812CurveToggle"
+                                              Header="Dodatkowa krzywa kompensacji chipu WS2812"
+                                              OnContent="Włączona"
+                                              OffContent="Wyłączona (zalecane, gdy WLED ma własny WB/Gamma)"
+                                              Foreground="White"
+                                              Toggled="Ws2812CurveToggle_Toggled" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Padding="14,12" CornerRadius="10" Background="#1AFFFFFF">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Offset czerni (Lift) — korekta najgłębszych cieni (wybierz planszę „Szary 20%”)"
+                                           Foreground="White" FontWeight="SemiBold" FontSize="13" />
+                                <Grid ColumnSpacing="18">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="Offset R" Foreground="#FF8A8A" FontSize="11" />
+                                            <TextBlock x:Name="OffsetRValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="0" />
+                                        </Grid>
+                                        <Slider x:Name="OffsetRSlider" Minimum="-20" Maximum="20" Value="0" ValueChanged="GammaWledSlider_ValueChanged" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="Offset G" Foreground="#86EFAC" FontSize="11" />
+                                            <TextBlock x:Name="OffsetGValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="0" />
+                                        </Grid>
+                                        <Slider x:Name="OffsetGSlider" Minimum="-20" Maximum="20" Value="0" ValueChanged="GammaWledSlider_ValueChanged" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="2">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="Offset B" Foreground="#93C5FD" FontSize="11" />
+                                            <TextBlock x:Name="OffsetBValueText" Grid.Column="1" Foreground="White" FontSize="11" Text="0" />
+                                        </Grid>
+                                        <Slider x:Name="OffsetBSlider" Minimum="-20" Maximum="20" Value="0" ValueChanged="GammaWledSlider_ValueChanged" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Dolny pasek akcji -->
                     <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                        <Button x:Name="ResetAllButton" Content="Reset" Click="ResetAllButton_Click" Padding="12,6" />
-                        <Button x:Name="FinishButton" Content="Zapisz i zamknij" Style="{StaticResource AccentButtonStyle}" Click="FinishButton_Click" Padding="14,6" />
+                        <Button x:Name="ResetAllButton" Content="Resetuj kalibrację taśmy" Click="ResetAllButton_Click" Padding="12,6" />
+                        <Button x:Name="FinishButton" Content="Zapisz i zamknij" Style="{StaticResource AccentButtonStyle}" Click="FinishButton_Click" Padding="16,6" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
