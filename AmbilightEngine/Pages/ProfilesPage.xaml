@@ -29,6 +29,9 @@
                               Severity="Informational"
                               Title="Status"
                               Message="" />
+            <preview:LedStripPreviewControl x:Name="ProfilePreviewControl"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,0,0,4" />
             <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="ZarzadzanieProfilamiCard"
@@ -81,27 +84,20 @@
                                Style="{StaticResource SectionSubTextStyle}"
                                TextWrapping="Wrap" />
 
-                        <StackPanel Spacing="10">
-                            <preview:LedStripPreviewControl x:Name="ProfilePreviewControl"
-                                                            HorizontalAlignment="Center" />
-                            <StackPanel Spacing="6" HorizontalAlignment="Center">
-                                <TextBlock Text="Podgląd profilu na żywo"
-                                           FontWeight="SemiBold"
-                                           HorizontalAlignment="Center" />
-                                <TextBlock Text="Włącz podgląd, a zmiana parametrów obrazu suwakiem będzie od razu widoczna na LED-ach. Zapis ustawień nadal wymaga kliknięcia „Zapisz zmiany”."
-                                           Style="{StaticResource SectionSubTextStyle}"
-                                           TextAlignment="Center"
-                                           TextWrapping="Wrap" />
-                                <preview:WrapPanel HorizontalSpacing="8"
-                                                   VerticalSpacing="8"
-                                                   HorizontalAlignment="Center">
-                                    <Button Content="Włącz podgląd"
-                                        Click="EnableLivePreviewButton_Click"
-                                        Style="{StaticResource AccentButtonStyle}" />
-                                    <Button Style="{StaticResource MaterialTonalButtonStyle}" Content="Zakończ podgląd"
-                                        Click="DisableLivePreviewButton_Click" />
-                                </preview:WrapPanel>
-                            </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Podgląd profilu na żywo"
+                                       FontWeight="SemiBold" />
+                            <TextBlock Text="Włącz podgląd, a zmiana parametrów obrazu suwakiem będzie od razu widoczna na LED-ach. Zapis ustawień nadal wymaga kliknięcia „Zapisz zmiany”."
+                                       Style="{StaticResource SectionSubTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <preview:WrapPanel HorizontalSpacing="8"
+                                               VerticalSpacing="8">
+                                <Button Content="Włącz podgląd"
+                                    Click="EnableLivePreviewButton_Click"
+                                    Style="{StaticResource AccentButtonStyle}" />
+                                <Button Style="{StaticResource MaterialTonalButtonStyle}" Content="Zakończ podgląd"
+                                    Click="DisableLivePreviewButton_Click" />
+                            </preview:WrapPanel>
                         </StackPanel>
                     </StackPanel>
                 </Border>

@@ -320,7 +320,6 @@ public sealed partial class DashboardPage : Page
             btn.Background = isActive ? activeBg : inactiveBg;
             btn.Foreground = isActive ? activeFg : inactiveFg;
             btn.BorderThickness = new Thickness(0);
-            AmbilightEngine.Helpers.CardElevationHelper.SetGlassCushion(btn, isActive ? 0.9 : 0.0);
         }
     }
 

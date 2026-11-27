@@ -531,7 +531,6 @@ namespace AmbilightEngine.Pages
 
             button.Background = (Brush)Application.Current.Resources[isActive ? "M3PrimaryContainerBrush" : "M3InnerTileBrush"];
             button.BorderThickness = new Thickness(0);
-            AmbilightEngine.Helpers.CardElevationHelper.SetGlassCushion(button, isActive ? 1.0 : 0.55);
         }
 
         private void UpdateBackgroundStyleButtons()
@@ -568,7 +567,6 @@ namespace AmbilightEngine.Pages
 
             button.Background = (Brush)Application.Current.Resources[isActive ? "M3PrimaryContainerBrush" : "M3InnerTileBrush"];
             button.BorderThickness = new Thickness(0);
-            AmbilightEngine.Helpers.CardElevationHelper.SetGlassCushion(button, isActive ? 1.0 : 0.55);
         }
 
         private void ApplyCustomThemeLive()
