@@ -65,9 +65,8 @@ namespace AmbilightEngine.Helpers
             if (d is GaussianGlassBrush brush && brush.CompositionBrush is CompositionEffectBrush effectBrush)
             {
                 Color c = brush.TintColor;
-                effectBrush.Properties.InsertColor("Tint.Color", Color.FromArgb(255, c.R, c.G, c.B));
-                double effectiveMix = Math.Clamp(brush.TintOpacity * (c.A / 255.0), 0.0, 0.95);
-                effectBrush.Properties.InsertScalar("Mix.CrossFade", (float)effectiveMix);
+                byte effectiveAlpha = (byte)Math.Clamp(brush.TintOpacity * c.A, 0.0, 240.0);
+                effectBrush.Properties.InsertColor("Tint.Color", Color.FromArgb(effectiveAlpha, c.R, c.G, c.B));
             }
         }
 
@@ -92,30 +91,28 @@ namespace AmbilightEngine.Helpers
             {
                 Name = "Blur",
                 BlurAmount = (float)Math.Clamp(BlurAmount, 0.0, 120.0),
-                BorderMode = EffectBorderMode.Soft,
-                Optimization = EffectOptimization.Speed,
+                BorderMode = EffectBorderMode.Hard,
+                Optimization = EffectOptimization.Balanced,
                 Source = backdropSource
             };
 
             Color c = TintColor;
+            byte effectiveAlpha = (byte)Math.Clamp(TintOpacity * c.A, 0.0, 240.0);
             var tintSource = new ColorSourceEffect
             {
                 Name = "Tint",
-                Color = Color.FromArgb(255, c.R, c.G, c.B)
+                Color = Color.FromArgb(effectiveAlpha, c.R, c.G, c.B)
             };
 
-            double effectiveMix = Math.Clamp(TintOpacity * (c.A / 255.0), 0.0, 0.95);
-            var crossFadeEffect = new CrossFadeEffect
+            var compositeEffect = new CompositeEffect
             {
-                Name = "Mix",
-                CrossFade = (float)effectiveMix,
-                Source1 = blurEffect,
-                Source2 = tintSource
+                Mode = Microsoft.Graphics.Canvas.CanvasComposite.SourceOver,
+                Sources = { blurEffect, tintSource }
             };
 
             CompositionEffectFactory factory = compositor.CreateEffectFactory(
-                crossFadeEffect,
-                new[] { "Blur.BlurAmount", "Tint.Color", "Mix.CrossFade" });
+                compositeEffect,
+                new[] { "Blur.BlurAmount", "Tint.Color" });
 
             CompositionEffectBrush effectBrush = factory.CreateBrush();
             effectBrush.SetSourceParameter("Backdrop", compositor.CreateBackdropBrush());

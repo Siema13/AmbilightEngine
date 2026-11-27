@@ -246,8 +246,13 @@ namespace AmbilightEngine.Services
 
             Color primary = accentColor;
             Color onPrimary = Color.FromArgb(255, 255, 255, 255);
-            Color primaryContainer = Color.FromArgb(isDarkMode ? (byte)44 : (byte)32, accentColor.R, accentColor.G, accentColor.B);
+            double accentAlphaScale = accentColor.A / 255.0;
+            Color primaryContainer = Color.FromArgb((byte)Math.Clamp((isDarkMode ? 44 : 32) * accentAlphaScale, 0, 255), accentColor.R, accentColor.G, accentColor.B);
             Color onPrimaryContainer = isDarkMode ? Lighten(accentColor, 0.30) : Darken(accentColor, 0.25);
+
+            SetBrushColor(resources, "ToggleSwitchFillOn", primary);
+            SetBrushColor(resources, "ToggleSwitchFillOnPointerOver", primary);
+            SetBrushColor(resources, "ToggleSwitchFillOnPressed", primary);
 
             Color secondary = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 75 : 45)));
             Color onSecondary = ToWinUiColor(palette.Secondary.Tone((uint)(isDarkMode ? 20 : 100)));
@@ -417,9 +422,9 @@ namespace AmbilightEngine.Services
             double gaussianBlurAmount = Math.Clamp(blur * 85.0, 0.0, 100.0);
             double effectiveOpacity = normalized switch
             {
-                "Frosted" => Math.Clamp(tintOpacity * 0.65 + 0.14 * strength, 0.06, 0.88),
-                "Smoked" => Math.Clamp(tintOpacity * 0.72 + 0.22 * strength, 0.10, 0.92),
-                _ => Math.Clamp(tintOpacity * 0.55 + 0.06, 0.04, 0.82)
+                "Frosted" => Math.Clamp(tintOpacity * 0.52 + 0.08 * strength, 0.02, 0.85),
+                "Smoked" => Math.Clamp(tintOpacity * 0.62 + 0.16 * strength, 0.04, 0.90),
+                _ => Math.Clamp(tintOpacity * 0.45 + 0.04, 0.02, 0.80)
             };
 
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", effectiveTint, effectiveOpacity, null, gaussianBlurAmount);
