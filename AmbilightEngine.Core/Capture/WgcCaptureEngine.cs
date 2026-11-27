@@ -67,6 +67,24 @@ namespace AmbilightEngine.Core.Capture
         public bool IsGpuDownscalingActive => isGpuDownscalingActive;
         public bool IsHdrActive => isHdrActive;
 
+        public void SetGpuDownscalingEnabled(bool enabled)
+        {
+            lock (frameLock)
+            {
+                if (EnableGpuDownscaling == enabled)
+                {
+                    return;
+                }
+
+                EnableGpuDownscaling = enabled;
+
+                if (isRunning && currentWidth > 0 && currentHeight > 0)
+                {
+                    CreateStagingTexture(currentWidth, currentHeight);
+                }
+            }
+        }
+
         public static (int Width, int Height) CalculateDownscaledSize(
             int sourceWidth,
             int sourceHeight,

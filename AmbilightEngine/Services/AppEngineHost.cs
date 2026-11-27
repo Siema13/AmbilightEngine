@@ -376,6 +376,7 @@ namespace AmbilightEngine
                 captureEngine = new WgcCaptureEngine
                 {
                     IsBorderRequired = !canDisableCaptureBorder,
+                    EnableGpuDownscaling = settings.EnableGpuDownscaling,
                     EnableHdrCapture = enableHdr,
                     HdrAlgorithm = settings.HdrToneMappingAlgorithm,
                     HdrExposure = (float)Math.Clamp(settings.HdrExposure, 0.2, 4.0)
@@ -1541,6 +1542,7 @@ namespace AmbilightEngine
         {
             if (captureEngine is not null)
             {
+                captureEngine.SetGpuDownscalingEnabled(settings.EnableGpuDownscaling);
                 captureEngine.HdrAlgorithm = settings.HdrToneMappingAlgorithm;
                 captureEngine.HdrExposure = (float)Math.Clamp(settings.HdrExposure, 0.2, 4.0);
             }

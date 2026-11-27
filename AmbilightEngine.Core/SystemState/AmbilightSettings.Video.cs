@@ -71,6 +71,8 @@
         public LowFpsWatchdogAction LowFpsWatchdogAction { get; set; } = LowFpsWatchdogAction.Freeze;
 
         // Natywny HDR -> SDR Tone Mapping (Windows HDR / Auto HDR).
+        public bool EnableGpuDownscaling { get; set; } = true;
+
         public HdrToneMappingMode HdrToneMappingMode { get; set; } = HdrToneMappingMode.Auto;
 
         public HdrToneMappingAlgorithm HdrToneMappingAlgorithm { get; set; } = HdrToneMappingAlgorithm.Aces;

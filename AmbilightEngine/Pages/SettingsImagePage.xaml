@@ -44,6 +44,15 @@
                                        TextWrapping="Wrap" />
                         </Border>
 
+                        <ToggleSwitch x:Name="GpuDownscalingToggle"
+                                      Header="Sprzętowy GPU Downscaling (do 320×180)"
+                                      OnContent="Włączony"
+                                      OffContent="Wyłączony"
+                                      IsOn="True"
+                                      Toggled="GpuDownscalingToggle_Toggled" />
+                        <TextBlock Text="Skaluje przechwytywaną klatkę na karcie graficznej przed kopiowaniem do CPU — wielokrotnie zmniejsza transfer PCIe i obciążenie procesora przy 144–240 Hz."
+                                   Style="{StaticResource SectionSubTextStyle}" />
+
                         <TextBlock Text="Liczba diod LED"
                                FontWeight="SemiBold" />
                         <controls:NumberBox x:Name="LedCountBox"

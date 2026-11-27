@@ -58,9 +58,28 @@ public sealed partial class SettingsImagePage
         HdrExposureValueText.Text = exposure.ToString("0.00");
         UpdateHdrPanelState(settings.HdrToneMappingMode != HdrToneMappingMode.Off);
 
+        GpuDownscalingToggle.IsOn = settings.EnableGpuDownscaling;
+
         if (mainWindow is not null)
         {
             CaptureDiagnosticsText.Text = $"Potok przechwytywania: {mainWindow.EngineHost.CaptureDiagnosticsSummary}";
+        }
+    }
+
+    private void GpuDownscalingToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.EnableGpuDownscaling = GpuDownscalingToggle.IsOn;
+        SaveImageSettings();
+
+        if (mainWindow is not null)
+        {
+            CaptureDiagnosticsText.Text = $"Potok przechwytywania: {mainWindow.EngineHost.CaptureDiagnosticsSummary}";
+            mainWindow.RefreshSidebarWledInfo();
         }
     }
 
