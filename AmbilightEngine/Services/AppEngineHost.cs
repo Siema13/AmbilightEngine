@@ -161,6 +161,15 @@ namespace AmbilightEngine
                 (float)settings.ChannelGainR, (float)settings.ChannelGammaR, (float)settings.ChannelOffsetR,
                 (float)settings.ChannelGainG, (float)settings.ChannelGammaG, (float)settings.ChannelOffsetG,
                 (float)settings.ChannelGainB, (float)settings.ChannelGammaB, (float)settings.ChannelOffsetB);
+            // Algorytm wygładzania i zachowanie przy czerni (strona Obraz).
+            processor.SetSmoothingAlgorithm(settings.SmoothingAlgorithm == SmoothingAlgorithm.Linear);
+
+            processor.SetBlackBehavior(
+                settings.BlackBehavior == BlackBehavior.Glow,
+                settings.BlackGlowColorR,
+                settings.BlackGlowColorG,
+                settings.BlackGlowColorB,
+                settings.BlackGlowBrightnessPercent);
         }
 
         public async Task<bool> EnsureWledConnectionAsync(IntPtr windowHandle)

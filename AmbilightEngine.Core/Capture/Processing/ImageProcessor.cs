@@ -18,6 +18,13 @@ namespace AmbilightEngine.Core.Processing
         private readonly float[] previousRawB;
         private bool hasPreviousRaw;
 
+        // Docelowe kolory stref po całym przetwarzaniu przed wygładzaniem czasowym - pierwsza
+        // pętla ProcessFrame je wylicza, druga stosuje wygładzanie, jasność i gammę. Rozdzielenie
+        // pętli pozwala podjąć decyzję na poziomie CAŁEGO obrazu (np. "cała scena jest czarna").
+        private readonly float[] targetR;
+        private readonly float[] targetG;
+        private readonly float[] targetB;
+
         private int pixelSkipStep = 4;
         private float attackFactor = 0.3f;
         private float decayFactor = 0.3f;
@@ -33,6 +40,18 @@ namespace AmbilightEngine.Core.Processing
         private float temperatureFactorR = 1.0f;
         private float temperatureFactorG = 1.0f;
         private float temperatureFactorB = 1.0f;
+
+        // Algorytm wygładzania czasowego: false = wykładniczy (EMA, domyślny), true = liniowy
+        // (stała prędkość zmiany na klatkę - światło "jedzie" do celu ze stałą szybkością).
+        private bool linearSmoothing;
+
+        // Zachowanie przy czerni: gdy WSZYSTKIE strefy są poniżej progu czerni, zamiast
+        // całkowitego wygaszenia pokazujemy delikatną łunę wybranego koloru (bias lighting).
+        private bool blackGlowEnabled;
+        private byte blackGlowR = 255;
+        private byte blackGlowG = 255;
+        private byte blackGlowB = 255;
+        private float blackGlowBrightnessPercent = 5f;
 
         // Niezależne mnożniki kalibracji per kanał RGB (Gain), stosowane po korekcji
         // temperatury barwowej, przed nasyceniem. Koryguje rozjazd koloru ekran <-> LED.
@@ -93,6 +112,27 @@ namespace AmbilightEngine.Core.Processing
             previousRawR = new float[ledCount];
             previousRawG = new float[ledCount];
             previousRawB = new float[ledCount];
+
+            targetR = new float[ledCount];
+            targetG = new float[ledCount];
+            targetB = new float[ledCount];
+        }
+
+        // Wybór algorytmu wygładzania czasowego: true = liniowy, false = wykładniczy (EMA).
+        public void SetSmoothingAlgorithm(bool useLinear)
+        {
+            linearSmoothing = useLinear;
+        }
+
+        // Ustawia zachowanie przy czerni. glowEnabled = true: gdy cały obraz jest czarny, diody
+        // świecą łuną w podanym kolorze i jasności (w procentach); false: pełne wygaszenie.
+        public void SetBlackBehavior(bool glowEnabled, byte glowR, byte glowG, byte glowB, float brightnessPercent)
+        {
+            blackGlowEnabled = glowEnabled;
+            blackGlowR = glowR;
+            blackGlowG = glowG;
+            blackGlowB = glowB;
+            blackGlowBrightnessPercent = Math.Clamp(brightnessPercent, 0f, 100f);
         }
 
         public void SetWallColor(byte wallR, byte wallG, byte wallB, float strength)
@@ -320,6 +360,11 @@ namespace AmbilightEngine.Core.Processing
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ReadOnlySpan<RgbColor> ProcessFrame(ReadOnlySpan<byte> rawPixels, int stride, int imageWidth, int imageHeight)
         {
+            // Czy którakolwiek strefa jest jaśniejsza niż próg czerni - jeśli nie, cały obraz
+            // jest "czarny" i (przy włączonej łunie) pokazujemy bias lighting zamiast wygaszenia.
+            bool anyZoneLit = false;
+
+            // ── Pętla 1: kolor docelowy każdej strefy (próbkowanie, kalibracja, nasycenie) ──
             for (int i = 0; i < zones.Length; i++)
             {
                 CaptureZone zone = zones[i];
@@ -422,15 +467,20 @@ namespace AmbilightEngine.Core.Processing
                     gainedG = 0f;
                     gainedB = 0f;
                 }
-                else if (saturationBoost != 1.0f)
+                else
                 {
-                    gainedR = luminance + (gainedR - luminance) * saturationBoost;
-                    gainedG = luminance + (gainedG - luminance) * saturationBoost;
-                    gainedB = luminance + (gainedB - luminance) * saturationBoost;
+                    anyZoneLit = true;
 
-                    gainedR = Math.Clamp(gainedR, 0f, 255f);
-                    gainedG = Math.Clamp(gainedG, 0f, 255f);
-                    gainedB = Math.Clamp(gainedB, 0f, 255f);
+                    if (saturationBoost != 1.0f)
+                    {
+                        gainedR = luminance + (gainedR - luminance) * saturationBoost;
+                        gainedG = luminance + (gainedG - luminance) * saturationBoost;
+                        gainedB = luminance + (gainedB - luminance) * saturationBoost;
+
+                        gainedR = Math.Clamp(gainedR, 0f, 255f);
+                        gainedG = Math.Clamp(gainedG, 0f, 255f);
+                        gainedB = Math.Clamp(gainedB, 0f, 255f);
+                    }
                 }
 
                 if (wallCompEnabled)
@@ -440,13 +490,37 @@ namespace AmbilightEngine.Core.Processing
                     gainedB = Math.Clamp(gainedB * wallCompB, 0f, 255f);
                 }
 
-                float rateR = gainedR > previousR[i] ? attackFactor : decayFactor;
-                float rateG = gainedG > previousG[i] ? attackFactor : decayFactor;
-                float rateB = gainedB > previousB[i] ? attackFactor : decayFactor;
+                targetR[i] = gainedR;
+                targetG[i] = gainedG;
+                targetB[i] = gainedB;
+            }
 
-                float smoothedR = gainedR * rateR + previousR[i] * (1.0f - rateR);
-                float smoothedG = gainedG * rateG + previousG[i] * (1.0f - rateG);
-                float smoothedB = gainedB * rateB + previousB[i] * (1.0f - rateB);
+            // ── Czerń: łuna zamiast wygaszenia ─────────────────────────────────────────
+            // Poziom łuny jest liczony "przed gammą", żeby po końcowej korekcji gamma diody
+            // świeciły z żądaną jasnością (inaczej 5% zniknęłoby po potęgowaniu 2.2).
+            if (blackGlowEnabled && !anyZoneLit)
+            {
+                float fraction = blackGlowBrightnessPercent / 100f;
+                float level = 255f * MathF.Pow(fraction, 1.0f / gammaValue);
+
+                float glowTargetR = blackGlowR / 255f * level;
+                float glowTargetG = blackGlowG / 255f * level;
+                float glowTargetB = blackGlowB / 255f * level;
+
+                for (int i = 0; i < zones.Length; i++)
+                {
+                    targetR[i] = glowTargetR;
+                    targetG[i] = glowTargetG;
+                    targetB[i] = glowTargetB;
+                }
+            }
+
+            // ── Pętla 2: wygładzanie czasowe, jasność, gamma, minimalna jasność ────────
+            for (int i = 0; i < zones.Length; i++)
+            {
+                float smoothedR = Smooth(previousR[i], targetR[i]);
+                float smoothedG = Smooth(previousG[i], targetG[i]);
+                float smoothedB = Smooth(previousB[i], targetB[i]);
 
                 previousR[i] = smoothedR;
                 previousG[i] = smoothedG;
@@ -478,6 +552,25 @@ namespace AmbilightEngine.Core.Processing
             hasPreviousRaw = true;
 
             return new ReadOnlySpan<RgbColor>(finalColors);
+        }
+
+        // Wygładzanie jednego kanału: attack przy rozjaśnianiu, decay przy ściemnianiu.
+        // EMA zbliża się do celu wykładniczo (szybko na początku, wolniej przy końcu), tryb
+        // liniowy zmienia wartość o stały krok na klatkę (rate * 255), aż osiągnie cel.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private float Smooth(float previous, float target)
+        {
+            float rate = target > previous ? attackFactor : decayFactor;
+
+            if (linearSmoothing)
+            {
+                float maxStep = rate * 255f;
+                float delta = target - previous;
+
+                return previous + Math.Clamp(delta, -maxStep, maxStep);
+            }
+
+            return target * rate + previous * (1.0f - rate);
         }
 
         private float ApplyNoiseFloor(float channelValue)
