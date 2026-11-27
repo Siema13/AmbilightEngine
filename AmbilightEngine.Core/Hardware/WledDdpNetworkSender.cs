@@ -23,6 +23,7 @@ namespace AmbilightEngine.Core.Hardware
         private readonly HttpClient httpClient;
 
         private readonly SemaphoreSlim effectRequestGate = new(1, 1);
+        private readonly object sendLock = new();
         private CancellationTokenSource? latestEffectCts;
 
         private UdpClient? udpClient;
@@ -64,15 +65,18 @@ namespace AmbilightEngine.Core.Hardware
             if (newLedCount <= 0)
                 throw new ArgumentOutOfRangeException(nameof(newLedCount));
 
-            currentLedCount = newLedCount;
+            lock (sendLock)
+            {
+                currentLedCount = newLedCount;
 
-            int maxBufferSize = 10 + (MaxLedsPerPacket * 3);
-            packetBuffer = new byte[maxBufferSize];
+                int maxBufferSize = 10 + (MaxLedsPerPacket * 3);
+                packetBuffer = new byte[maxBufferSize];
 
-            packetBuffer[0] = 0x41;
-            packetBuffer[1] = 0x00;
-            packetBuffer[2] = 0x01;
-            packetBuffer[3] = 0x01;
+                packetBuffer[0] = 0x41;
+                packetBuffer[1] = 0x00;
+                packetBuffer[2] = 0x01;
+                packetBuffer[3] = 0x01;
+            }
         }
 
         public void Open()
@@ -111,51 +115,64 @@ namespace AmbilightEngine.Core.Hardware
             }
             finally
             {
-                udpClient!.Close();
-                udpClient.Dispose();
-                udpClient = null;
+                lock (sendLock)
+                {
+                    udpClient?.Close();
+                    udpClient?.Dispose();
+                    udpClient = null;
+                }
             }
         }
 
         public void SendFrame(ReadOnlySpan<RgbColor> colors)
         {
-            if (!IsConnected) return;
-
-            int totalLedsToSend = Math.Min(colors.Length, currentLedCount);
-            int ledsProcessed = 0;
-
-            while (ledsProcessed < totalLedsToSend)
+            lock (sendLock)
             {
-                int ledsInThisChunk = Math.Min(MaxLedsPerPacket, totalLedsToSend - ledsProcessed);
-                int dataLengthInBytes = ledsInThisChunk * 3;
-                int byteOffset = ledsProcessed * 3;
+                if (udpClient is null) return;
 
-                packetBuffer[4] = (byte)((byteOffset >> 24) & 0xFF);
-                packetBuffer[5] = (byte)((byteOffset >> 16) & 0xFF);
-                packetBuffer[6] = (byte)((byteOffset >> 8) & 0xFF);
-                packetBuffer[7] = (byte)(byteOffset & 0xFF);
+                int totalLedsToSend = Math.Min(colors.Length, currentLedCount);
+                int ledsProcessed = 0;
 
-                packetBuffer[8] = (byte)((dataLengthInBytes >> 8) & 0xFF);
-                packetBuffer[9] = (byte)(dataLengthInBytes & 0xFF);
-
-                int bufferIndex = 10;
-                for (int i = 0; i < ledsInThisChunk; i++)
+                while (ledsProcessed < totalLedsToSend)
                 {
-                    RgbColor c = colors[ledsProcessed + i];
-                    packetBuffer[bufferIndex++] = c.R;
-                    packetBuffer[bufferIndex++] = c.G;
-                    packetBuffer[bufferIndex++] = c.B;
-                }
+                    int ledsInThisChunk = Math.Min(MaxLedsPerPacket, totalLedsToSend - ledsProcessed);
+                    bool isLastChunk = ledsProcessed + ledsInThisChunk >= totalLedsToSend;
+                    int dataLengthInBytes = ledsInThisChunk * 3;
+                    int byteOffset = ledsProcessed * 3;
 
-                try
-                {
-                    udpClient!.Send(packetBuffer, 10 + dataLengthInBytes, endPoint);
-                }
-                catch (SocketException)
-                {
-                }
+                    // Flaga PUSH (0x01) tylko w ostatnim pakiecie klatki -> atomowe odświeżenie >480 LED bez tearingu.
+                    packetBuffer[0] = isLastChunk ? (byte)0x41 : (byte)0x40;
+                    packetBuffer[4] = (byte)((byteOffset >> 24) & 0xFF);
+                    packetBuffer[5] = (byte)((byteOffset >> 16) & 0xFF);
+                    packetBuffer[6] = (byte)((byteOffset >> 8) & 0xFF);
+                    packetBuffer[7] = (byte)(byteOffset & 0xFF);
 
-                ledsProcessed += ledsInThisChunk;
+                    packetBuffer[8] = (byte)((dataLengthInBytes >> 8) & 0xFF);
+                    packetBuffer[9] = (byte)(dataLengthInBytes & 0xFF);
+
+                    int bufferIndex = 10;
+                    for (int i = 0; i < ledsInThisChunk; i++)
+                    {
+                        RgbColor c = colors[ledsProcessed + i];
+                        packetBuffer[bufferIndex++] = c.R;
+                        packetBuffer[bufferIndex++] = c.G;
+                        packetBuffer[bufferIndex++] = c.B;
+                    }
+
+                    try
+                    {
+                        udpClient.Send(packetBuffer, 10 + dataLengthInBytes, endPoint);
+                    }
+                    catch (SocketException)
+                    {
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        break;
+                    }
+
+                    ledsProcessed += ledsInThisChunk;
+                }
             }
         }
 

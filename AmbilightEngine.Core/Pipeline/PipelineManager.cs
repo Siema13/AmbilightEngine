@@ -105,6 +105,7 @@ namespace AmbilightEngine.Core.Pipeline
         private readonly object transitionLock = new();
         private CancellationTokenSource? transitionCts;
         private RgbColor[]? lastSentFrame;
+        private RgbColor[]? lastRawFrame;
         private RgbColor[]? masterBrightnessFrame;
         private RgbColor[]? pendingVideoSyncStartFrame;
         private volatile bool isTransitionActive;
@@ -182,6 +183,15 @@ namespace AmbilightEngine.Core.Pipeline
         public void SetBlackBarDetectionEnabled(bool enabled)
         {
             blackBarDetector.IsEnabled = enabled;
+            if (!enabled)
+            {
+                blackBarDetector.Reset();
+                if (lastReportedInsets.HasAnyBar)
+                {
+                    lastReportedInsets = BlackBarInsets.None;
+                    BlackBarInsetsChanged?.Invoke(BlackBarInsets.None);
+                }
+            }
         }
 
         public void SetBlackBarDetectionParameters(byte threshold, double minRatio)
@@ -298,10 +308,10 @@ namespace AmbilightEngine.Core.Pipeline
                 }
 
                 if (settings.ActiveDisplayMode == DisplayMode.VideoSync &&
-                    lastSentFrame is { Length: var frameLength } &&
+                    lastRawFrame is { Length: var frameLength } &&
                     frameLength == ledCount)
                 {
-                    outputDevice.SendFrame(lastSentFrame);
+                    SendAndRememberFrame(lastRawFrame);
                 }
             }
             catch (Exception ex)
@@ -1015,6 +1025,16 @@ namespace AmbilightEngine.Core.Pipeline
         }
         private void SendAndRememberFrame(ReadOnlySpan<RgbColor> frame)
         {
+            if (frame.Length == ledCount)
+            {
+                if (lastRawFrame is null || lastRawFrame.Length != ledCount)
+                {
+                    lastRawFrame = new RgbColor[ledCount];
+                }
+
+                frame.CopyTo(lastRawFrame);
+            }
+
             ReadOnlySpan<RgbColor> masterBrightnessAdjustedFrame =
                 ApplyMasterBrightness(frame);
 

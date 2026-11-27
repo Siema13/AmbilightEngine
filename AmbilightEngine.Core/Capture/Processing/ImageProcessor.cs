@@ -8,8 +8,9 @@ namespace AmbilightEngine.Core.Processing
     {
         private readonly CaptureZone[] zones;
         private readonly RgbColor[] finalColors;
-        private readonly int zoneSpaceWidth;
-        private readonly int zoneSpaceHeight;
+        private int zoneSpaceWidth;
+        private int zoneSpaceHeight;
+        private bool hasExplicitSourceDimensions;
 
         private readonly float[] previousR;
         private readonly float[] previousG;
@@ -130,6 +131,20 @@ namespace AmbilightEngine.Core.Processing
             targetR = new float[ledCount];
             targetG = new float[ledCount];
             targetB = new float[ledCount];
+        }
+
+        /// <summary>
+        /// Ustawia rzeczywisty rozmiar ekranu źródłowego, dla którego wygenerowano strefy LED.
+        /// Zapobiega błędnemu skalowaniu stref przy wykrytych czarnych pasach (letterbox/pillarbox).
+        /// </summary>
+        public void SetSourceDimensions(int sourceWidth, int sourceHeight)
+        {
+            if (sourceWidth > 0 && sourceHeight > 0)
+            {
+                zoneSpaceWidth = sourceWidth;
+                zoneSpaceHeight = sourceHeight;
+                hasExplicitSourceDimensions = true;
+            }
         }
 
         // Wybór algorytmu wygładzania czasowego: true = liniowy, false = wykładniczy (EMA).
@@ -351,9 +366,9 @@ namespace AmbilightEngine.Core.Processing
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private float ComputeEdgeWeight(int coordinate, int dimensionSize)
+        private float ComputeEdgeWeight(int coordinate, int dimensionSize, int effectiveFeather)
         {
-            if (edgeFeatherPixels <= 0)
+            if (effectiveFeather <= 0)
             {
                 return 1.0f;
             }
@@ -362,12 +377,12 @@ namespace AmbilightEngine.Core.Processing
             int distanceFromFarEdge = (dimensionSize - 1) - coordinate;
             int distanceFromEdge = Math.Min(distanceFromNearEdge, distanceFromFarEdge);
 
-            if (distanceFromEdge >= edgeFeatherPixels)
+            if (distanceFromEdge >= effectiveFeather)
             {
                 return 1.0f;
             }
 
-            float ratio = distanceFromEdge / (float)edgeFeatherPixels;
+            float ratio = distanceFromEdge / (float)effectiveFeather;
             return MinEdgeWeight + (1.0f - MinEdgeWeight) * ratio;
         }
 
@@ -378,14 +393,18 @@ namespace AmbilightEngine.Core.Processing
             // jest "czarny" i (przy włączonej łunie) pokazujemy bias lighting zamiast wygaszenia.
             bool anyZoneLit = false;
 
-            // Jeśli WgcCaptureEngine przeskalował klatkę na GPU (np. 4K -> 320x180),
-            // proporcjonalnie przeliczamy współrzędne stref z przestrzeni natywnej ekranu
-            // na bieżącą rozdzielczość bufora bez zmiany geometrii LED.
-            bool needsScaling = imageWidth > 0 && imageHeight > 0 &&
-                                (imageWidth != zoneSpaceWidth || imageHeight != zoneSpaceHeight) &&
-                                zoneSpaceWidth > 0 && zoneSpaceHeight > 0;
+            // Skalujemy strefy tylko gdy:
+            // 1) znamy jawny rozmiar źródłowy ekranu i klatka ma inną rozdzielczość (GPU Downscaling), LUB
+            // 2) klatka jest mniejsza niż zakres stref (fallback bez wywołania SetSourceDimensions).
+            // Dzięki temu wykryte czarne pasy (strefy mniejsze niż ekran) nigdy nie są rozciągane z powrotem.
+            bool needsScaling = imageWidth > 0 && imageHeight > 0 && zoneSpaceWidth > 0 && zoneSpaceHeight > 0 &&
+                                (hasExplicitSourceDimensions
+                                    ? (imageWidth != zoneSpaceWidth || imageHeight != zoneSpaceHeight)
+                                    : (imageWidth < zoneSpaceWidth || imageHeight < zoneSpaceHeight));
             float scaleX = needsScaling ? imageWidth / (float)zoneSpaceWidth : 1f;
             float scaleY = needsScaling ? imageHeight / (float)zoneSpaceHeight : 1f;
+            int featherX = needsScaling ? Math.Max(0, (int)MathF.Round(edgeFeatherPixels * scaleX)) : edgeFeatherPixels;
+            int featherY = needsScaling ? Math.Max(0, (int)MathF.Round(edgeFeatherPixels * scaleY)) : edgeFeatherPixels;
 
             // ── Pętla 1: kolor docelowy każdej strefy (próbkowanie, kalibracja, nasycenie) ──
             for (int i = 0; i < zones.Length; i++)
@@ -408,7 +427,7 @@ namespace AmbilightEngine.Core.Processing
                 for (int y = zy; y < zy + zh; y += stepY)
                 {
                     int rowOffset = y * stride;
-                    float weightY = ComputeEdgeWeight(y, imageHeight);
+                    float weightY = ComputeEdgeWeight(y, imageHeight, featherY);
 
                     for (int x = zx; x < zx + zw; x += stepX)
                     {
@@ -419,7 +438,7 @@ namespace AmbilightEngine.Core.Processing
                         byte pixelG = rawPixels[offset + 1];
                         byte pixelR = rawPixels[offset + 2];
 
-                        float weightX = ComputeEdgeWeight(x, imageWidth);
+                        float weightX = ComputeEdgeWeight(x, imageWidth, featherX);
                         float pixelWeight = weightX * weightY;
 
                         sumB += pixelB * pixelWeight;

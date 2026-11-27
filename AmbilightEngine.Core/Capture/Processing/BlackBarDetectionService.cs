@@ -53,7 +53,8 @@ namespace AmbilightEngine.Core.Processing
                 height,
                 stride);
 
-            return ApplyHysteresis(detectedInsets);
+            int jitterTolerance = Math.Clamp(Math.Min(width, height) / 90, 2, 6);
+            return ApplyHysteresis(detectedInsets, jitterTolerance);
         }
 
         public void Reset()
@@ -74,17 +75,22 @@ namespace AmbilightEngine.Core.Processing
             int left = ScanVerticalBar(pixels, width, height, stride, fromLeft: true);
             int right = ScanVerticalBar(pixels, width, height, stride, fromLeft: false);
 
+            // Progi minimalnej grubości pasa są skalowane proporcjonalnie dla niskich rozdzielczości
+            // (np. GPU Downscaling 320x180), zachowując MinimumBarPixels dla pełnego HD/4K.
+            int effectiveMinVertical = Math.Min(MinimumBarPixels, Math.Max(3, height / 60));
+            int effectiveMinHorizontal = Math.Min(MinimumBarPixels, Math.Max(3, width / 60));
+
             bool hasHorizontalBars = IsValidBarPair(
                 top,
                 bottom,
                 height,
-                MinimumBarPixels);
+                effectiveMinVertical);
 
             bool hasVerticalBars = IsValidBarPair(
                 left,
                 right,
                 width,
-                MinimumBarPixels);
+                effectiveMinHorizontal);
 
             if (hasHorizontalBars && hasVerticalBars)
             {
@@ -115,25 +121,29 @@ namespace AmbilightEngine.Core.Processing
                 return false;
             }
 
-            int maximumDifference = Math.Max(
-                SymmetryTolerancePixels,
-                dimension / 40);
+            // Tolerancja symetrii proporcjonalna do wymiaru klatki (ok. 2.5%, min 4 px, max SymmetryTolerancePixels dla <=1080p).
+            int proportionalTolerance = Math.Max(4, dimension / 40);
+            int maximumDifference = dimension < 720
+                ? proportionalTolerance
+                : Math.Max(SymmetryTolerancePixels, proportionalTolerance);
 
             return Math.Abs(firstBar - secondBar) <= maximumDifference;
         }
 
-        private BlackBarInsets ApplyHysteresis(BlackBarInsets detectedInsets)
+        private BlackBarInsets ApplyHysteresis(BlackBarInsets detectedInsets, int jitterTolerance)
         {
-            if (detectedInsets == stableInsets)
+            if (AreInsetsClose(detectedInsets, stableInsets, jitterTolerance))
             {
-                candidateInsets = detectedInsets;
+                candidateInsets = stableInsets;
                 candidateFrameCount = 0;
                 return stableInsets;
             }
 
-            if (detectedInsets == candidateInsets)
+            if (AreInsetsClose(detectedInsets, candidateInsets, jitterTolerance))
             {
                 candidateFrameCount++;
+                // Uśredniamy / przyjmujemy minimalny (bezpieczniejszy) lub najnowszy pomiar w oknie drgań.
+                candidateInsets = detectedInsets;
             }
             else
             {
@@ -157,6 +167,20 @@ namespace AmbilightEngine.Core.Processing
                 $"Left={stableInsets.Left}, Right={stableInsets.Right}");
 
             return stableInsets;
+        }
+
+        private static bool AreInsetsClose(BlackBarInsets a, BlackBarInsets b, int tolerance)
+        {
+            // Przejście między brakiem pasów (None) a obecnością pasów (HasAnyBar) nigdy nie jest "bliskie".
+            if (a.HasAnyBar != b.HasAnyBar)
+            {
+                return false;
+            }
+
+            return Math.Abs(a.Top - b.Top) <= tolerance &&
+                   Math.Abs(a.Bottom - b.Bottom) <= tolerance &&
+                   Math.Abs(a.Left - b.Left) <= tolerance &&
+                   Math.Abs(a.Right - b.Right) <= tolerance;
         }
 
         // FIX (migotanie): poprzednia wersja przerywała skan natychmiast po pierwszym

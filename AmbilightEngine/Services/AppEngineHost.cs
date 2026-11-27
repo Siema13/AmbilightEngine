@@ -355,6 +355,7 @@ namespace AmbilightEngine
                 currentZones = zones;
 
                 var newProcessor = new ImageProcessor(zones);
+                newProcessor.SetSourceDimensions(lastCapturedWidth, lastCapturedHeight);
                 ConfigureProcessorDynamics(newProcessor);
                 ApplyProfileOrCalibration(newProcessor);
                 imageProcessor = newProcessor;
@@ -671,6 +672,7 @@ namespace AmbilightEngine
                 int previousLedCount = ledSender?.LedCount ?? -1;
 
                 var newProcessor = new ImageProcessor(zones);
+                newProcessor.SetSourceDimensions(lastCapturedWidth, lastCapturedHeight);
 
                 // FIX (ten sam mechanizm jak w OnBlackBarInsetsChanged) - zachowujemy
                 // płynność EMA przy ręcznej zmianie geometrii, o ile liczba LED nie
@@ -770,6 +772,7 @@ namespace AmbilightEngine
                 currentZones = zones;
 
                 var newProcessor = new ImageProcessor(zones);
+                newProcessor.SetSourceDimensions(lastCapturedWidth, lastCapturedHeight);
 
                 // FIX (migotanie): bez tego wywołania nowy processor startował z EMA
                 // wyzerowanym do czerni (previousR/G/B = 0) przy KAŻDEJ zmianie wykrytych
