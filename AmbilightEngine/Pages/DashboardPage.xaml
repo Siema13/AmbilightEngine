@@ -179,6 +179,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
                             <Button x:Name="VideoSyncModeButton"
@@ -228,6 +229,18 @@
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     BorderThickness="0" />
+
+                            <Button x:Name="CustomEffectsModeButton"
+                                    Grid.Column="4"
+                                    Content="Efekty C#"
+                                    Click="DisplayModeButton_Click"
+                                    Tag="CustomEffects"
+                                    HorizontalAlignment="Stretch"
+                                    CornerRadius="8"
+                                    Padding="12,8"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    BorderThickness="0" />
                         </Grid>
                     </Border>
 
@@ -244,6 +257,47 @@
                                             Style="{StaticResource SectionSubTextStyle}"
                                             TextWrapping="Wrap"
                                             Text="Kolory diod odzwierciedlają obraz z wybranego monitora w czasie rzeczywistym. Wygładzanie, nasycenie, balans bieli i korekcję kolorów ustawisz w Ustawienia > Obraz oraz w profilach aplikacji." />
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="CustomEffectsCard" Style="{StaticResource DashboardGlassCardStyle}" Visibility="Collapsed">
+                            <StackPanel x:Name="CustomEffectsPanel" Spacing="12" Visibility="Collapsed">
+                                <TextBlock Text="Własne efekty ambientowe (60 FPS w C#)" Style="{StaticResource SectionHeaderTextStyle}" />
+                                <TextBlock Text="Płynne animacje generowane bezpośrednio przez silnik przez DDP — działają niezależnie od wersji firmware WLED."
+                                           Style="{StaticResource SectionSubTextStyle}"
+                                           TextWrapping="Wrap" />
+
+                                <ComboBox x:Name="CustomEffectComboBox"
+                                          Header="Efekt"
+                                          HorizontalAlignment="Stretch"
+                                          SelectionChanged="CustomEffectComboBox_SelectionChanged">
+                                    <ComboBoxItem Content="Kominek (ciepły żar i płomienie)" Tag="Fireplace" />
+                                    <ComboBoxItem Content="Zorza polarna (szmaragd, turkus, fiolet)" Tag="Aurora" />
+                                    <ComboBoxItem Content="Fala (płynące światło)" Tag="Wave" />
+                                    <ComboBoxItem Content="Obciążenie / Temperatura CPU (chłodny → gorący)" Tag="CpuThermal" />
+                                </ComboBox>
+
+                                <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="60" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Szybkość animacji" Style="{StaticResource SliderLabelTextStyle}" />
+                                    <TextBlock x:Name="CustomEffectSpeedValueText" Style="{StaticResource SliderValueTextStyle}" Text="50%" />
+                                </Grid>
+                                <Slider x:Name="CustomEffectSpeedSlider" Minimum="5" Maximum="100" StepFrequency="5" Value="50"
+                                        ValueChanged="CustomEffectSlider_ValueChanged" />
+
+                                <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="60" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Intensywność / jasność efektu" Style="{StaticResource SliderLabelTextStyle}" />
+                                    <TextBlock x:Name="CustomEffectIntensityValueText" Style="{StaticResource SliderValueTextStyle}" Text="75%" />
+                                </Grid>
+                                <Slider x:Name="CustomEffectIntensitySlider" Minimum="10" Maximum="100" StepFrequency="5" Value="75"
+                                        ValueChanged="CustomEffectSlider_ValueChanged" />
                             </StackPanel>
                         </Border>
 

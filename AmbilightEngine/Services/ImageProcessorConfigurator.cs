@@ -59,6 +59,8 @@ namespace AmbilightEngine.Services
                 settings.BlackGlowColorG,
                 settings.BlackGlowColorB,
                 settings.BlackGlowBrightnessPercent);
+
+            processor.SetWallDistanceBlend((float)settings.WallDistanceBlend);
         }
 
         public CaptureZone[] BuildZones(

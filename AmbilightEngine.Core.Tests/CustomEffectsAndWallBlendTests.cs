@@ -1,0 +1,79 @@
+using AmbilightEngine.Core.Effects;
+using AmbilightEngine.Core.Processing;
+using AmbilightEngine.Core.SystemState;
+
+namespace AmbilightEngine.Core.Tests;
+
+public sealed class CustomEffectsAndWallBlendTests
+{
+    [Theory]
+    [InlineData(CustomAmbientEffect.Fireplace)]
+    [InlineData(CustomAmbientEffect.Aurora)]
+    [InlineData(CustomAmbientEffect.Wave)]
+    [InlineData(CustomAmbientEffect.CpuThermal)]
+    public void CustomAmbientEffectGenerator_ProducesNonEmptyValidFrames(CustomAmbientEffect effect)
+    {
+        var generator = new CustomAmbientEffectGenerator(ledCount: 30);
+        var primary = new RgbColor(255, 100, 20);
+        var secondary = new RgbColor(30, 180, 255);
+
+        RgbColor[] frame1 = generator.GenerateFrame(effect, 0.016, 60, 80, primary, secondary);
+        RgbColor[] frame2 = generator.GenerateFrame(effect, 0.200, 60, 80, primary, secondary);
+
+        Assert.Equal(30, frame1.Length);
+        Assert.Equal(30, frame2.Length);
+        Assert.Contains(frame2, c => c.R > 0 || c.G > 0 || c.B > 0);
+    }
+
+    [Fact]
+    public void WallDistanceBlend_BlendsAdjacentZonesAndRespectsDeadZones()
+    {
+        // 4 strefy: 0=czerwony, 1=czarny, 2=martwa strefa, 3=niebieski
+        var zones = new[]
+        {
+            new CaptureZone(0, 0, 8, 8),
+            new CaptureZone(8, 0, 8, 8),
+            CaptureZone.CreateDeadZone(16, 0),
+            new CaptureZone(24, 0, 8, 8)
+        };
+
+        byte[] buf = new byte[32 * 8 * 4];
+        for (int y = 0; y < 8; y++)
+        {
+            for (int x = 0; x < 32; x++)
+            {
+                int idx = (y * 32 + x) * 4;
+                if (x < 8)
+                {
+                    buf[idx + 2] = 255; // R
+                }
+                else if (x >= 24)
+                {
+                    buf[idx] = 255; // B
+                }
+                buf[idx + 3] = 255;
+            }
+        }
+
+        var procOff = new ImageProcessor(zones);
+        procOff.SetDynamics(1.0f, 1.0f, 1.0f, 0);
+        procOff.ApplyColorCalibration(100, 1.0, 0, 6500, 1.0);
+        procOff.SetWallDistanceBlend(0.0f);
+
+        var procBlend = new ImageProcessor(zones);
+        procBlend.SetDynamics(1.0f, 1.0f, 1.0f, 0);
+        procBlend.ApplyColorCalibration(100, 1.0, 0, 6500, 1.0);
+        procBlend.SetWallDistanceBlend(0.8f);
+
+        RgbColor[] offColors = procOff.ProcessFrame(buf, 32 * 4, 32, 8).ToArray();
+        RgbColor[] blendColors = procBlend.ProcessFrame(buf, 32 * 4, 32, 8).ToArray();
+
+        // Bez blendingu strefa 1 (czarna) ma R=0, a z blendingiem przejmuje poświatę od strefy 0 (czerwonej).
+        Assert.Equal(0, offColors[1].R);
+        Assert.True(blendColors[1].R > 25, $"Strefa 1 powinna przejąć poświatę od strefy 0, R={blendColors[1].R}");
+        // Martwa strefa 2 pozostaje wyłączona (0,0,0).
+        Assert.Equal(0, blendColors[2].R);
+        Assert.Equal(0, blendColors[2].G);
+        Assert.Equal(0, blendColors[2].B);
+    }
+}

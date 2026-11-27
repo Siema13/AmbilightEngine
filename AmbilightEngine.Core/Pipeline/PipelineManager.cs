@@ -6,6 +6,7 @@ using System.Threading.Channels;
 using System.Threading.Tasks;
 using AmbilightEngine.Core.Audio;
 using AmbilightEngine.Core.Capture;
+using AmbilightEngine.Core.Effects;
 using AmbilightEngine.Core.Hardware;
 using AmbilightEngine.Core.Processing;
 using AmbilightEngine.Core.SystemState;
@@ -154,6 +155,11 @@ namespace AmbilightEngine.Core.Pipeline
 
         public bool IsAudioReactiveModeActive => isAudioReactiveModeActive;
 
+        private CustomAmbientEffectGenerator? customEffectGenerator;
+        private CancellationTokenSource? customEffectCts;
+        private volatile bool isCustomEffectsModeActive;
+        public bool IsCustomEffectsModeActive => isCustomEffectsModeActive;
+
         // Częstotliwość wysyłki ramek LED w trybie audio - niezależna od częstotliwości
         // analizy audio (ta zależy od rozmiaru bloku FFT i sample rate, zwykle >20/s).
         // 40ms (~25 FPS) jest płynne dla oka i nie przesyca sieci Wi-Fi/DDP.
@@ -231,6 +237,7 @@ namespace AmbilightEngine.Core.Pipeline
             isAmbientModeActive = false;
 
             ExitAudioReactiveMode();
+            ExitCustomEffectsMode();
 
             lock (transitionLock)
             {
@@ -278,6 +285,11 @@ namespace AmbilightEngine.Core.Pipeline
             if (settings.ActiveDisplayMode != DisplayMode.AudioReactive)
             {
                 ExitAudioReactiveMode();
+            }
+
+            if (settings.ActiveDisplayMode != DisplayMode.CustomEffects)
+            {
+                ExitCustomEffectsMode();
             }
 
             if (!isRunning || isAmbientModeActive)
@@ -562,7 +574,7 @@ namespace AmbilightEngine.Core.Pipeline
                         // pętle walczące o to samo urządzenie w losowej kolejności dawały efekt
                         // migającego, białego "stroboskopu" (kolor z jasnego fragmentu ekranu)
                         // nałożonego na kolory generowane przez AudioReactiveEffectGenerator.
-                        if (activeMode == DisplayMode.AudioReactive)
+                        if (activeMode == DisplayMode.AudioReactive || activeMode == DisplayMode.CustomEffects)
                         {
                             Interlocked.Increment(ref framesSent);
                             continue;
@@ -852,6 +864,74 @@ namespace AmbilightEngine.Core.Pipeline
             }
 
             Debug.WriteLine("[DIAG] PipelineManager: zatrzymano Audio Reactive.");
+        }
+
+        public void EnterCustomEffectsMode()
+        {
+            if (isCustomEffectsModeActive)
+            {
+                return;
+            }
+
+            ExitAudioReactiveMode();
+            settings.ActiveDisplayMode = DisplayMode.CustomEffects;
+            NotifyDisplayModeChanged();
+
+            customEffectCts?.Cancel();
+            customEffectCts?.Dispose();
+            customEffectCts = new CancellationTokenSource();
+            CancellationToken token = customEffectCts.Token;
+
+            customEffectGenerator ??= new CustomAmbientEffectGenerator(ledCount);
+            isCustomEffectsModeActive = true;
+            UpdateRealtimeSession(true);
+
+            _ = Task.Run(async () =>
+            {
+                var sw = Stopwatch.StartNew();
+                while (!token.IsCancellationRequested)
+                {
+                    try
+                    {
+                        double dt = sw.Elapsed.TotalSeconds;
+                        sw.Restart();
+
+                        var primary = new RgbColor(settings.CustomEffectPrimaryR, settings.CustomEffectPrimaryG, settings.CustomEffectPrimaryB);
+                        var secondary = new RgbColor(settings.CustomEffectSecondaryR, settings.CustomEffectSecondaryG, settings.CustomEffectSecondaryB);
+
+                        RgbColor[] frame = customEffectGenerator.GenerateFrame(
+                            settings.CustomEffect,
+                            dt,
+                            settings.CustomEffectSpeed,
+                            settings.CustomEffectIntensity,
+                            primary,
+                            secondary);
+
+                        SendAndRememberFrame(frame);
+                        await Task.Delay(16, token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"[DIAG] CustomEffects: błąd klatki ({ex.Message})");
+                        try { await Task.Delay(32, token).ConfigureAwait(false); } catch (OperationCanceledException) { break; }
+                    }
+                }
+            }, token);
+
+            Debug.WriteLine($"[DIAG] PipelineManager: uruchomiono Efekty C# ({settings.CustomEffect}).");
+        }
+
+        public void ExitCustomEffectsMode()
+        {
+            if (!isCustomEffectsModeActive) return;
+
+            isCustomEffectsModeActive = false;
+            customEffectCts?.Cancel();
+            Debug.WriteLine("[DIAG] PipelineManager: zatrzymano Efekty C#.");
         }
 
         private void StartVideoSyncFrameTransition(ReadOnlySpan<RgbColor> firstVideoSyncFrame)
@@ -1145,6 +1225,9 @@ namespace AmbilightEngine.Core.Pipeline
             ExitAudioReactiveMode();
             audioReactiveCts?.Dispose();
             audioCaptureService?.Dispose();
+
+            ExitCustomEffectsMode();
+            customEffectCts?.Dispose();
 
             lock (transitionLock)
             {

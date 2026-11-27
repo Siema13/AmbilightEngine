@@ -45,6 +45,15 @@
         Reinhard = 1
     }
 
+    // Własne efekty ambientowe generowane w C# (60 FPS przez DDP).
+    public enum CustomAmbientEffect
+    {
+        Fireplace = 0,
+        Aurora = 1,
+        Wave = 2,
+        CpuThermal = 3
+    }
+
     // Poziom sprzętowego skalowania klatki na GPU (balans szczegółowość vs obciążenie PCIe/CPU).
     public enum GpuDownscaleQuality
     {
@@ -116,6 +125,20 @@
         public double SixAxisBlueSat { get; set; } = 1.0;
         public double SixAxisMagentaHue { get; set; } = 0.0;
         public double SixAxisMagentaSat { get; set; } = 1.0;
+
+        // Wall Distance Blending: przestrzenne mieszanie sąsiednich stref LED (0.0 - 1.0).
+        public double WallDistanceBlend { get; set; } = 0.0;
+
+        // Własne efekty ambientowe C# (60 FPS).
+        public CustomAmbientEffect CustomEffect { get; set; } = CustomAmbientEffect.Fireplace;
+        public int CustomEffectSpeed { get; set; } = 50;
+        public int CustomEffectIntensity { get; set; } = 75;
+        public byte CustomEffectPrimaryR { get; set; } = 255;
+        public byte CustomEffectPrimaryG { get; set; } = 110;
+        public byte CustomEffectPrimaryB { get; set; } = 20;
+        public byte CustomEffectSecondaryR { get; set; } = 30;
+        public byte CustomEffectSecondaryG { get; set; } = 180;
+        public byte CustomEffectSecondaryB { get; set; } = 255;
 
         // Natywny HDR -> SDR Tone Mapping (Windows HDR / Auto HDR).
         public HdrToneMappingMode HdrToneMappingMode { get; set; } = HdrToneMappingMode.Auto;

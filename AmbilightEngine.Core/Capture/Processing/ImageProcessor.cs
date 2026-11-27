@@ -78,6 +78,10 @@ namespace AmbilightEngine.Core.Processing
         private readonly SixAxisColorCalibrator sixAxisCalibrator = new();
         private bool useWs2812CurveCompensation;
         private volatile bool calibrationSceneBypass;
+        private float wallDistanceBlend;
+        private readonly float[] spatialTempR;
+        private readonly float[] spatialTempG;
+        private readonly float[] spatialTempB;
 
         private static readonly float[] MeasuredWs2812Curve = BuildMeasuredWs2812Curve();
         // NOWOŚĆ: kalibracja per-kanał RGB - model Lift/Gamma/Gain znany z kolorystyki
@@ -145,6 +149,10 @@ namespace AmbilightEngine.Core.Processing
             targetR = new float[ledCount];
             targetG = new float[ledCount];
             targetB = new float[ledCount];
+
+            spatialTempR = new float[ledCount];
+            spatialTempG = new float[ledCount];
+            spatialTempB = new float[ledCount];
         }
 
         /// <summary>
@@ -353,6 +361,15 @@ namespace AmbilightEngine.Core.Processing
         public void SetCalibrationSceneBypass(bool bypassSceneEffects)
         {
             calibrationSceneBypass = bypassSceneEffects;
+        }
+
+        /// <summary>
+        /// Ustawia przestrzenne mieszanie sąsiednich stref LED (Wall Distance Blending, 0.0 - 1.0).
+        /// Większa odległość monitora od ściany = szersze, bardziej miękkie przejścia między diodami.
+        /// </summary>
+        public void SetWallDistanceBlend(float strength)
+        {
+            wallDistanceBlend = Math.Clamp(strength, 0f, 1f);
         }
 
         /// <summary>
@@ -686,6 +703,51 @@ namespace AmbilightEngine.Core.Processing
                     targetR[i] = glowTargetR;
                     targetG[i] = glowTargetG;
                     targetB[i] = glowTargetB;
+                }
+            }
+
+            // ── Wall Distance Blending: przestrzenne mieszanie sąsiednich stref LED ───
+            if (!calibrationSceneBypass && wallDistanceBlend > 0.005f && zones.Length >= 3)
+            {
+                int n = zones.Length;
+                Array.Copy(targetR, spatialTempR, n);
+                Array.Copy(targetG, spatialTempG, n);
+                Array.Copy(targetB, spatialTempB, n);
+
+                // Wagi Gaussa dla promienia 1 i 2 sąsiadów zależnie od odległości od ściany.
+                float w1 = wallDistanceBlend * 0.28f;
+                float w2 = wallDistanceBlend > 0.35f ? (wallDistanceBlend - 0.35f) * 0.14f : 0f;
+
+                for (int i = 0; i < n; i++)
+                {
+                    if (zones[i].Width <= 0 || zones[i].Height <= 0)
+                    {
+                        continue;
+                    }
+
+                    int iPrev1 = (i - 1 + n) % n;
+                    int iNext1 = (i + 1) % n;
+                    int iPrev2 = (i - 2 + n) % n;
+                    int iNext2 = (i + 2) % n;
+
+                    float wSelf = 1f;
+                    float accR = spatialTempR[i];
+                    float accG = spatialTempG[i];
+                    float accB = spatialTempB[i];
+                    float wSum = wSelf;
+
+                    if (zones[iPrev1].Width > 0 && zones[iPrev1].Height > 0) { accR += spatialTempR[iPrev1] * w1; accG += spatialTempG[iPrev1] * w1; accB += spatialTempB[iPrev1] * w1; wSum += w1; }
+                    if (zones[iNext1].Width > 0 && zones[iNext1].Height > 0) { accR += spatialTempR[iNext1] * w1; accG += spatialTempG[iNext1] * w1; accB += spatialTempB[iNext1] * w1; wSum += w1; }
+
+                    if (w2 > 0f && n >= 5)
+                    {
+                        if (zones[iPrev2].Width > 0 && zones[iPrev2].Height > 0) { accR += spatialTempR[iPrev2] * w2; accG += spatialTempG[iPrev2] * w2; accB += spatialTempB[iPrev2] * w2; wSum += w2; }
+                        if (zones[iNext2].Width > 0 && zones[iNext2].Height > 0) { accR += spatialTempR[iNext2] * w2; accG += spatialTempG[iNext2] * w2; accB += spatialTempB[iNext2] * w2; wSum += w2; }
+                    }
+
+                    targetR[i] = accR / wSum;
+                    targetG[i] = accG / wSum;
+                    targetB[i] = accB / wSum;
                 }
             }
 

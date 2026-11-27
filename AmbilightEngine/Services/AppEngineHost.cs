@@ -1429,6 +1429,34 @@ namespace AmbilightEngine
         }
 
         public bool IsAudioReactiveModeActive => pipelineManager?.IsAudioReactiveModeActive ?? false;
+
+        public async Task<bool> ApplyCustomEffectsModeAsync(CancellationToken cancellationToken = default)
+        {
+            if (!await EnsureCaptureForEngineModeAsync())
+            {
+                return false;
+            }
+
+            if (pipelineManager is null)
+            {
+                SetStatus(EngineStatusInfo.Running("Efekty C# wymagają wybrania monitora i uruchomienia silnika."));
+                return false;
+            }
+
+            try
+            {
+                await DisableWledRealtimeOverrideAsync(cancellationToken);
+                settings.ActiveDisplayMode = DisplayMode.CustomEffects;
+                pipelineManager.EnterCustomEffectsMode();
+                SetStatus(EngineStatusInfo.Running($"Efekty C# aktywne ({settings.CustomEffect})."));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                SetStatus(EngineStatusInfo.Error($"Nie udało się uruchomić Efektów C#: {ex.Message}"));
+                return false;
+            }
+        }
         private async Task RestoreVideoSyncAfterProfileAsync(
     PipelineManager pipeline,
     string profileName,

@@ -83,6 +83,24 @@ public sealed partial class SettingsImagePage
         {
             CaptureDiagnosticsText.Text = $"Potok przechwytywania: {mainWindow.EngineHost.CaptureDiagnosticsSummary}";
         }
+
+        int wallBlendPct = (int)Math.Round(Math.Clamp(settings.WallDistanceBlend, 0.0, 1.0) * 100.0);
+        WallDistanceBlendSlider.Value = wallBlendPct;
+        WallDistanceBlendValueText.Text = $"{wallBlendPct}%";
+    }
+
+    private void WallDistanceBlendSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        int pct = (int)Math.Round(e.NewValue);
+        WallDistanceBlendValueText.Text = $"{pct}%";
+
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.WallDistanceBlend = pct / 100.0;
+        SaveImageSettings();
     }
 
     private void GpuDownscaleQualityComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

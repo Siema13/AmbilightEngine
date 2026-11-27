@@ -5,6 +5,7 @@
         VideoSync,
         StaticColor,
         WledEffects,
-        AudioReactive
+        AudioReactive,
+        CustomEffects
     }
 }

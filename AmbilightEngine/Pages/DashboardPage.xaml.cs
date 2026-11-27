@@ -50,7 +50,7 @@ public sealed partial class DashboardPage : Page
         Border[] dashboardCards =
         {
             QuickPaletteCard, WledPresetsCard, VideoSyncCard, StaticColorCard,
-            WledEffectsCard, AudioReactiveCard
+            WledEffectsCard, AudioReactiveCard, CustomEffectsCard
         };
 
         foreach (Border dashboardCard in dashboardCards)
@@ -64,6 +64,7 @@ public sealed partial class DashboardPage : Page
         DashboardCardHost.RegisterCard(nameof(StaticColorCard), StaticColorCard);
         DashboardCardHost.RegisterCard(nameof(WledEffectsCard), WledEffectsCard);
         DashboardCardHost.RegisterCard(nameof(AudioReactiveCard), AudioReactiveCard);
+        DashboardCardHost.RegisterCard(nameof(CustomEffectsCard), CustomEffectsCard);
 
         IReadOnlyList<string>? savedOrder =
             mainWindow.Settings.CardLayout.PageCardOrders.TryGetValue(CardLayoutPageKey, out List<string>? order)
@@ -251,11 +252,13 @@ public sealed partial class DashboardPage : Page
         Visibility Show(bool condition) => condition ? Visibility.Visible : Visibility.Collapsed;
 
         VideoSyncPanel.Visibility = Show(mode == DisplayMode.VideoSync);
+        CustomEffectsPanel.Visibility = Show(mode == DisplayMode.CustomEffects);
 
         VideoSyncCard.Visibility = Show(mode == DisplayMode.VideoSync);
         StaticColorCard.Visibility = Show(mode == DisplayMode.StaticColor);
         WledEffectsCard.Visibility = Show(mode == DisplayMode.WledEffects);
         AudioReactiveCard.Visibility = Show(mode == DisplayMode.AudioReactive);
+        CustomEffectsCard.Visibility = Show(mode == DisplayMode.CustomEffects);
     }
 
     private void ApplyDisplayModeToUi(DisplayMode displayMode)
@@ -270,18 +273,36 @@ public sealed partial class DashboardPage : Page
                 StaticColorPanel.Visibility = Visibility.Visible;
                 WledEffectsPanel.Visibility = Visibility.Collapsed;
                 AudioReactivePanel.Visibility = Visibility.Collapsed;
+                CustomEffectsPanel.Visibility = Visibility.Collapsed;
                 break;
 
             case DisplayMode.WledEffects:
                 StaticColorPanel.Visibility = Visibility.Collapsed;
                 WledEffectsPanel.Visibility = Visibility.Visible;
                 AudioReactivePanel.Visibility = Visibility.Collapsed;
+                CustomEffectsPanel.Visibility = Visibility.Collapsed;
                 break;
 
             case DisplayMode.AudioReactive:
                 StaticColorPanel.Visibility = Visibility.Collapsed;
                 WledEffectsPanel.Visibility = Visibility.Collapsed;
                 AudioReactivePanel.Visibility = Visibility.Visible;
+                CustomEffectsPanel.Visibility = Visibility.Collapsed;
+                break;
+
+            case DisplayMode.CustomEffects:
+                StaticColorPanel.Visibility = Visibility.Collapsed;
+                WledEffectsPanel.Visibility = Visibility.Collapsed;
+                AudioReactivePanel.Visibility = Visibility.Collapsed;
+                CustomEffectsPanel.Visibility = Visibility.Visible;
+                if (mainWindow is not null)
+                {
+                    CustomEffectComboBox.SelectedIndex = (int)mainWindow.Settings.CustomEffect;
+                    CustomEffectSpeedSlider.Value = Math.Clamp(mainWindow.Settings.CustomEffectSpeed, 5, 100);
+                    CustomEffectSpeedValueText.Text = $"{(int)CustomEffectSpeedSlider.Value}%";
+                    CustomEffectIntensitySlider.Value = Math.Clamp(mainWindow.Settings.CustomEffectIntensity, 10, 100);
+                    CustomEffectIntensityValueText.Text = $"{(int)CustomEffectIntensitySlider.Value}%";
+                }
                 break;
 
             case DisplayMode.VideoSync:
@@ -289,6 +310,7 @@ public sealed partial class DashboardPage : Page
                 StaticColorPanel.Visibility = Visibility.Collapsed;
                 WledEffectsPanel.Visibility = Visibility.Collapsed;
                 AudioReactivePanel.Visibility = Visibility.Collapsed;
+                CustomEffectsPanel.Visibility = Visibility.Collapsed;
                 break;
         }
     }
@@ -311,7 +333,8 @@ public sealed partial class DashboardPage : Page
             (VideoSyncModeButton, DisplayMode.VideoSync),
             (StaticColorModeButton, DisplayMode.StaticColor),
             (WledEffectsModeButton, DisplayMode.WledEffects),
-            (AudioReactiveModeButton, DisplayMode.AudioReactive)
+            (AudioReactiveModeButton, DisplayMode.AudioReactive),
+            (CustomEffectsModeButton, DisplayMode.CustomEffects)
         };
 
         foreach ((Button btn, DisplayMode mode) in buttons)
@@ -335,6 +358,7 @@ public sealed partial class DashboardPage : Page
             DisplayMode.StaticColor => "Static Color",
             DisplayMode.WledEffects => "WLED Effects",
             DisplayMode.AudioReactive => "Audio Reactive",
+            DisplayMode.CustomEffects => "Efekty C#",
             _ => "Video Sync"
         };
 
@@ -634,6 +658,7 @@ public sealed partial class DashboardPage : Page
             "StaticColor" => DisplayMode.StaticColor,
             "WledEffects" => DisplayMode.WledEffects,
             "AudioReactive" => DisplayMode.AudioReactive,
+            "CustomEffects" => DisplayMode.CustomEffects,
             _ => DisplayMode.VideoSync
         };
 
@@ -662,6 +687,10 @@ public sealed partial class DashboardPage : Page
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
+            CustomEffectsPanel.Visibility = selectedMode == DisplayMode.CustomEffects
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
             UpdateVideoSyncPanelVisibility(selectedMode);
 
             switch (selectedMode)
@@ -687,6 +716,15 @@ public sealed partial class DashboardPage : Page
                         mainWindow.Settings.AudioReactiveMode,
                         mainWindow.Settings.AudioReactiveSettings);
 
+                    break;
+
+                case DisplayMode.CustomEffects:
+                    CustomEffectComboBox.SelectedIndex = (int)mainWindow.Settings.CustomEffect;
+                    CustomEffectSpeedSlider.Value = Math.Clamp(mainWindow.Settings.CustomEffectSpeed, 5, 100);
+                    CustomEffectSpeedValueText.Text = $"{(int)CustomEffectSpeedSlider.Value}%";
+                    CustomEffectIntensitySlider.Value = Math.Clamp(mainWindow.Settings.CustomEffectIntensity, 10, 100);
+                    CustomEffectIntensityValueText.Text = $"{(int)CustomEffectIntensitySlider.Value}%";
+                    await mainWindow.EngineHost.ApplyCustomEffectsModeAsync();
                     break;
 
                 case DisplayMode.VideoSync:
@@ -1946,5 +1984,37 @@ public sealed partial class DashboardPage : Page
             StatusInfoBar.Title = "Quick Palette";
             StatusInfoBar.Message = $"Usunięto scenę „{scene.Name}”.";
         }
+    }
+
+    private void CustomEffectComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isLoadingUi || mainWindow is null) return;
+
+        mainWindow.Settings.CustomEffect = CustomEffectComboBox.SelectedIndex switch
+        {
+            1 => AmbilightEngine.Core.SystemState.CustomAmbientEffect.Aurora,
+            2 => AmbilightEngine.Core.SystemState.CustomAmbientEffect.Wave,
+            3 => AmbilightEngine.Core.SystemState.CustomAmbientEffect.CpuThermal,
+            _ => AmbilightEngine.Core.SystemState.CustomAmbientEffect.Fireplace
+        };
+        mainWindow.SettingsService.Save(mainWindow.Settings);
+    }
+
+    private void CustomEffectSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (CustomEffectSpeedValueText is not null && CustomEffectSpeedSlider is not null)
+        {
+            CustomEffectSpeedValueText.Text = $"{(int)Math.Round(CustomEffectSpeedSlider.Value)}%";
+        }
+        if (CustomEffectIntensityValueText is not null && CustomEffectIntensitySlider is not null)
+        {
+            CustomEffectIntensityValueText.Text = $"{(int)Math.Round(CustomEffectIntensitySlider.Value)}%";
+        }
+
+        if (isLoadingUi || mainWindow is null) return;
+
+        mainWindow.Settings.CustomEffectSpeed = (int)Math.Round(CustomEffectSpeedSlider!.Value);
+        mainWindow.Settings.CustomEffectIntensity = (int)Math.Round(CustomEffectIntensitySlider!.Value);
+        mainWindow.SettingsService.Save(mainWindow.Settings);
     }
 }
