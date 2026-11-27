@@ -410,30 +410,35 @@
                                             Orientation="Horizontal"
                                             Spacing="8"
                                             VerticalAlignment="Top">
-                                            <!-- Zmiana szerokości karty: 1 lub 2 kolumny siatki (zapamiętywana dla profilu). -->
-                                            <Button Style="{StaticResource MaterialTonalButtonStyle}"
-                                            Content="&#x2194;"
-                                            MinWidth="36"
-                                            Padding="0"
-                                            ToolTipService.ToolTip="Zmień szerokość karty (1 lub 2 kolumny)"
-                                            Click="ProfileWidthButton_Click" />
-                                            <!-- Uchwyt przeciągania: zmienia kolejność profili na liście (zapis przyciskiem "Zapisz zmiany"). -->
-                                            <Border Width="36"
-                                            Height="34"
-                                            CornerRadius="10"
-                                            Background="{ThemeResource M3SecondaryContainerBrush}"
-                                            ToolTipService.ToolTip="Przeciągnij, aby zmienić kolejność profili"
-                                            PointerPressed="ProfileDragHandle_PointerPressed"
-                                            PointerMoved="ProfileDragHandle_PointerMoved"
-                                            PointerReleased="ProfileDragHandle_PointerReleased"
-                                            PointerCaptureLost="ProfileDragHandle_PointerCaptureLost">
-                                                <TextBlock Text="&#x283F;"
-                                                   FontSize="16"
-                                                   FontWeight="Bold"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"
-                                                   Foreground="{ThemeResource M3OnSecondaryContainerBrush}" />
-                                            </Border>
+                                            <StackPanel Tag="ProfileEditHandles"
+                                                        Orientation="Horizontal"
+                                                        Spacing="8"
+                                                        Visibility="Collapsed">
+                                                <!-- Zmiana szerokości karty: 1 lub 2 kolumny siatki (zapamiętywana dla profilu). -->
+                                                <Button Style="{StaticResource MaterialTonalButtonStyle}"
+                                                Content="&#x2194;"
+                                                MinWidth="36"
+                                                Padding="0"
+                                                ToolTipService.ToolTip="Zmień szerokość karty (1 lub 2 kolumny)"
+                                                Click="ProfileWidthButton_Click" />
+                                                <!-- Uchwyt przeciągania: zmienia kolejność profili na liście (zapis przyciskiem "Zapisz zmiany"). -->
+                                                <Border Width="36"
+                                                Height="34"
+                                                CornerRadius="10"
+                                                Background="{ThemeResource M3SecondaryContainerBrush}"
+                                                ToolTipService.ToolTip="Przeciągnij, aby zmienić kolejność profili"
+                                                PointerPressed="ProfileDragHandle_PointerPressed"
+                                                PointerMoved="ProfileDragHandle_PointerMoved"
+                                                PointerReleased="ProfileDragHandle_PointerReleased"
+                                                PointerCaptureLost="ProfileDragHandle_PointerCaptureLost">
+                                                    <TextBlock Text="&#x283F;"
+                                                       FontSize="16"
+                                                       FontWeight="Bold"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{ThemeResource M3OnSecondaryContainerBrush}" />
+                                                </Border>
+                                            </StackPanel>
                                             <Button Style="{StaticResource MaterialTonalButtonStyle}" Content="Usuń"
                                             Tag="{Binding}"
                                             VerticalAlignment="Top"

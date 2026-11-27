@@ -368,6 +368,13 @@ namespace AmbilightEngine
             NavWledStatusText.Foreground = isWledConnected
                 ? (Brush)Application.Current.Resources["M3SuccessBrush"]
                 : (Brush)Application.Current.Resources["M3OnSurfaceVariantBrush"];
+
+            string diag = EngineHost.CaptureDiagnosticsSummary;
+            NavCaptureDiagnosticsText.Text = diag
+                .Replace("GPU Downscaling: ", "GPU ")
+                .Replace("Pełna rozdzielczość: ", "CPU ")
+                .Replace("Przechwytywanie nieaktywne", "Capture: wył.");
+            ToolTipService.SetToolTip(NavWledStatusCard, diag);
         }
 
         private void StartStatusRefreshTimer()

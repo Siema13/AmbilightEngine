@@ -99,10 +99,13 @@ namespace AmbilightEngine.Controls
 
         public bool IsEditModeActive => isEditModeActive;
 
+        public event Action<bool>? EditModeChanged;
+
         public void ToggleEditMode()
         {
             isEditModeActive = !isEditModeActive;
             UpdateEditModeVisuals();
+            EditModeChanged?.Invoke(isEditModeActive);
         }
 
         public void ResetLayout()

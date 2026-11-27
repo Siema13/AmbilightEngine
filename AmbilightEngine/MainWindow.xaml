@@ -186,12 +186,14 @@
             </NavigationView.MenuItems>
 
             <NavigationView.PaneFooter>
-                <Border Margin="10,0,10,12"
+                <Border x:Name="NavWledStatusCard"
+                        Margin="10,0,10,12"
                         Padding="12,10"
                         CornerRadius="10"
                         Background="{ThemeResource M3InnerTileBrush}"
                         BorderBrush="{ThemeResource M3CardBorderBrush}"
-                        BorderThickness="1">
+                        BorderThickness="1"
+                        ToolTipService.ToolTip="Status połączenia WLED i potoku przechwytywania">
                     <StackPanel Spacing="4">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -214,6 +216,13 @@
                                    Text="192.168.1.38 · 98 LED"
                                    FontSize="11"
                                    FontFamily="Consolas"
+                                   Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="NavCaptureDiagnosticsText"
+                                   Text="Przechwytywanie: wył."
+                                   FontSize="10"
+                                   FontFamily="Consolas"
+                                   Opacity="0.85"
                                    Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>

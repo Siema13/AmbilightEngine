@@ -60,6 +60,31 @@ namespace AmbilightEngine.Pages
                 (nameof(ZarzadzanieProfilamiCard), ZarzadzanieProfilamiCard),
                 (nameof(ProfilDomyslnyCard), ProfilDomyslnyCard),
                 (nameof(ListaProfiliCard), ListaProfiliCard));
+
+            CardHost.EditModeChanged += isEdit => UpdateProfileEditHandlesVisibility(isEdit);
+        }
+
+        private void UpdateProfileEditHandlesVisibility(bool isEditMode)
+        {
+            if (ProfilesList is null) return;
+            ApplyEditHandlesVisibilityRecursive(ProfilesList, isEditMode ? Visibility.Visible : Visibility.Collapsed);
+        }
+
+        private static void ApplyEditHandlesVisibilityRecursive(DependencyObject root, Visibility visibility)
+        {
+            int count = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < count; i++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(root, i);
+                if (child is FrameworkElement fe && string.Equals(fe.Tag as string, "ProfileEditHandles", StringComparison.Ordinal))
+                {
+                    fe.Visibility = visibility;
+                }
+                else
+                {
+                    ApplyEditHandlesVisibilityRecursive(child, visibility);
+                }
+            }
         }
 
         private async void ProfilesPage_Loaded(object sender, RoutedEventArgs e)
