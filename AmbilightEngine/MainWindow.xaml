@@ -66,38 +66,47 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Orientation="Horizontal"
-                        Spacing="8"
+                        Spacing="10"
                         VerticalAlignment="Center">
-                <FontIcon Glyph="&#xE7F4;"
-                          FontSize="14"
-                          Opacity="0.85"
-                          Foreground="{StaticResource M3OnSurfaceVariantBrush}" />
+                <Border Width="24"
+                        Height="24"
+                        CornerRadius="6"
+                        Background="{StaticResource M3PrimaryContainerBrush}"
+                        BorderBrush="{StaticResource M3CardBorderBrush}"
+                        BorderThickness="1">
+                    <FontIcon Glyph="&#xE7F4;"
+                              FontSize="13"
+                              Foreground="{StaticResource M3OnPrimaryContainerBrush}" />
+                </Border>
                 <TextBlock Text="Ambilight Engine"
                            FontSize="14"
                            FontWeight="SemiBold"
                            Foreground="{StaticResource M3OnSurfaceBrush}"
                            VerticalAlignment="Center" />
-                <TextBlock Text="Windows 11"
-                           FontSize="12"
-                           Opacity="0.55"
-                           Foreground="{StaticResource M3OnSurfaceVariantBrush}"
-                           Margin="8,0,0,0"
-                           VerticalAlignment="Center" />
             </StackPanel>
 
-            <Border Grid.Column="1"
+            <Button Grid.Column="1"
+                    Command="{x:Bind ToggleCommand}"
+                    ToolTipService.ToolTip="Kliknij, aby uruchomić lub zatrzymać Ambilight"
                     VerticalAlignment="Center"
-                    Padding="10,4"
-                    CornerRadius="10"
+                    Padding="12,5"
+                    CornerRadius="14"
                     Background="{StaticResource M3SurfaceContainerHighBrush}"
-                    BorderBrush="{StaticResource M3OutlineBrush}"
+                    BorderBrush="{StaticResource M3CardBorderBrush}"
                     BorderThickness="1">
-                <TextBlock x:Name="GlobalStatusText"
-                           Text="Gotowy"
-                           FontSize="12"
-                           Opacity="0.8"
-                           Foreground="{StaticResource M3OnSurfaceVariantBrush}" />
-            </Border>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Ellipse x:Name="GlobalStatusDot"
+                             Width="8"
+                             Height="8"
+                             Fill="#FF94A3B8"
+                             VerticalAlignment="Center" />
+                    <TextBlock x:Name="GlobalStatusText"
+                               Text="Gotowy"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource M3OnSurfaceBrush}" />
+                </StackPanel>
+            </Button>
         </Grid>
 
         <NavigationView x:Name="NavView"
@@ -106,6 +115,7 @@
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"
                         PaneDisplayMode="Left"
+                        OpenPaneLength="210"
                         IsPaneOpen="True"
                         SelectionChanged="NavView_SelectionChanged">
 

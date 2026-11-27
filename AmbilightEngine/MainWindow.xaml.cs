@@ -46,6 +46,7 @@ namespace AmbilightEngine
         public MainWindow()
         {
             InitializeComponent();
+            Title = "Ambilight Engine";
 
             // NOWO: H.NotifyIcon w aplikacjach unpackaged (bez MSIX) wymaga jawnego
             // wywołania ForceCreate() - bez tego natywna ikona w zasobniku nigdy nie
@@ -506,6 +507,16 @@ namespace AmbilightEngine
                 EngineRunState.Error => "Błąd",
                 _ => "Gotowy"
             };
+
+            Windows.UI.Color dotColor = status.State switch
+            {
+                EngineRunState.Running => Windows.UI.Color.FromArgb(255, 52, 211, 153),
+                EngineRunState.Ambient or EngineRunState.Starting => Windows.UI.Color.FromArgb(255, 251, 191, 36),
+                EngineRunState.Error => Windows.UI.Color.FromArgb(255, 248, 113, 113),
+                _ => Windows.UI.Color.FromArgb(255, 148, 163, 184)
+            };
+
+            GlobalStatusDot.Fill = new SolidColorBrush(dotColor);
         }
 
         private void UpdateTrayToolTip(EngineStatusInfo status)

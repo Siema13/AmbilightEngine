@@ -31,15 +31,18 @@ namespace AmbilightEngine.Controls
         private const int NominalScreenWidth = 1920;
         private const int NominalScreenHeight = 1080;
 
-        private const double CanvasScreenRectX = 60;
-        private const double CanvasScreenRectY = 60;
-        private const double CanvasScreenRectWidth = 580;
-        private const double CanvasScreenRectHeight = 326;
-        private const double SwatchSize = 18;
+        private const double CanvasScreenRectX = 70;
+        private const double CanvasScreenRectY = 66;
+        private const double CanvasScreenRectWidth = 560;
+        private const double CanvasScreenRectHeight = 308;
+        private const double SwatchSize = 14;
         private const double SwatchOffset = 14;
+        private const double GlowDiameter = 76;
 
         private readonly DispatcherQueue dispatcherQueue;
-        private readonly List<Rectangle> ledSwatches = new();
+        private readonly List<SolidColorBrush> ledSwatches = new();
+        private readonly List<GradientStop> ledGlowInnerStops = new();
+        private readonly List<GradientStop> ledGlowMidStops = new();
 
         private IDisposable? hubSubscription;
         private string? lastConfiguredIp;
@@ -105,34 +108,64 @@ namespace AmbilightEngine.Controls
         {
             PreviewCanvas.Children.Clear();
             ledSwatches.Clear();
-
-            DrawScreenOutline();
+            ledGlowInnerStops.Clear();
+            ledGlowMidStops.Clear();
 
             CaptureZone[] zones = BuildNominalZones(settings);
+            var positions = new (double X, double Y)[zones.Length];
 
-            System.Diagnostics.Debug.WriteLine(
-                $"[DIAG] LedStripPreviewControl: zbudowano geometrię, liczba stref={zones.Length}");
-
-            foreach (CaptureZone zone in zones)
+            // Warstwa 1 (spód): miękka poświata Ambilight na "ścianie" za monitorem.
+            for (int i = 0; i < zones.Length; i++)
             {
-                var swatch = new Rectangle
+                positions[i] = ComputeSwatchPosition(zones[i], settings.SamplingDepth);
+
+                var innerStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 0.0 };
+                var midStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 0.45 };
+                var outerStop = new GradientStop { Color = Color.FromArgb(0, 0, 0, 0), Offset = 1.0 };
+
+                var radialBrush = new RadialGradientBrush
+                {
+                    GradientStops = { innerStop, midStop, outerStop }
+                };
+
+                var glow = new Ellipse
+                {
+                    Width = GlowDiameter,
+                    Height = GlowDiameter,
+                    Fill = radialBrush,
+                    IsHitTestVisible = false
+                };
+
+                Canvas.SetLeft(glow, positions[i].X - GlowDiameter / 2);
+                Canvas.SetTop(glow, positions[i].Y - GlowDiameter / 2);
+
+                PreviewCanvas.Children.Add(glow);
+                ledGlowInnerStops.Add(innerStop);
+                ledGlowMidStops.Add(midStop);
+            }
+
+            // Warstwa 2 (środek): smukła ramka monitora i subtelna podstawa.
+            DrawScreenOutline();
+
+            // Warstwa 3 (wierzch): punkty diod na krawędzi, mutowane w miejscu (zero alokacji na klatkę).
+            for (int i = 0; i < zones.Length; i++)
+            {
+                var fillBrush = new SolidColorBrush(Color.FromArgb(255, 22, 22, 28));
+                var swatch = new Ellipse
                 {
                     Width = SwatchSize,
                     Height = SwatchSize,
-                    RadiusX = 4,
-                    RadiusY = 4,
-                    Fill = new SolidColorBrush(Color.FromArgb(255, 20, 20, 20)),
-                    Stroke = new SolidColorBrush(Color.FromArgb(80, 255, 255, 255)),
-                    StrokeThickness = 1
+                    Fill = fillBrush,
+                    Stroke = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)),
+                    StrokeThickness = 1,
+                    IsHitTestVisible = false
                 };
 
-                (double centerX, double centerY) = ComputeSwatchPosition(zone, settings.SamplingDepth);
-
-                Canvas.SetLeft(swatch, centerX - SwatchSize / 2);
-                Canvas.SetTop(swatch, centerY - SwatchSize / 2);
+                Canvas.SetLeft(swatch, positions[i].X - SwatchSize / 2);
+                Canvas.SetTop(swatch, positions[i].Y - SwatchSize / 2);
 
                 PreviewCanvas.Children.Add(swatch);
-                ledSwatches.Add(swatch);
+                ledSwatches.Add(fillBrush);
             }
         }
 
@@ -142,16 +175,40 @@ namespace AmbilightEngine.Controls
             {
                 Width = CanvasScreenRectWidth,
                 Height = CanvasScreenRectHeight,
-                RadiusX = 6,
-                RadiusY = 6,
-                Fill = new SolidColorBrush(Color.FromArgb(255, 12, 12, 16)),
-                Stroke = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255)),
-                StrokeThickness = 2
+                RadiusX = 12,
+                RadiusY = 12,
+                Fill = new SolidColorBrush(Color.FromArgb(235, 14, 15, 20)),
+                Stroke = new SolidColorBrush(Color.FromArgb(95, 255, 255, 255)),
+                StrokeThickness = 1.5
             };
 
             Canvas.SetLeft(screenRect, CanvasScreenRectX);
             Canvas.SetTop(screenRect, CanvasScreenRectY);
             PreviewCanvas.Children.Add(screenRect);
+
+            var standNeck = new Rectangle
+            {
+                Width = 54,
+                Height = 14,
+                RadiusX = 4,
+                RadiusY = 4,
+                Fill = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255))
+            };
+            Canvas.SetLeft(standNeck, CanvasScreenRectX + (CanvasScreenRectWidth - 54) / 2);
+            Canvas.SetTop(standNeck, CanvasScreenRectY + CanvasScreenRectHeight + 16);
+            PreviewCanvas.Children.Add(standNeck);
+
+            var standBase = new Rectangle
+            {
+                Width = 148,
+                Height = 6,
+                RadiusX = 3,
+                RadiusY = 3,
+                Fill = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255))
+            };
+            Canvas.SetLeft(standBase, CanvasScreenRectX + (CanvasScreenRectWidth - 148) / 2);
+            Canvas.SetTop(standBase, CanvasScreenRectY + CanvasScreenRectHeight + 28);
+            PreviewCanvas.Children.Add(standBase);
         }
 
         private static CaptureZone[] BuildNominalZones(AmbilightSettings settings)
@@ -243,7 +300,15 @@ namespace AmbilightEngine.Controls
                 for (int i = 0; i < count; i++)
                 {
                     RgbColor c = colors[i];
-                    ledSwatches[i].Fill = new SolidColorBrush(Color.FromArgb(255, c.R, c.G, c.B));
+                    ledSwatches[i].Color = Color.FromArgb(255, c.R, c.G, c.B);
+
+                    // Im jaśniejsza dioda, tym mocniejsza miękka poświata za monitorem.
+                    byte maxChannel = Math.Max(c.R, Math.Max(c.G, c.B));
+                    byte innerAlpha = (byte)(maxChannel * 145 / 255);
+                    byte midAlpha = (byte)(maxChannel * 55 / 255);
+
+                    ledGlowInnerStops[i].Color = Color.FromArgb(innerAlpha, c.R, c.G, c.B);
+                    ledGlowMidStops[i].Color = Color.FromArgb(midAlpha, c.R, c.G, c.B);
                 }
             });
         }

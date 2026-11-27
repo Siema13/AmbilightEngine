@@ -97,13 +97,19 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3SecondaryContainerBrush", secondaryContainer);
             SetBrushColor(resources, "M3OnSecondaryContainerBrush", onSecondaryContainer);
 
+            Color cardBorder = isDarkMode
+                ? Color.FromArgb(38, 255, 255, 255)
+                : Color.FromArgb(28, 0, 0, 0);
+
             SetBrushColor(resources, "M3SurfaceBrush", surface);
-            SetBrushColor(resources, "M3SurfaceContainerBrush", surfaceContainer);
-            SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: 0.65);
+            SetBrushColor(resources, "M3SurfaceContainerBrush", Color.FromArgb(isDarkMode ? (byte)175 : (byte)215, surfaceContainer.R, surfaceContainer.G, surfaceContainer.B));
+            SetBrushColor(resources, "M3SurfaceContainerHighBrush", surfaceContainerHigh, tintOpacity: 0.42, tintLuminosityOpacity: 0.62);
+            SetBrushColor(resources, "M3NavigationPanelBrush", surfaceContainer, tintOpacity: 0.35, tintLuminosityOpacity: 0.55);
             SetBrushColor(resources, "M3SurfaceVariantBrush", surfaceVariant);
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);
             SetBrushColor(resources, "M3OutlineBrush", outline);
+            SetBrushColor(resources, "M3CardBorderBrush", cardBorder);
 
             ApplySystemAccentColors(sourceColor, isDarkMode);
         }
@@ -182,12 +188,12 @@ namespace AmbilightEngine.Services
             // już od ~15-20% pozycji suwaka, a przy maksimum karta jest niemal w pełni przezroczysta.
             double easedGlass = Math.Pow(glassOpacity, 0.32);
 
-            // Rozszerzony zakres: 0% szkła = 0.92 (karta nadal czytelna jako odrębny element),
-            // 100% szkła = 0.05 (praktycznie czysty blur, gradient tła w pełni widoczny).
-            double cardGlassOpacity = 0.92 - easedGlass * 0.87;
-            // TintLuminosityOpacity schodzi niżej niż wcześniej, by mniej "wybielać" rozmycie
-            // i pozwolić surowemu kolorowi gradientu przebijać się mocniej przez kartę.
-            double cardLuminosity = 0.55 - easedGlass * 0.48;
+            // Rozszerzony zakres szkła: 0% = 0.85 (wyraźna karta), 100% = 0.05 (niemal czysty blur).
+            double cardGlassOpacity = 0.85 - easedGlass * 0.80;
+            double cardLuminosity = 0.45 - easedGlass * 0.40;
+            Color cardBorder = isDarkMode
+                ? Color.FromArgb(38, 255, 255, 255)
+                : Color.FromArgb(28, 0, 0, 0);
 
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", rawCardSurface, cardGlassOpacity, cardLuminosity);
             SetBrushColor(resources, "M3NavigationPanelBrush", rawContentBackground, cardGlassOpacity, cardLuminosity);
@@ -195,6 +201,7 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3OnSurfaceBrush", onSurface);
             SetBrushColor(resources, "M3OnSurfaceVariantBrush", onSurfaceVariant);
             SetBrushColor(resources, "M3OutlineBrush", outline);
+            SetBrushColor(resources, "M3CardBorderBrush", cardBorder);
 
             // Podłączenie koloru akcentu do natywnych kontrolek WinUI (ToggleSwitch, Slider,
             // CheckBox, ColorPicker) - dotąd korzystały wyłącznie z domyślnego, niebieskiego

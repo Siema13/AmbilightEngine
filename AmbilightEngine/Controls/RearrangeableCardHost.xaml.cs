@@ -432,7 +432,8 @@ namespace AmbilightEngine.Controls
 
         private void UpdateEditModeVisuals()
         {
-            ToggleEditModeButton.Content = isEditModeActive ? "Zakończ edycję" : "🔧 Dostosuj układ";
+            ToggleEditModeLabel.Text = isEditModeActive ? "Zakończ edycję" : "Dostosuj układ";
+            ToggleEditModeIcon.Glyph = isEditModeActive ? "\uE73E" : "\uE70F";
             EditModeHintText.Visibility = isEditModeActive ? Visibility.Visible : Visibility.Collapsed;
             ResetLayoutButton.Visibility = isEditModeActive ? Visibility.Visible : Visibility.Collapsed;
 

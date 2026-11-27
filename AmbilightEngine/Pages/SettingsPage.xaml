@@ -5,50 +5,45 @@
     xmlns:controls="using:Microsoft.UI.Xaml.Controls">
 
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="260" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <StackPanel Grid.Column="0"
-                    Padding="24,24,12,24"
-                    Spacing="12"
-                    Background="{ThemeResource M3NavigationPanelBrush}">
+        <!-- Górny pasek kategorii ustawień: zastępuje dawną drugą kolumnę (260 px),
+             oddając pełną szerokość kartom na podstronach Ustawień. -->
+        <Border Grid.Row="0"
+                Padding="28,12,28,8"
+                Background="{ThemeResource M3NavigationPanelBrush}"
+                BorderBrush="{ThemeResource M3CardBorderBrush}"
+                BorderThickness="0,0,0,1">
+            <ScrollViewer HorizontalScrollMode="Auto"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollMode="Disabled"
+                          VerticalScrollBarVisibility="Hidden">
+                <ListView x:Name="SettingsSectionList"
+                          SelectionChanged="SettingsSectionList_SelectionChanged"
+                          SelectionMode="Single"
+                          IsItemClickEnabled="False">
+                    <ListView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListView.ItemsPanel>
 
-            <TextBlock Text="Ustawienia"
-                       Style="{StaticResource PageTitleTextStyle}" />
-
-            <TextBlock Text="Wybierz kategorię ustawień z listy poniżej."
-                       Style="{StaticResource SectionSubTextStyle}" />
-
-            <ListView x:Name="SettingsSectionList"
-                      SelectionChanged="SettingsSectionList_SelectionChanged">
-
-                <ListViewItem Content="Ogólne"
-                              Tag="general" />
-
-                <ListViewItem Content="Obraz"
-                              Tag="image" />
-
-                <ListViewItem Content="Geometria LED"
-                              Tag="geometry" />
-
-                <ListViewItem Content="WLED"
-                              Tag="wled" />
-
-                <ListViewItem Content="Uruchamianie"
-                              Tag="startup" />
-
-                <ListViewItem Content="Skróty klawiszowe"
-                              Tag="hotkeys" />
-
-                <ListViewItem Content="MQTT"
-                              Tag="mqtt" />
-            </ListView>
-        </StackPanel>
+                    <ListViewItem Content="Ogólne" Tag="general" Padding="14,6" />
+                    <ListViewItem Content="Obraz" Tag="image" Padding="14,6" />
+                    <ListViewItem Content="Geometria LED" Tag="geometry" Padding="14,6" />
+                    <ListViewItem Content="WLED" Tag="wled" Padding="14,6" />
+                    <ListViewItem Content="Uruchamianie" Tag="startup" Padding="14,6" />
+                    <ListViewItem Content="Skróty klawiszowe" Tag="hotkeys" Padding="14,6" />
+                    <ListViewItem Content="MQTT" Tag="mqtt" Padding="14,6" />
+                </ListView>
+            </ScrollViewer>
+        </Border>
 
         <Frame x:Name="SettingsContentFrame"
-               Grid.Column="1"
+               Grid.Row="1"
                Margin="0"
                HorizontalAlignment="Stretch"
                VerticalAlignment="Stretch" />
