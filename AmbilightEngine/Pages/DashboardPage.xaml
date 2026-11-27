@@ -71,61 +71,59 @@
                         Title="Status silnika"
                         Message="" />
 
-                    <!-- HERO CARD: pionowy układ — wyśrodkowany monitor z poświatą na górze, przyciski akcji, pełnoszerokościowy suwak jasności -->
-                    <Border Style="{StaticResource CardStyle}" CornerRadius="12" Padding="20" Margin="0">
-                        <StackPanel Spacing="16" HorizontalAlignment="Stretch">
-                            <!-- Wyśrodkowany monitor + miękka poświata Ambilight na pełną szerokość -->
-                            <preview:LedStripPreviewControl
-                                x:Name="WledPreviewControl"
-                                HorizontalAlignment="Stretch" />
+                    <!-- HERO (bez zewnętrznej ramki karty): monitor z poświatą świeci bezpośrednio na tle aplikacji -->
+                    <StackPanel Spacing="12" HorizontalAlignment="Stretch" Margin="0,-6,0,0">
+                        <!-- Wyśrodkowany monitor + miękka poświata Ambilight na pełną szerokość -->
+                        <preview:LedStripPreviewControl
+                            x:Name="WledPreviewControl"
+                            HorizontalAlignment="Stretch" />
 
-                            <!-- Przyciski akcji pod monitorem -->
-                            <StackPanel Orientation="Horizontal"
-                                        Spacing="8"
-                                        HorizontalAlignment="Center">
-                                <Button x:Name="ToggleButton"
-                                        Content="Uruchom Ambilight"
-                                        Click="ToggleButtonClick"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        MinHeight="34" />
+                        <!-- Przyciski akcji pod monitorem -->
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8"
+                                    HorizontalAlignment="Center">
+                            <Button x:Name="ToggleButton"
+                                    Content="Uruchom Ambilight"
+                                    Click="ToggleButtonClick"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    MinHeight="34" />
 
-                                <Button x:Name="BlackoutButton"
-                                        Content="Blackout"
-                                        Click="BlackoutButton_Click"
-                                        Style="{StaticResource MaterialTonalButtonStyle}"
-                                        MinHeight="34" />
-                            </StackPanel>
-
-                            <!-- Pełnoszerokościowy suwak jasności głównej z procentem po prawej -->
-                            <StackPanel Spacing="4" HorizontalAlignment="Stretch">
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Jasność główna"
-                                               FontSize="12"
-                                               FontWeight="Medium"
-                                               Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock x:Name="MasterBrightnessValueText"
-                                               Grid.Column="1"
-                                               FontSize="12"
-                                               FontFamily="Consolas"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center"
-                                               Text="100%" />
-                                </Grid>
-
-                                <Slider x:Name="MasterBrightnessSlider"
-                                        Minimum="0"
-                                        Maximum="100"
-                                        StepFrequency="1"
-                                        HorizontalAlignment="Stretch"
-                                        ValueChanged="MasterBrightnessSlider_ValueChanged" />
-                            </StackPanel>
+                            <Button x:Name="BlackoutButton"
+                                    Content="Blackout"
+                                    Click="BlackoutButton_Click"
+                                    Style="{StaticResource MaterialTonalButtonStyle}"
+                                    MinHeight="34" />
                         </StackPanel>
-                    </Border>
+
+                        <!-- Suwak jasności głównej z procentem po prawej -->
+                        <StackPanel Spacing="4" MaxWidth="680" HorizontalAlignment="Stretch">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Jasność główna"
+                                           FontSize="12"
+                                           FontWeight="Medium"
+                                           Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="MasterBrightnessValueText"
+                                           Grid.Column="1"
+                                           FontSize="12"
+                                           FontFamily="Consolas"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"
+                                           Text="100%" />
+                            </Grid>
+
+                            <Slider x:Name="MasterBrightnessSlider"
+                                    Minimum="0"
+                                    Maximum="100"
+                                    StepFrequency="1"
+                                    HorizontalAlignment="Stretch"
+                                    ValueChanged="MasterBrightnessSlider_ValueChanged" />
+                        </StackPanel>
+                    </StackPanel>
 
                     <!-- SEGMENTED MODE BAR: 4 równomierne przyciski trybu -->
                     <Border Style="{StaticResource CardStyle}" CornerRadius="12" Padding="6" Margin="0">
