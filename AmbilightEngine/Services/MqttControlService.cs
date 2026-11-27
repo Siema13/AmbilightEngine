@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Buffers;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AmbilightEngine.Core.Integrations;
 using AmbilightEngine.Core.Models;
 using AmbilightEngine.Core.SystemState;
 using MQTTnet;
@@ -17,8 +20,12 @@ namespace AmbilightEngine.Services
         private readonly Func<IntPtr> windowHandleProvider;
         private readonly SemaphoreSlim commandLock = new(1, 1);
 
-        private MQTTnet.IMqttClient? client;
+        private IMqttClient? client;
         private bool disposed;
+
+        public bool IsConnected => client?.IsConnected == true;
+
+        public event Action<bool, string>? ConnectionStateChanged;
 
         public MqttControlService(
             AmbilightSettings settings,
@@ -30,10 +37,16 @@ namespace AmbilightEngine.Services
             this.windowHandleProvider = windowHandleProvider ?? throw new ArgumentNullException(nameof(windowHandleProvider));
         }
 
-        public async Task InitializeAsync()
+        public async Task InitializeAsync(CancellationToken cancellationToken = default)
         {
-            if (!settings.MqttEnabled)
+            if (disposed || !settings.MqttEnabled)
             {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(settings.MqttHost))
+            {
+                ConnectionStateChanged?.Invoke(false, "Nie podano adresu hosta brokera MQTT.");
                 return;
             }
 
@@ -46,10 +59,17 @@ namespace AmbilightEngine.Services
                 client.DisconnectedAsync += OnDisconnectedAsync;
                 client.ApplicationMessageReceivedAsync += OnMessageReceivedAsync;
 
+                int port = settings.MqttPort is >= 1 and <= 65535 ? settings.MqttPort : 1883;
+                string availabilityTopic = HomeAssistantDiscoveryBuilder.BuildAvailabilityTopic(settings.MqttTopicPrefix);
+
                 var optionsBuilder = new MqttClientOptionsBuilder()
                     .WithClientId(BuildClientId())
-                    .WithTcpServer(settings.MqttHost, settings.MqttPort)
-                    .WithCleanSession();
+                    .WithTcpServer(settings.MqttHost.Trim(), port)
+                    .WithCleanSession()
+                    .WithWillTopic(availabilityTopic)
+                    .WithWillPayload("offline")
+                    .WithWillRetain(true)
+                    .WithWillQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce);
 
                 if (!string.IsNullOrWhiteSpace(settings.MqttUsername))
                 {
@@ -57,11 +77,12 @@ namespace AmbilightEngine.Services
                 }
 
                 var options = optionsBuilder.Build();
-                await client.ConnectAsync(options, CancellationToken.None);
+                await client.ConnectAsync(options, cancellationToken);
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[MQTT] Błąd inicjalizacji MQTT: {ex}");
+                ConnectionStateChanged?.Invoke(false, $"Błąd połączenia z brokerem MQTT: {ex.Message}");
             }
         }
 
@@ -74,39 +95,55 @@ namespace AmbilightEngine.Services
 
             try
             {
-                await client.SubscribeAsync(
-                    new MqttTopicFilterBuilder()
+                var subscribeBuilder = new MqttClientSubscribeOptionsBuilder()
+                    .WithTopicFilter(f => f
+                        .WithTopic(HomeAssistantDiscoveryBuilder.BuildLightCommandTopic(settings.MqttTopicPrefix))
+                        .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce))
+                    .WithTopicFilter(f => f
                         .WithTopic(BuildCommandTopic("power"))
-                        .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
-                        .Build());
-
-                await client.SubscribeAsync(
-                    new MqttTopicFilterBuilder()
+                        .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce))
+                    .WithTopicFilter(f => f
                         .WithTopic(BuildCommandTopic("brightness"))
-                        .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
-                        .Build());
-
-                await client.SubscribeAsync(
-                    new MqttTopicFilterBuilder()
+                        .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce))
+                    .WithTopicFilter(f => f
                         .WithTopic(BuildCommandTopic("profile"))
-                        .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
-                        .Build());
+                        .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce));
 
-                await PublishStatusAsync("connection", "online");
-                // NOWOŚĆ: "power" odzwierciedla stan PRZECHWYTYWANIA (IsCapturing), nie samego
-                // połączenia z WLED (IsRunning) - to drugie jest aktywne praktycznie od startu
-                // aplikacji i nie ma sensu jako przełącznik "power" w Home Assistant.
-                await PublishStatusAsync("power", engineHost.IsCapturing ? "ON" : "OFF");
+                // Subskrybuj temat narodzin Home Assistant (homeassistant/status), aby po restarcie HA
+                // automatycznie ponownie rozgłosić konfiguracje discovery i aktualny stan.
+                if (settings.MqttDiscoveryEnabled)
+                {
+                    subscribeBuilder.WithTopicFilter(f => f
+                        .WithTopic(HomeAssistantDiscoveryBuilder.BuildHomeAssistantBirthTopic(settings.MqttDiscoveryPrefix))
+                        .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce));
+                }
+
+                await client.SubscribeAsync(subscribeBuilder.Build(), CancellationToken.None);
+
+                await PublishRawAsync(
+                    HomeAssistantDiscoveryBuilder.BuildAvailabilityTopic(settings.MqttTopicPrefix),
+                    "online",
+                    retain: true);
+
+                if (settings.MqttDiscoveryEnabled)
+                {
+                    await PublishDiscoveryConfigsAsync();
+                }
+
+                await PublishFullStateAsync();
+                ConnectionStateChanged?.Invoke(true, $"Połączono z brokerem {settings.MqttHost}:{settings.MqttPort}.");
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[MQTT] Błąd po połączeniu: {ex}");
+                ConnectionStateChanged?.Invoke(false, $"Błąd konfiguracji po połączeniu: {ex.Message}");
             }
         }
 
         private Task OnDisconnectedAsync(MqttClientDisconnectedEventArgs args)
         {
             System.Diagnostics.Debug.WriteLine("[MQTT] Rozłączono z brokerem.");
+            ConnectionStateChanged?.Invoke(false, "Rozłączono z brokerem MQTT.");
             return Task.CompletedTask;
         }
 
@@ -125,7 +162,11 @@ namespace AmbilightEngine.Services
             await commandLock.WaitAsync();
             try
             {
-                if (topic.Equals(BuildCommandTopic("power"), StringComparison.OrdinalIgnoreCase))
+                if (topic.Equals(HomeAssistantDiscoveryBuilder.BuildLightCommandTopic(settings.MqttTopicPrefix), StringComparison.OrdinalIgnoreCase))
+                {
+                    await HandleLightCommandAsync(payload);
+                }
+                else if (topic.Equals(BuildCommandTopic("power"), StringComparison.OrdinalIgnoreCase))
                 {
                     await HandlePowerCommandAsync(payload);
                 }
@@ -136,6 +177,13 @@ namespace AmbilightEngine.Services
                 else if (topic.Equals(BuildCommandTopic("profile"), StringComparison.OrdinalIgnoreCase))
                 {
                     await HandleProfileCommandAsync(payload);
+                }
+                else if (settings.MqttDiscoveryEnabled &&
+                         topic.Equals(HomeAssistantDiscoveryBuilder.BuildHomeAssistantBirthTopic(settings.MqttDiscoveryPrefix), StringComparison.OrdinalIgnoreCase) &&
+                         payload.Trim().Equals("online", StringComparison.OrdinalIgnoreCase))
+                {
+                    await PublishDiscoveryConfigsAsync();
+                    await PublishFullStateAsync();
                 }
             }
             catch (Exception ex)
@@ -148,10 +196,178 @@ namespace AmbilightEngine.Services
             }
         }
 
-        // NOWOŚĆ: komendy "power" sterują TYLKO przechwytywaniem ekranu (StartCaptureAsync/
-        // StopCapture) - połączenie z WLED (EnsureWledConnectionAsync) jest już nawiązane
-        // od startu aplikacji i nie jest tu w żaden sposób dotykane. Dzięki temu wyłączenie
-        // Ambilight przez Home Assistant nie zrywa połączenia z urządzeniem WLED.
+        /// <summary>
+        /// Publikuje konfiguracje Home Assistant MQTT Discovery dla encji light i select (profile).
+        /// </summary>
+        public async Task<bool> PublishDiscoveryConfigsAsync(CancellationToken cancellationToken = default)
+        {
+            if (client is null || !client.IsConnected)
+            {
+                return false;
+            }
+
+            try
+            {
+                string nodeId = BuildNodeId();
+                string lightTopic = HomeAssistantDiscoveryBuilder.BuildLightDiscoveryTopic(settings.MqttDiscoveryPrefix, nodeId);
+                string lightPayload = HomeAssistantDiscoveryBuilder.BuildLightDiscoveryPayload(
+                    settings.MqttTopicPrefix,
+                    nodeId);
+
+                await PublishRawAsync(lightTopic, lightPayload, retain: true, cancellationToken);
+
+                string profileTopic = HomeAssistantDiscoveryBuilder.BuildProfileSelectDiscoveryTopic(settings.MqttDiscoveryPrefix, nodeId);
+                string profilePayload = HomeAssistantDiscoveryBuilder.BuildProfileSelectDiscoveryPayload(
+                    settings.MqttTopicPrefix,
+                    nodeId,
+                    CollectProfileNames());
+
+                await PublishRawAsync(profileTopic, profilePayload, retain: true, cancellationToken);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[MQTT] Błąd publikacji discovery: {ex}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Publikuje kompletny bieżący stan (JSON encji light + kompatybilne tematy status/power, brightness, profile).
+        /// </summary>
+        public async Task PublishFullStateAsync(CancellationToken cancellationToken = default)
+        {
+            if (client is null || !client.IsConnected)
+            {
+                return;
+            }
+
+            bool isLightOn = IsLightEffectivelyOn();
+
+            string stateJson = HomeAssistantDiscoveryBuilder.BuildLightStatePayload(
+                isLightOn,
+                settings.MasterBrightnessPercent,
+                settings.StaticColorR,
+                settings.StaticColorG,
+                settings.StaticColorB,
+                settings.ActiveDisplayMode);
+
+            await PublishRawAsync(
+                HomeAssistantDiscoveryBuilder.BuildLightStateTopic(settings.MqttTopicPrefix),
+                stateJson,
+                retain: settings.MqttRetainStatus,
+                cancellationToken);
+
+            await PublishStatusAsync("power", isLightOn ? "ON" : "OFF", cancellationToken);
+            await PublishStatusAsync("brightness", settings.MasterBrightnessPercent.ToString(), cancellationToken);
+
+            if (!string.IsNullOrWhiteSpace(engineHost.CurrentProfileName))
+            {
+                await PublishStatusAsync("profile", engineHost.CurrentProfileName, cancellationToken);
+            }
+        }
+
+        private async Task HandleLightCommandAsync(string payload)
+        {
+            HomeAssistantLightCommand? cmd = HomeAssistantDiscoveryBuilder.ParseLightCommand(payload);
+            if (cmd is null)
+            {
+                return;
+            }
+
+            if (cmd.TurnOn == false)
+            {
+                if (engineHost.IsCapturing)
+                {
+                    engineHost.StopCapture();
+                }
+                else
+                {
+                    await engineHost.ActivateStaticColorAsync(0, 0, 0);
+                }
+
+                await PublishFullStateAsync();
+                return;
+            }
+
+            if (cmd.BrightnessPercent.HasValue)
+            {
+                await engineHost.SetMasterBrightnessPercentAsync(cmd.BrightnessPercent.Value);
+            }
+
+            if (cmd.Color.HasValue && (!cmd.EffectMode.HasValue || cmd.EffectMode == DisplayMode.StaticColor))
+            {
+                var (r, g, b) = cmd.Color.Value;
+                await engineHost.ApplyStaticColorWithTransitionAsync(r, g, b);
+            }
+            else if (cmd.EffectMode.HasValue)
+            {
+                await ApplyDisplayModeAsync(cmd.EffectMode.Value, cmd.Color);
+            }
+            else if (cmd.TurnOn == true)
+            {
+                if (!engineHost.IsCapturing)
+                {
+                    await engineHost.StartCaptureAsync(windowHandleProvider());
+                }
+            }
+
+            await PublishFullStateAsync();
+        }
+
+        private async Task ApplyDisplayModeAsync(DisplayMode mode, (byte R, byte G, byte B)? colorOverride)
+        {
+            switch (mode)
+            {
+                case DisplayMode.VideoSync:
+                    settings.ActiveDisplayMode = DisplayMode.VideoSync;
+                    if (!engineHost.IsCapturing)
+                    {
+                        await engineHost.StartCaptureAsync(windowHandleProvider());
+                    }
+                    else
+                    {
+                        await engineHost.ApplyVideoSyncWithTransitionAsync();
+                    }
+                    break;
+
+                case DisplayMode.StaticColor:
+                {
+                    var (r, g, b) = colorOverride ?? (settings.StaticColorR, settings.StaticColorG, settings.StaticColorB);
+                    await engineHost.ApplyStaticColorWithTransitionAsync(r, g, b);
+                    break;
+                }
+
+                case DisplayMode.WledEffects:
+                    if (settings.ActiveWledPresetId is int presetId && presetId > 0)
+                    {
+                        await engineHost.ActivateWledPresetAsync(presetId, setDisplayMode: true);
+                    }
+                    else
+                    {
+                        await engineHost.ActivateWledEffectAsync(
+                            fxId: settings.LastWledEffectId,
+                            speed: settings.LastWledSpeed,
+                            intensity: settings.LastWledIntensity,
+                            paletteId: settings.LastWledPaletteId,
+                            primaryColor: (settings.LastWledPrimaryColorR, settings.LastWledPrimaryColorG, settings.LastWledPrimaryColorB),
+                            secondaryColor: (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB),
+                            brightness: settings.LastWledBrightness);
+                    }
+                    break;
+
+                case DisplayMode.AudioReactive:
+                    if (!engineHost.IsCapturing)
+                    {
+                        await engineHost.StartCaptureAsync(windowHandleProvider());
+                    }
+                    await engineHost.ApplyAudioReactiveModeAsync(settings.AudioReactiveMode, settings.AudioReactiveSettings);
+                    break;
+            }
+        }
+
+        // Komendy "power" sterują przechwytywaniem ekranu (StartCaptureAsync/StopCapture) —
+        // połączenie z WLED pozostaje aktywne.
         private async Task HandlePowerCommandAsync(string payload)
         {
             string command = (payload ?? string.Empty).Trim().ToUpperInvariant();
@@ -161,13 +377,9 @@ namespace AmbilightEngine.Services
                 case "ON":
                     if (!engineHost.IsCapturing)
                     {
-                        bool started = await engineHost.StartCaptureAsync(windowHandleProvider());
-                        await PublishStatusAsync("power", started ? "ON" : "OFF");
+                        await engineHost.StartCaptureAsync(windowHandleProvider());
                     }
-                    else
-                    {
-                        await PublishStatusAsync("power", "ON");
-                    }
+                    await PublishFullStateAsync();
                     break;
 
                 case "OFF":
@@ -175,37 +387,33 @@ namespace AmbilightEngine.Services
                     {
                         engineHost.StopCapture();
                     }
-
-                    await PublishStatusAsync("power", "OFF");
+                    await PublishFullStateAsync();
                     break;
 
                 case "TOGGLE":
                     if (engineHost.IsCapturing)
                     {
                         engineHost.StopCapture();
-                        await PublishStatusAsync("power", "OFF");
                     }
                     else
                     {
-                        bool started = await engineHost.StartCaptureAsync(windowHandleProvider());
-                        await PublishStatusAsync("power", started ? "ON" : "OFF");
+                        await engineHost.StartCaptureAsync(windowHandleProvider());
                     }
+                    await PublishFullStateAsync();
                     break;
             }
         }
 
-        private Task HandleBrightnessCommandAsync(string payload)
+        private async Task HandleBrightnessCommandAsync(string payload)
         {
             if (!int.TryParse(payload?.Trim(), out int brightness))
             {
-                return Task.CompletedTask;
+                return;
             }
 
             brightness = Math.Clamp(brightness, 0, 100);
-            settings.DefaultProfile.BrightnessPercent = brightness;
-            engineHost.ApplyLiveColorCalibration();
-
-            return PublishStatusAsync("brightness", brightness.ToString());
+            await engineHost.SetMasterBrightnessPercentAsync(brightness);
+            await PublishFullStateAsync();
         }
 
         private Task HandleProfileCommandAsync(string payload)
@@ -235,12 +443,12 @@ namespace AmbilightEngine.Services
             }
 
             engineHost.ActivateProfile(profile, "MQTT");
-            return PublishStatusAsync("profile", profile.DisplayName ?? "unknown");
+            return PublishFullStateAsync();
         }
 
         public Task PublishPowerStateAsync(bool isCapturing)
         {
-            return PublishStatusAsync("power", isCapturing ? "ON" : "OFF");
+            return PublishFullStateAsync();
         }
 
         public Task PublishProfileStateAsync(string profileName)
@@ -253,7 +461,49 @@ namespace AmbilightEngine.Services
             return PublishStatusAsync("profile", profileName);
         }
 
-        private async Task PublishStatusAsync(string suffix, string payload)
+        private bool IsLightEffectivelyOn()
+        {
+            if (engineHost.IsCapturing)
+            {
+                return true;
+            }
+
+            if (settings.ActiveDisplayMode == DisplayMode.StaticColor)
+            {
+                return settings.StaticColorR > 0 || settings.StaticColorG > 0 || settings.StaticColorB > 0;
+            }
+
+            return settings.ActiveDisplayMode == DisplayMode.WledEffects && engineHost.IsRunning;
+        }
+
+        private IEnumerable<string> CollectProfileNames()
+        {
+            var names = new List<string>();
+            if (!string.IsNullOrWhiteSpace(settings.DefaultProfile?.DisplayName))
+            {
+                names.Add(settings.DefaultProfile.DisplayName);
+            }
+
+            if (settings.Profiles is not null)
+            {
+                foreach (AppProfile p in settings.Profiles)
+                {
+                    if (!string.IsNullOrWhiteSpace(p.DisplayName))
+                    {
+                        names.Add(p.DisplayName);
+                    }
+                }
+            }
+
+            return names;
+        }
+
+        private Task PublishStatusAsync(string suffix, string payload, CancellationToken cancellationToken = default)
+        {
+            return PublishRawAsync(BuildStatusTopic(suffix), payload, settings.MqttRetainStatus, cancellationToken);
+        }
+
+        private async Task PublishRawAsync(string topic, string payload, bool retain, CancellationToken cancellationToken = default)
         {
             if (client is null || !client.IsConnected)
             {
@@ -261,34 +511,31 @@ namespace AmbilightEngine.Services
             }
 
             var message = new MqttApplicationMessageBuilder()
-                .WithTopic(BuildStatusTopic(suffix))
+                .WithTopic(topic)
                 .WithPayload(payload)
                 .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
-                .WithRetainFlag(settings.MqttRetainStatus)
+                .WithRetainFlag(retain)
                 .Build();
 
-            await client.PublishAsync(message, CancellationToken.None);
+            await client.PublishAsync(message, cancellationToken);
         }
 
         private string BuildClientId()
         {
             if (!string.IsNullOrWhiteSpace(settings.MqttClientId))
             {
-                return settings.MqttClientId;
+                return settings.MqttClientId.Trim();
             }
 
             return $"AmbilightEngine-{Environment.MachineName}";
         }
 
+        private string BuildNodeId() => HomeAssistantDiscoveryBuilder.SanitizeNodeId(BuildClientId());
+
         private string BuildCommandTopic(string suffix) => $"{NormalizePrefix()}/command/{suffix}";
         private string BuildStatusTopic(string suffix) => $"{NormalizePrefix()}/status/{suffix}";
 
-        private string NormalizePrefix()
-        {
-            string prefix = settings.MqttTopicPrefix?.Trim() ?? "ambilight";
-            prefix = prefix.Trim('/');
-            return string.IsNullOrWhiteSpace(prefix) ? "ambilight" : prefix;
-        }
+        private string NormalizePrefix() => HomeAssistantDiscoveryBuilder.NormalizeTopicSegment(settings.MqttTopicPrefix, "ambilight");
 
         public async ValueTask DisposeAsync()
         {
@@ -307,7 +554,10 @@ namespace AmbilightEngine.Services
                     {
                         try
                         {
-                            await PublishStatusAsync("connection", "offline");
+                            await PublishRawAsync(
+                                HomeAssistantDiscoveryBuilder.BuildAvailabilityTopic(settings.MqttTopicPrefix),
+                                "offline",
+                                retain: true);
                         }
                         catch
                         {

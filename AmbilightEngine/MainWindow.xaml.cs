@@ -109,6 +109,7 @@ namespace AmbilightEngine
             InitializeGlobalHotkeys();
 
             InitializeOsdService();
+            InitializeMqttIntegration();
             _ = InitializeWledConnectionOnStartupAsync(hwnd);
 
             // NOWOŚĆ: przy pierwszym uruchomieniu aplikacji (flaga HasCompletedCalibrationOnboarding
@@ -619,6 +620,7 @@ namespace AmbilightEngine
 
             SettingsService.Save(Settings);
             startupRegistrationService.Apply(Settings.StartWithWindows, Settings.StartMinimizedToTray);
+            DisposeMqttIntegration();
             EngineHost.Dispose();
             micaController?.Dispose();
             OsdService?.Dispose();

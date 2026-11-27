@@ -169,6 +169,8 @@ namespace AmbilightEngine.Core.SystemState
         public string MqttTopicPrefix { get; set; } = "ambilight";
         public string MqttClientId { get; set; } = "AmbilightEngine";
         public bool MqttRetainStatus { get; set; } = true;
+        public bool MqttDiscoveryEnabled { get; set; } = true;
+        public string MqttDiscoveryPrefix { get; set; } = "homeassistant";
 
         // --- Geometria ---
         public bool UseCustomZoneLayout { get; set; } = false;

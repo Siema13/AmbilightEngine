@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Microsoft.UI.Xaml.Controls"
     xmlns:preview="using:AmbilightEngine.Controls"
+    xmlns:hw="using:AmbilightEngine.Core.Hardware"
     Background="{ThemeResource M3SurfaceContainerBrush}">
 
     <ScrollViewer HorizontalScrollMode="Disabled"
@@ -26,7 +27,7 @@
                     <StackPanel Spacing="12">
                         <TextBlock Text="Połączenie z urządzeniem WLED"
                                    Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Skonfiguruj adres IP i przetestuj połączenie."
+                        <TextBlock Text="Skonfiguruj adres IP, wykryj urządzenia WLED w sieci lokalnej (mDNS) i przetestuj połączenie."
                                    Style="{StaticResource SectionSubTextStyle}" />
 
                         <TextBlock Text="Adres IP urządzenia WLED"
@@ -36,10 +37,45 @@
                                  PlaceholderText="np. 192.168.1.38"
                                  TextChanged="IpAddressBox_TextChanged" />
 
-                        <Button x:Name="TestWledConnectionButton"
-                                Content="Przetestuj połączenie z WLED"
-                                Click="TestWledConnectionButton_Click"
-                                Style="{StaticResource AccentButtonStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button x:Name="TestWledConnectionButton"
+                                    Content="Przetestuj połączenie z WLED"
+                                    Click="TestWledConnectionButton_Click"
+                                    Style="{StaticResource AccentButtonStyle}" />
+
+                            <Button x:Name="DiscoverWledButton"
+                                    Content="Wykryj WLED w sieci"
+                                    Click="DiscoverWledButton_Click"
+                                    Style="{StaticResource MaterialTonalButtonStyle}" />
+
+                            <controls:ProgressRing x:Name="DiscoverProgressRing"
+                                                   Width="24"
+                                                   Height="24"
+                                                   IsActive="False"
+                                                   Visibility="Collapsed"
+                                                   VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <TextBlock x:Name="DiscoveryStatusText"
+                                   Style="{StaticResource SectionSubTextStyle}"
+                                   Visibility="Collapsed" />
+
+                        <ListView x:Name="DiscoveredWledListView"
+                                  Visibility="Collapsed"
+                                  SelectionMode="Single"
+                                  MaxHeight="220"
+                                  SelectionChanged="DiscoveredWledListView_SelectionChanged">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="hw:WledDiscoveredDevice">
+                                    <StackPanel Padding="4,6" Spacing="2">
+                                        <TextBlock Text="{x:Bind DisplayTitle}"
+                                                   FontWeight="SemiBold" />
+                                        <TextBlock Text="{x:Bind DisplayDetails}"
+                                                   Style="{StaticResource SectionSubTextStyle}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
                     </StackPanel>
                 </Border>
                 <Border x:Name="DiagnostykaWLEDCard" Style="{StaticResource CardStyle}">

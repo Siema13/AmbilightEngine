@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using AmbilightEngine.Core.Cli;
 using AmbilightEngine.Core.SystemState;
 using AmbilightEngine.Models;
 using AmbilightEngine.Services;
@@ -13,6 +15,7 @@ namespace AmbilightEngine
         private const uint MbIconInformation = 0x00000040;
 
         private readonly SingleInstanceManager singleInstanceManager = new();
+        private NamedPipeIpcServer? ipcServer;
         private Window? m_window;
 
         private SettingsStorageService? settingsStorageService;
@@ -74,17 +77,33 @@ namespace AmbilightEngine
                 return;
             }
 
+            string[] rawArgs = Environment.GetCommandLineArgs();
+            string[] cliArgs = CliArgumentParser.StripExecutablePath(rawArgs);
+
             if (!acquired)
             {
-                Log("Inna instancja już działa - kończę proces.");
+                Log($"Inna instancja już działa - przekazuję komendę przez Named Pipe IPC ({cliArgs.Length} arg).");
 
-                MessageBox(
-                    IntPtr.Zero,
-                    "AmbilightEngine jest już uruchomiony.\n\nSprawdź ikonę w zasobniku systemowym.",
-                    "AmbilightEngine",
-                    MbOk | MbIconInformation);
+                // Gdy przekazano argumenty CLI (Stream Deck / skrypty), wyślij je bez pokazywania MessageBox.
+                // Gdy uruchomiono bez argumentów, poproś działającą instancję o pokazanie okna (--show).
+                string[] argsToSend = cliArgs.Length > 0 ? cliArgs : new[] { "--show" };
+                // Uruchamiamy na puli wątków, aby nie zakleszczyć SynchronizationContext wątku UI WinUI.
+                IpcCommandResponse ipcResult = Task.Run(() => NamedPipeIpcClient.SendAsync(argsToSend, TimeSpan.FromSeconds(3)))
+                    .GetAwaiter()
+                    .GetResult();
 
-                Environment.Exit(0);
+                Log($"IPC wynik: Success={ipcResult.Success}, Message={ipcResult.Message}");
+
+                if (!ipcResult.Success && cliArgs.Length == 0)
+                {
+                    MessageBox(
+                        IntPtr.Zero,
+                        "AmbilightEngine jest już uruchomiony.\n\nSprawdź ikonę w zasobniku systemowym.",
+                        "AmbilightEngine",
+                        MbOk | MbIconInformation);
+                }
+
+                Environment.Exit(ipcResult.Success ? 0 : 1);
                 return;
             }
 
@@ -135,6 +154,30 @@ namespace AmbilightEngine
                 }
 
                 m_window.Closed += OnMainWindowClosed;
+
+                try
+                {
+                    ipcServer = new NamedPipeIpcServer((cmd, ct) => mainWindow.ExecuteCliCommandAsync(cmd, ct));
+                    ipcServer.Start();
+                    Log("NamedPipeIpcServer uruchomiony OK.");
+                }
+                catch (Exception ex)
+                {
+                    Log($"NamedPipeIpcServer BŁĄD (złapany, nie przerywa startu): {ex}");
+                }
+
+                // Jeśli pierwsza instancja została uruchomiona od razu z parametrami CLI, wykonaj je po starcie.
+                CliCommand startupCli = CliArgumentParser.Parse(cliArgs);
+                if (startupCli.HasExecutableAction)
+                {
+                    _ = Task.Run(async () =>
+                    {
+                        await Task.Delay(500);
+                        IpcCommandResponse res = await mainWindow.ExecuteCliCommandAsync(startupCli);
+                        Log($"Startowa komenda CLI: Success={res.Success}, Message={res.Message}");
+                    });
+                }
+
                 Log("=== OnLaunched: KONIEC OK, aplikacja powinna być widoczna ===");
             }
             catch (Exception ex)
@@ -153,6 +196,9 @@ namespace AmbilightEngine
 
         private void OnMainWindowClosed(object sender, WindowEventArgs args)
         {
+            ipcServer?.Dispose();
+            ipcServer = null;
+
             GlobalHotkeyService?.Dispose();
             GlobalHotkeyService = null;
 

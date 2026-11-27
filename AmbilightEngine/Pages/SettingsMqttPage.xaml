@@ -17,15 +17,15 @@
             <StackPanel Spacing="4">
                 <TextBlock Text="MQTT / Home Assistant"
                            Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Konfiguracja integracji z brokerem MQTT i publikacji statusów."
+                <TextBlock Text="Konfiguracja integracji z brokerem MQTT oraz automatycznego wykrywania encji w Home Assistant."
                            Style="{StaticResource SectionSubTextStyle}" />
             </StackPanel>
             <controls:InfoBar x:Name="MqttInfoBar"
-                                  IsOpen="False"
-                                  IsClosable="True"
-                                  Severity="Informational"
-                                  Title="MQTT"
-                                  Message="Gotowe do konfiguracji." />
+                              IsOpen="False"
+                              IsClosable="True"
+                              Severity="Informational"
+                              Title="MQTT"
+                              Message="Gotowe do konfiguracji." />
             <preview:RearrangeableCardHost x:Name="CardHost" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="PodstawowaKonfiguracjaCard" Style="{StaticResource CardStyle}">
@@ -73,9 +73,9 @@
                 </Border>
                 <Border x:Name="UwierzytelnianieCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="Uwierzytelnianie"
+                        <TextBlock Text="Uwierzytelnianie i Home Assistant Discovery"
                                    Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Uzupełnij dane logowania, jeśli broker ich wymaga."
+                        <TextBlock Text="Dane logowania do brokera oraz automatyczna rejestracja encji światła i profili w Home Assistant."
                                    Style="{StaticResource SectionSubTextStyle}" />
 
                         <TextBlock Text="Login MQTT"
@@ -95,6 +95,30 @@
                                   Style="{StaticResource SettingsCheckBoxStyle}"
                                   Checked="MqttRetainStatusCheckBox_Checked"
                                   Unchecked="MqttRetainStatusCheckBox_Unchecked" />
+
+                        <CheckBox x:Name="MqttDiscoveryEnabledCheckBox"
+                                  Content="Włącz Home Assistant MQTT Discovery (light + select profili)"
+                                  Style="{StaticResource SettingsCheckBoxStyle}"
+                                  Checked="MqttDiscoveryEnabledCheckBox_Changed"
+                                  Unchecked="MqttDiscoveryEnabledCheckBox_Changed" />
+
+                        <TextBlock Text="Prefix Home Assistant Discovery"
+                                   FontWeight="SemiBold" />
+                        <TextBox x:Name="MqttDiscoveryPrefixBox"
+                                 Style="{StaticResource SettingsTextBoxStyle}"
+                                 TextChanged="MqttDiscoveryPrefixBox_TextChanged"
+                                 PlaceholderText="homeassistant" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
+                            <Button x:Name="ApplyMqttButton"
+                                    Content="Zapisz i połącz z MQTT"
+                                    Click="ApplyMqttButton_Click"
+                                    Style="{StaticResource AccentButtonStyle}" />
+                            <Button x:Name="RepublishDiscoveryButton"
+                                    Content="Wyślij ponownie Discovery"
+                                    Click="RepublishDiscoveryButton_Click"
+                                    Style="{StaticResource MaterialTonalButtonStyle}" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
