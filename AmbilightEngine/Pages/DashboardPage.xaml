@@ -4,9 +4,55 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Microsoft.UI.Xaml.Controls"
     xmlns:preview="using:AmbilightEngine.Controls"
+    xmlns:helpers="using:AmbilightEngine.Helpers"
     xmlns:models="using:AmbilightEngine.Core.Models"
     NavigationCacheMode="Required"
     Background="Transparent">
+
+    <Page.Resources>
+        <ThemeShadow x:Key="DashboardShadow" />
+
+        <!-- Górny highlight tafli szkła 3D (jasna krawędź u góry, miękkie zanikanie w dół) -->
+        <LinearGradientBrush x:Key="DashboardGlassBorderBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#5CFFFFFF" Offset="0.0" />
+            <GradientStop Color="#24FFFFFF" Offset="0.35" />
+            <GradientStop Color="#12FFFFFF" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <!-- Subtelny gradient wypełnienia dla przycisków tonalnych i kart -->
+        <LinearGradientBrush x:Key="DashboardTonalFillBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#30FFFFFF" Offset="0.0" />
+            <GradientStop Color="#14FFFFFF" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <Style x:Key="DashboardGlassCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource DashboardGlassBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+            <Setter Property="Shadow" Value="{StaticResource DashboardShadow}" />
+            <Setter Property="helpers:CardElevationHelper.Elevation" Value="36" />
+        </Style>
+
+        <Style x:Key="DashboardAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+            <Setter Property="BorderBrush" Value="{StaticResource DashboardGlassBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Shadow" Value="{StaticResource DashboardShadow}" />
+            <Setter Property="helpers:CardElevationHelper.Elevation" Value="20" />
+        </Style>
+
+        <Style x:Key="DashboardTonalButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialTonalButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource DashboardTonalFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource DashboardGlassBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Shadow" Value="{StaticResource DashboardShadow}" />
+            <Setter Property="helpers:CardElevationHelper.Elevation" Value="14" />
+        </Style>
+    </Page.Resources>
 
     <Grid HorizontalAlignment="Stretch" Background="{ThemeResource M3SurfaceContainerBrush}">
 
@@ -79,22 +125,24 @@
                             Canvas.ZIndex="0"
                             HorizontalAlignment="Stretch" />
 
-                        <!-- Przyciski akcji pod monitorem (nad warstwą poświaty) -->
+                        <!-- Przyciski akcji pod monitorem (nad warstwą poświaty, z cieniem i highlightem 3D) -->
                         <StackPanel Orientation="Horizontal"
                                     Canvas.ZIndex="1"
-                                    Spacing="8"
+                                    Spacing="10"
                                     HorizontalAlignment="Center">
                             <Button x:Name="ToggleButton"
                                     Content="Uruchom Ambilight"
                                     Click="ToggleButtonClick"
-                                    Style="{StaticResource AccentButtonStyle}"
-                                    MinHeight="34" />
+                                    Style="{StaticResource DashboardAccentButtonStyle}"
+                                    MinHeight="36"
+                                    Padding="16,7" />
 
                             <Button x:Name="BlackoutButton"
                                     Content="Blackout"
                                     Click="BlackoutButton_Click"
-                                    Style="{StaticResource MaterialTonalButtonStyle}"
-                                    MinHeight="34" />
+                                    Style="{StaticResource DashboardTonalButtonStyle}"
+                                    MinHeight="36"
+                                    Padding="16,7" />
                         </StackPanel>
 
                         <!-- Suwak jasności głównej z procentem po prawej -->
@@ -127,8 +175,8 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- SEGMENTED MODE BAR: 4 równomierne przyciski trybu (szklany pasek nad poświatą) -->
-                    <Border Style="{StaticResource CardStyle}" Canvas.ZIndex="1" CornerRadius="12" Padding="6" Margin="0">
+                    <!-- SEGMENTED MODE BAR: 4 równomierne przyciski trybu (szklany pasek 3D z górnym highlightem) -->
+                    <Border Style="{StaticResource DashboardGlassCardStyle}" Canvas.ZIndex="1" CornerRadius="12" Padding="6" Margin="0">
                         <Grid ColumnSpacing="6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -193,7 +241,7 @@
                     <!-- Zbiór źródłowy kart Bento przenoszonych programowo do DashboardCardHost -->
                     <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
 
-                        <Border x:Name="VideoSyncCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                        <Border x:Name="VideoSyncCard" Style="{StaticResource DashboardGlassCardStyle}" Visibility="Collapsed">
                             <StackPanel x:Name="VideoSyncPanel" Spacing="8" Visibility="Collapsed">
                                 <TextBlock Text="Synchronizacja z obrazem" Style="{StaticResource SectionHeaderTextStyle}" />
                                 <TextBlock
@@ -203,7 +251,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border x:Name="StaticColorCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                        <Border x:Name="StaticColorCard" Style="{StaticResource DashboardGlassCardStyle}" Visibility="Collapsed">
                             <StackPanel x:Name="StaticColorPanel" Spacing="8" Visibility="Collapsed">
                                 <TextBlock Text="Kolor stały" Style="{StaticResource SectionHeaderTextStyle}" />
                                 <TextBlock
@@ -230,7 +278,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border x:Name="WledEffectsCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                        <Border x:Name="WledEffectsCard" Style="{StaticResource DashboardGlassCardStyle}" Visibility="Collapsed">
                             <StackPanel x:Name="WledEffectsPanel" Spacing="12" Visibility="Collapsed">
                                 <TextBlock Text="Wybierz efekt WLED" Style="{StaticResource SectionHeaderTextStyle}" />
 
@@ -383,7 +431,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border x:Name="AudioReactiveCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                        <Border x:Name="AudioReactiveCard" Style="{StaticResource DashboardGlassCardStyle}" Visibility="Collapsed">
                             <StackPanel x:Name="AudioReactivePanel" Spacing="12" Visibility="Collapsed">
                                 <TextBlock Text="Efekt audio-reaktywny" Style="{StaticResource SectionHeaderTextStyle}" />
 
@@ -639,7 +687,7 @@
 
                         <!-- NOWOŚĆ: Quick Palette - zapisane sceny (tryb + parametry + Master Brightness +
                                  opcjonalny preset bieli), uruchamiane jednym kliknięciem z Dashboardu. -->
-                        <Border x:Name="QuickPaletteCard" Style="{StaticResource CardStyle}">
+                        <Border x:Name="QuickPaletteCard" Style="{StaticResource DashboardGlassCardStyle}">
                             <StackPanel Spacing="12">
                                 <Grid ColumnSpacing="12">
                                     <Grid.ColumnDefinitions>
@@ -724,7 +772,7 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Border>
-                        <Border x:Name="WledPresetsCard" Style="{StaticResource CardStyle}">
+                        <Border x:Name="WledPresetsCard" Style="{StaticResource DashboardGlassCardStyle}">
                             <StackPanel Spacing="12">
                                 <Grid ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>

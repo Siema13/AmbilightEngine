@@ -46,12 +46,27 @@
             <Border Width="304"
                     Height="172"
                     CornerRadius="14"
-                    Background="#F20B0C11"
-                    BorderBrush="#38FFFFFF"
+                    Translation="0,0,42"
                     BorderThickness="1"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     IsHitTestVisible="False">
+                <Border.Shadow>
+                    <ThemeShadow />
+                </Border.Shadow>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#F614161E" Offset="0.0" />
+                        <GradientStop Color="#FA090A0F" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border.BorderBrush>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#66FFFFFF" Offset="0.0" />
+                        <GradientStop Color="#22FFFFFF" Offset="0.45" />
+                        <GradientStop Color="#12FFFFFF" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Border.BorderBrush>
                 <StackPanel HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Spacing="6"
