@@ -262,25 +262,24 @@ public sealed partial class DashboardPage : Page
     private void ApplyDisplayModeToUi(DisplayMode displayMode)
     {
         UpdateVideoSyncPanelVisibility(displayMode);
+        UpdateSegmentedModeButtons(displayMode);
+        UpdatePreviewOverlayInfo();
 
         switch (displayMode)
         {
             case DisplayMode.StaticColor:
-                StaticColorModeRadio.IsChecked = true;
                 StaticColorPanel.Visibility = Visibility.Visible;
                 WledEffectsPanel.Visibility = Visibility.Collapsed;
                 AudioReactivePanel.Visibility = Visibility.Collapsed;
                 break;
 
             case DisplayMode.WledEffects:
-                WledEffectsModeRadio.IsChecked = true;
                 StaticColorPanel.Visibility = Visibility.Collapsed;
                 WledEffectsPanel.Visibility = Visibility.Visible;
                 AudioReactivePanel.Visibility = Visibility.Collapsed;
                 break;
 
             case DisplayMode.AudioReactive:
-                AudioReactiveModeRadio.IsChecked = true;
                 StaticColorPanel.Visibility = Visibility.Collapsed;
                 WledEffectsPanel.Visibility = Visibility.Collapsed;
                 AudioReactivePanel.Visibility = Visibility.Visible;
@@ -288,12 +287,88 @@ public sealed partial class DashboardPage : Page
 
             case DisplayMode.VideoSync:
             default:
-                VideoSyncModeRadio.IsChecked = true;
                 StaticColorPanel.Visibility = Visibility.Collapsed;
                 WledEffectsPanel.Visibility = Visibility.Collapsed;
                 AudioReactivePanel.Visibility = Visibility.Collapsed;
                 break;
         }
+    }
+
+    private void UpdateSegmentedModeButtons(DisplayMode activeMode)
+    {
+        Brush activeBg = Application.Current.Resources.TryGetValue("M3PrimaryBrush", out object? p) && p is Brush pb
+            ? pb
+            : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 59, 130, 246));
+        Brush activeFg = Application.Current.Resources.TryGetValue("M3OnPrimaryBrush", out object? op) && op is Brush opb
+            ? opb
+            : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 255, 255, 255));
+        Brush inactiveBg = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        Brush inactiveFg = Application.Current.Resources.TryGetValue("M3OnSurfaceVariantBrush", out object? ov) && ov is Brush ovb
+            ? ovb
+            : new SolidColorBrush(Windows.UI.Color.FromArgb(255, 200, 200, 210));
+
+        (Button Btn, DisplayMode Mode)[] buttons =
+        {
+            (VideoSyncModeButton, DisplayMode.VideoSync),
+            (StaticColorModeButton, DisplayMode.StaticColor),
+            (WledEffectsModeButton, DisplayMode.WledEffects),
+            (AudioReactiveModeButton, DisplayMode.AudioReactive)
+        };
+
+        foreach ((Button btn, DisplayMode mode) in buttons)
+        {
+            bool isActive = mode == activeMode;
+            btn.Background = isActive ? activeBg : inactiveBg;
+            btn.Foreground = isActive ? activeFg : inactiveFg;
+        }
+    }
+
+    private void UpdatePreviewOverlayInfo()
+    {
+        if (mainWindow is null)
+        {
+            return;
+        }
+
+        string modeLabel = mainWindow.Settings.ActiveDisplayMode switch
+        {
+            DisplayMode.StaticColor => "Static Color",
+            DisplayMode.WledEffects => "WLED Effects",
+            DisplayMode.AudioReactive => "Audio Reactive",
+            _ => "Video Sync"
+        };
+
+        int ledCount = mainWindow.Settings.LedCount;
+        int brightness = mainWindow.Settings.MasterBrightnessPercent;
+        string fpsPart = mainWindow.EngineHost.IsCapturing
+            ? $" · {mainWindow.EngineHost.CaptureFps:F0} FPS"
+            : string.Empty;
+
+        WledPreviewControl.SetOverlayInfo(modeLabel, $"{ledCount} LED · {brightness}%{fpsPart}");
+    }
+
+    private void HeaderEditLayoutButton_Click(object sender, RoutedEventArgs e)
+    {
+        DashboardCardHost.ToggleEditMode();
+        bool editing = DashboardCardHost.IsEditModeActive;
+        HeaderEditLayoutLabel.Text = editing ? "Gotowe" : "Układ";
+        HeaderEditLayoutIcon.Glyph = editing ? "\uE73E" : "\uE70F";
+        HeaderResetLayoutButton.Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void HeaderResetLayoutButton_Click(object sender, RoutedEventArgs e)
+    {
+        DashboardCardHost.ResetLayout();
+    }
+
+    private async void BlackoutButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (mainWindow is null)
+        {
+            return;
+        }
+
+        await mainWindow.EngineHost.ToggleBlackoutAsync();
     }
 
     private void ApplyAudioReactiveEffectToUi(AudioReactiveMode mode)
@@ -441,6 +516,7 @@ public sealed partial class DashboardPage : Page
         if (mainWindow is null || !mainWindow.EngineHost.IsCapturing)
         {
             FpsText.Text = "FPS --";
+            UpdatePreviewOverlayInfo();
             return;
         }
 
@@ -448,6 +524,7 @@ public sealed partial class DashboardPage : Page
         double sendFps = mainWindow.EngineHost.SendFps;
 
         FpsText.Text = $"Capture FPS {captureFps:F1} | Send FPS {sendFps:F1}";
+        UpdatePreviewOverlayInfo();
     }
 
     private void OnStatusChanged(EngineStatusInfo status)
@@ -552,14 +629,14 @@ public sealed partial class DashboardPage : Page
             : "Wybierz monitor i uruchom Ambilight";
     }
 
-    private async void DisplayModeRadio_Checked(object sender, RoutedEventArgs e)
+    private async void DisplayModeButton_Click(object sender, RoutedEventArgs e)
     {
         if (isLoadingUi || isApplyingDisplayMode || mainWindow is null)
         {
             return;
         }
 
-        if (sender is not RadioButton radio || radio.Tag is not string modeTag)
+        if (sender is not Button button || button.Tag is not string modeTag)
         {
             return;
         }
@@ -574,8 +651,12 @@ public sealed partial class DashboardPage : Page
 
         if (mainWindow.Settings.ActiveDisplayMode == selectedMode)
         {
+            UpdateSegmentedModeButtons(selectedMode);
             return;
         }
+
+        UpdateSegmentedModeButtons(selectedMode);
+        UpdatePreviewOverlayInfo();
 
         isApplyingDisplayMode = true;
 
@@ -811,9 +892,9 @@ public sealed partial class DashboardPage : Page
 
             if (loadedPresets.Count > 0)
             {
-                PresetsInfoBar.Severity = InfoBarSeverity.Success;
-                PresetsInfoBar.Message = $"Wczytano automatycznie {loadedPresets.Count} presetów/playlist z urządzenia WLED.";
-                PresetsInfoBar.IsOpen = true;
+                PresetsCountText.Text = $"{loadedPresets.Count} wczytanych";
+            PresetsInfoBar.Visibility = Visibility.Collapsed;
+            PresetsInfoBar.IsOpen = false;
             }
             // Brak presetów przy automatycznym ładowaniu nie pokazuje błędu - urządzenie
             // mogło być offline przy starcie aplikacji; użytkownik może kliknąć
@@ -833,6 +914,7 @@ public sealed partial class DashboardPage : Page
         }
 
         LoadPresetsButton.IsEnabled = false;
+        PresetsInfoBar.Visibility = Visibility.Visible;
         PresetsInfoBar.IsOpen = true;
         PresetsInfoBar.Severity = InfoBarSeverity.Informational;
         PresetsInfoBar.Message = "Wczytywanie presetów z urządzenia...";
@@ -846,13 +928,15 @@ public sealed partial class DashboardPage : Page
 
             if (loadedPresets.Count == 0)
             {
+                PresetsCountText.Text = "0 wczytanych";
                 PresetsInfoBar.Severity = InfoBarSeverity.Warning;
                 PresetsInfoBar.Message = "Nie znaleziono żadnych zapisanych presetów na urządzeniu WLED.";
             }
             else
             {
-                PresetsInfoBar.Severity = InfoBarSeverity.Success;
-                PresetsInfoBar.Message = $"Wczytano {loadedPresets.Count} presetów/playlist z urządzenia WLED.";
+                PresetsCountText.Text = $"{loadedPresets.Count} wczytanych";
+                PresetsInfoBar.Visibility = Visibility.Collapsed;
+                PresetsInfoBar.IsOpen = false;
             }
         }
         catch (Exception ex)

@@ -20,17 +20,48 @@
                     Spacing="24"
                     HorizontalAlignment="Stretch">
 
-                    <StackPanel Spacing="4">
-                        <TextBlock
-                            Text="Panel główny"
-                            Style="{StaticResource PageTitleTextStyle}" />
+                    <!-- Nagłówek strony: tytuł po lewej, przycisk edycji układu w tej samej linii po prawej -->
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-                        <TextBlock
-                            Style="{StaticResource SectionSubTextStyle}"
-                            Text="Sterowanie silnikiem Ambilight, podgląd diod na żywo i szybkie sceny." />
-                    </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                Text="Panel główny"
+                                Style="{StaticResource PageTitleTextStyle}" />
 
-                    <!-- InfoBar zachowany dla zgodności z code-behind (ukryty - status przeniesiony do Hero Card i paska tytułu) -->
+                            <TextBlock
+                                Style="{StaticResource SectionSubTextStyle}"
+                                Text="Sterowanie silnikiem Ambilight, podgląd diod na żywo i szybkie sceny." />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button x:Name="HeaderResetLayoutButton"
+                                    Click="HeaderResetLayoutButton_Click"
+                                    Style="{StaticResource MaterialTonalButtonStyle}"
+                                    Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE72C;" FontSize="13" />
+                                    <TextBlock Text="Domyślny" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="HeaderEditLayoutButton"
+                                    Click="HeaderEditLayoutButton_Click"
+                                    Style="{StaticResource MaterialTonalButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon x:Name="HeaderEditLayoutIcon" Glyph="&#xE70F;" FontSize="13" />
+                                    <TextBlock x:Name="HeaderEditLayoutLabel" Text="Układ" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
                     <controls:InfoBar
                         x:Name="StatusInfoBar"
                         IsOpen="False"
@@ -40,86 +71,83 @@
                         Title="Status silnika"
                         Message="" />
 
-                    <!-- HERO CARD: pełnoszerokościowa karta główna (podgląd LED z poświatą na żywo +
-                         Start/Stop + FPS + Jasność główna) -->
+                    <!-- HERO CARD: dokładnie jak w projekcie HTML — wyśrodkowany podgląd monitora z poświatą LED,
+                         pod nim przyciski Start/Stop + Blackout oraz pełnoszerokościowy suwak Jasności głównej -->
                     <Border Style="{StaticResource CardStyle}" CornerRadius="16" Padding="20" Margin="0">
-                        <Grid ColumnSpacing="24" RowSpacing="16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.15*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Lewa strona: podgląd monitora z poświatą LED na żywo -->
+                        <StackPanel Spacing="14">
                             <preview:LedStripPreviewControl
                                 x:Name="WledPreviewControl"
-                                Grid.Column="0"
-                                VerticalAlignment="Center" />
+                                HorizontalAlignment="Stretch" />
 
-                            <!-- Prawa strona: status, FPS, Start/Stop, Jasność główna -->
-                            <StackPanel Grid.Column="1" Spacing="14" VerticalAlignment="Center">
-                                <Grid ColumnSpacing="10">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button x:Name="ToggleButton"
+                                        Grid.Column="0"
+                                        Content="Wybierz monitor i uruchom Ambilight"
+                                        Click="ToggleButtonClick"
+                                        Style="{StaticResource AccentButtonStyle}"
+                                        MinHeight="36"
+                                        FontWeight="SemiBold" />
+
+                                <Button x:Name="BlackoutButton"
+                                        Grid.Column="1"
+                                        Content="Blackout"
+                                        Click="BlackoutButton_Click"
+                                        Style="{StaticResource MaterialTonalButtonStyle}"
+                                        MinHeight="36" />
+
+                                <StackPanel Grid.Column="2"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Spacing="2">
+                                    <TextBlock x:Name="FpsText"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               HorizontalAlignment="Right"
+                                               Text="FPS --" />
+                                    <TextBlock x:Name="StatusText"
+                                               Style="{StaticResource CaptionTextStyle}"
+                                               HorizontalAlignment="Right"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxWidth="260"
+                                               Text="Gotowy do startu" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Spacing="4">
+                                <Grid ColumnSpacing="12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="Sterowanie silnikiem" Style="{StaticResource SectionHeaderTextStyle}" />
-                                        <TextBlock x:Name="StatusText"
-                                                   Style="{StaticResource SectionSubTextStyle}"
-                                                   Text="Status: Gotowy do startu."
-                                                   TextWrapping="Wrap" />
-                                    </StackPanel>
-
-                                    <Border Grid.Column="1"
-                                            Style="{StaticResource MetricTileBorderStyle}"
-                                            Padding="10,6"
-                                            VerticalAlignment="Top">
-                                        <TextBlock x:Name="FpsText"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold"
-                                                   Text="FPS --" />
-                                    </Border>
+                                    <TextBlock Text="Jasność główna"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock x:Name="MasterBrightnessValueText"
+                                               Grid.Column="1"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center"
+                                               Text="100%" />
                                 </Grid>
 
-                                <Button x:Name="ToggleButton"
-                                        Content="Wybierz monitor i uruchom Ambilight"
-                                        Click="ToggleButtonClick"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        HorizontalAlignment="Stretch"
-                                        MinHeight="40"
-                                        FontWeight="SemiBold" />
-
-                                <Border Style="{StaticResource MetricTileBorderStyle}" Padding="14,12">
-                                    <StackPanel Spacing="6">
-                                        <Grid ColumnSpacing="12">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="Jasność główna"
-                                                       FontWeight="SemiBold"
-                                                       VerticalAlignment="Center" />
-                                            <TextBlock x:Name="MasterBrightnessValueText"
-                                                       Grid.Column="1"
-                                                       FontSize="14"
-                                                       FontWeight="SemiBold"
-                                                       VerticalAlignment="Center"
-                                                       Text="100%" />
-                                        </Grid>
-
-                                        <Slider x:Name="MasterBrightnessSlider"
-                                                Minimum="0"
-                                                Maximum="100"
-                                                StepFrequency="1"
-                                                ValueChanged="MasterBrightnessSlider_ValueChanged" />
-                                    </StackPanel>
-                                </Border>
+                                <Slider x:Name="MasterBrightnessSlider"
+                                        Minimum="0"
+                                        Maximum="100"
+                                        StepFrequency="1"
+                                        ValueChanged="MasterBrightnessSlider_ValueChanged" />
                             </StackPanel>
-                        </Grid>
+                        </StackPanel>
                     </Border>
 
-                    <!-- SEGMENTED MODE BAR: poziomy wybór trybu wyświetlania (4 równomierne kafelki) -->
+                    <!-- SEGMENTED MODE BAR: 4 równomierne przyciski trybu (aktywny wyraźnie podświetlony akcentem) -->
                     <Border Style="{StaticResource CardStyle}" CornerRadius="12" Padding="6" Margin="0">
                         <Grid ColumnSpacing="6">
                             <Grid.ColumnDefinitions>
@@ -129,42 +157,54 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <RadioButton x:Name="VideoSyncModeRadio"
-                                         Grid.Column="0"
-                                         Content="Video Sync"
-                                         Style="{StaticResource SegmentedModeRadioStyle}"
-                                         GroupName="DisplayModeGroup"
-                                         Checked="DisplayModeRadio_Checked"
-                                         Tag="VideoSync" />
+                            <Button x:Name="VideoSyncModeButton"
+                                    Grid.Column="0"
+                                    Content="Video Sync"
+                                    Click="DisplayModeButton_Click"
+                                    Tag="VideoSync"
+                                    HorizontalAlignment="Stretch"
+                                    CornerRadius="8"
+                                    Padding="12,9"
+                                    FontWeight="SemiBold"
+                                    BorderThickness="0" />
 
-                            <RadioButton x:Name="StaticColorModeRadio"
-                                         Grid.Column="1"
-                                         Content="Static Color"
-                                         Style="{StaticResource SegmentedModeRadioStyle}"
-                                         GroupName="DisplayModeGroup"
-                                         Checked="DisplayModeRadio_Checked"
-                                         Tag="StaticColor" />
+                            <Button x:Name="StaticColorModeButton"
+                                    Grid.Column="1"
+                                    Content="Static Color"
+                                    Click="DisplayModeButton_Click"
+                                    Tag="StaticColor"
+                                    HorizontalAlignment="Stretch"
+                                    CornerRadius="8"
+                                    Padding="12,9"
+                                    FontWeight="SemiBold"
+                                    BorderThickness="0" />
 
-                            <RadioButton x:Name="WledEffectsModeRadio"
-                                         Grid.Column="2"
-                                         Content="WLED Effects"
-                                         Style="{StaticResource SegmentedModeRadioStyle}"
-                                         GroupName="DisplayModeGroup"
-                                         Checked="DisplayModeRadio_Checked"
-                                         Tag="WledEffects" />
+                            <Button x:Name="WledEffectsModeButton"
+                                    Grid.Column="2"
+                                    Content="WLED Effects"
+                                    Click="DisplayModeButton_Click"
+                                    Tag="WledEffects"
+                                    HorizontalAlignment="Stretch"
+                                    CornerRadius="8"
+                                    Padding="12,9"
+                                    FontWeight="SemiBold"
+                                    BorderThickness="0" />
 
-                            <RadioButton x:Name="AudioReactiveModeRadio"
-                                         Grid.Column="3"
-                                         Content="Audio Reactive"
-                                         Style="{StaticResource SegmentedModeRadioStyle}"
-                                         GroupName="DisplayModeGroup"
-                                         Checked="DisplayModeRadio_Checked"
-                                         Tag="AudioReactive" />
+                            <Button x:Name="AudioReactiveModeButton"
+                                    Grid.Column="3"
+                                    Content="Audio Reactive"
+                                    Click="DisplayModeButton_Click"
+                                    Tag="AudioReactive"
+                                    HorizontalAlignment="Stretch"
+                                    CornerRadius="8"
+                                    Padding="12,9"
+                                    FontWeight="SemiBold"
+                                    BorderThickness="0" />
                         </Grid>
                     </Border>
 
-                    <!-- Karty Bento poniżej Hero (przestawialne i skalowalne przez RearrangeableCardHost) -->
-                    <preview:RearrangeableCardHost x:Name="DashboardCardHost" />
+                    <!-- Karty Bento poniżej Hero (przycisk Układ jest w nagłówku strony) -->
+                    <preview:RearrangeableCardHost x:Name="DashboardCardHost" ShowEditBar="False" />
 
                     <!-- Zbiór źródłowy kart Bento przenoszonych programowo do DashboardCardHost -->
                     <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
@@ -647,7 +687,7 @@
                                 <ItemsControl x:Name="ScenesItemsControl">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <StackPanel Spacing="8" />
+                                            <VariableSizedWrapGrid Orientation="Horizontal" ItemWidth="205" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
 
@@ -655,9 +695,12 @@
                                         <DataTemplate x:DataType="models:SceneProfile">
                                             <Border
                                                     Background="{ThemeResource M3NavigationPanelBrush}"
-                                                    CornerRadius="8"
+                                                    BorderBrush="{ThemeResource M3CardBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="10"
+                                                    Margin="0,0,8,8"
                                                     Padding="12,10">
-                                                <Grid ColumnSpacing="8">
+                                                <Grid ColumnSpacing="6">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
@@ -673,15 +716,23 @@
 
                                                     <Button Style="{StaticResource MaterialTonalButtonStyle}"
                                                             Grid.Column="1"
-                                                            Content="Uruchom"
+                                                            Padding="8,4"
+                                                            MinHeight="28"
+                                                            ToolTipService.ToolTip="Uruchom scenę"
                                                             Tag="{x:Bind SceneId}"
-                                                            Click="RunSceneButton_Click" />
+                                                            Click="RunSceneButton_Click">
+                                                        <FontIcon Glyph="&#xE768;" FontSize="11" />
+                                                    </Button>
 
                                                     <Button Style="{StaticResource MaterialTonalButtonStyle}"
                                                             Grid.Column="2"
-                                                            Content="Usuń"
+                                                            Padding="8,4"
+                                                            MinHeight="28"
+                                                            ToolTipService.ToolTip="Usuń scenę"
                                                             Tag="{x:Bind SceneId}"
-                                                            Click="DeleteSceneButton_Click" />
+                                                            Click="DeleteSceneButton_Click">
+                                                        <FontIcon Glyph="&#xE74D;" FontSize="11" />
+                                                    </Button>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -691,18 +742,31 @@
                         </Border>
                         <Border x:Name="WledPresetsCard" Style="{StaticResource CardStyle}">
                             <StackPanel Spacing="12">
-                                <TextBlock
-                                        Text="Presety i playlisty WLED"
-                                        Style="{StaticResource SectionHeaderTextStyle}" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                            Text="Presety i playlisty WLED"
+                                            Style="{StaticResource SectionHeaderTextStyle}"
+                                            VerticalAlignment="Center" />
+                                    <TextBlock x:Name="PresetsCountText"
+                                               Grid.Column="1"
+                                               Style="{StaticResource CaptionTextStyle}"
+                                               VerticalAlignment="Center"
+                                               Text="" />
+                                </Grid>
 
                                 <TextBlock
-                                        Text="Wybierz zapisany w aplikacji webowej WLED preset albo playlistę. Aktywacja działa niezależnie od trybu wyświetlania Ambilight."
+                                        Text="Wybierz zapisany w aplikacji webowej WLED preset albo playlistę."
                                         Style="{StaticResource SectionSubTextStyle}"
                                         TextWrapping="Wrap" />
 
                                 <controls:InfoBar x:Name="PresetsInfoBar"
                                                        IsOpen="False"
                                                        IsClosable="False"
+                                                       Visibility="Collapsed"
                                                        Severity="Informational"
                                                        Title="Presety WLED"
                                                        Message="" />

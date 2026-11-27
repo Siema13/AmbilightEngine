@@ -46,9 +46,11 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Pasek trybu edycji - zawsze widoczny w prawym górnym rogu obszaru kart.
-             Podpowiedź i przycisk przywracania układu pojawiają się tylko w trybie edycji. -->
+        <!-- Pasek trybu edycji - widoczny domyślnie w prawym górnym rogu obszaru kart;
+             może zostać ukryty przez stronę (ShowEditBar="False"), jeśli strona umieszcza
+             własny przycisk edycji w linii nagłówka. -->
         <StackPanel
+            x:Name="EditBarPanel"
             Grid.Row="0"
             Orientation="Horizontal"
             HorizontalAlignment="Right"

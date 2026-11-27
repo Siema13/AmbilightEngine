@@ -91,6 +91,25 @@ namespace AmbilightEngine.Controls
         private bool gestureThresholdExceeded;
         private bool layoutChangedDuringGesture;
 
+        public bool ShowEditBar
+        {
+            get => EditBarPanel.Visibility == Visibility.Visible;
+            set => EditBarPanel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        public bool IsEditModeActive => isEditModeActive;
+
+        public void ToggleEditMode()
+        {
+            isEditModeActive = !isEditModeActive;
+            UpdateEditModeVisuals();
+        }
+
+        public void ResetLayout()
+        {
+            ResetLayoutButton_Click(this, new RoutedEventArgs());
+        }
+
         // Wywoływane po KAŻDEJ zmianie układu (przestawienie, zmiana rozmiaru, reset) - strona-
         // właściciel zapisuje kolejność kart oraz mapę rozmiarów (CardId -> "kolumnyxwysokość")
         // do AmbilightSettings.CardLayout i wywołuje SettingsService.Save.

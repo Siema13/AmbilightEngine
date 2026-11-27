@@ -31,18 +31,23 @@ namespace AmbilightEngine.Controls
         private const int NominalScreenWidth = 1920;
         private const int NominalScreenHeight = 1080;
 
-        private const double CanvasScreenRectX = 92;
-        private const double CanvasScreenRectY = 78;
-        private const double CanvasScreenRectWidth = 516;
-        private const double CanvasScreenRectHeight = 278;
-        private const double SwatchSize = 10;
-        private const double SwatchOffset = 12;
-        private const double GlowDiameter = 165;
+        private const double CanvasScreenRectX = 115;
+        private const double CanvasScreenRectY = 76;
+        private const double CanvasScreenRectWidth = 470;
+        private const double CanvasScreenRectHeight = 256;
+        private const double SwatchSize = 9;
+        private const double SwatchOffset = 10;
+        private const double GlowDiameter = 210;
 
         private readonly DispatcherQueue dispatcherQueue;
         private readonly List<SolidColorBrush> ledSwatches = new();
         private readonly List<GradientStop> ledGlowInnerStops = new();
         private readonly List<GradientStop> ledGlowMidStops = new();
+        private readonly List<GradientStop> bottomStripStops = new();
+        private TextBlock? screenModeTextBlock;
+        private TextBlock? screenStatsTextBlock;
+        private string currentModeOverlayText = "Video Sync";
+        private string currentStatsOverlayText = "Podgląd na żywo";
 
         private IDisposable? hubSubscription;
         private string? lastConfiguredIp;
@@ -74,6 +79,22 @@ namespace AmbilightEngine.Controls
             }
 
             EnsureSubscribed();
+        }
+
+        public void SetOverlayInfo(string modeText, string statsText)
+        {
+            currentModeOverlayText = modeText;
+            currentStatsOverlayText = statsText;
+
+            if (screenModeTextBlock is not null)
+            {
+                screenModeTextBlock.Text = modeText;
+            }
+
+            if (screenStatsTextBlock is not null)
+            {
+                screenStatsTextBlock.Text = statsText;
+            }
         }
 
         // Tworzy subskrypcję huba dla zapamiętanego adresu IP, jeśli jeszcze jej nie ma.
@@ -175,10 +196,10 @@ namespace AmbilightEngine.Controls
             {
                 Width = CanvasScreenRectWidth,
                 Height = CanvasScreenRectHeight,
-                RadiusX = 12,
-                RadiusY = 12,
-                Fill = new SolidColorBrush(Color.FromArgb(235, 14, 15, 20)),
-                Stroke = new SolidColorBrush(Color.FromArgb(95, 255, 255, 255)),
+                RadiusX = 14,
+                RadiusY = 14,
+                Fill = new SolidColorBrush(Color.FromArgb(242, 14, 15, 22)),
+                Stroke = new SolidColorBrush(Color.FromArgb(75, 255, 255, 255)),
                 StrokeThickness = 1.5
             };
 
@@ -186,29 +207,70 @@ namespace AmbilightEngine.Controls
             Canvas.SetTop(screenRect, CanvasScreenRectY);
             PreviewCanvas.Children.Add(screenRect);
 
-            var standNeck = new Rectangle
-            {
-                Width = 54,
-                Height = 14,
-                RadiusX = 4,
-                RadiusY = 4,
-                Fill = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255))
-            };
-            Canvas.SetLeft(standNeck, CanvasScreenRectX + (CanvasScreenRectWidth - 54) / 2);
-            Canvas.SetTop(standNeck, CanvasScreenRectY + CanvasScreenRectHeight + 16);
-            PreviewCanvas.Children.Add(standNeck);
+            // Zawartość wewnątrz ekranu monitora (tryb + metryki + kolorowy pasek LED na dole)
+            bottomStripStops.Clear();
+            var s0 = new GradientStop { Color = Color.FromArgb(255, 45, 212, 191), Offset = 0.0 };
+            var s1 = new GradientStop { Color = Color.FromArgb(255, 129, 140, 248), Offset = 0.5 };
+            var s2 = new GradientStop { Color = Color.FromArgb(255, 244, 114, 182), Offset = 1.0 };
+            bottomStripStops.Add(s0);
+            bottomStripStops.Add(s1);
+            bottomStripStops.Add(s2);
 
-            var standBase = new Rectangle
+            var stripBrush = new LinearGradientBrush
             {
-                Width = 148,
-                Height = 6,
-                RadiusX = 3,
-                RadiusY = 3,
-                Fill = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255))
+                StartPoint = new Windows.Foundation.Point(0, 0.5),
+                EndPoint = new Windows.Foundation.Point(1, 0.5),
+                GradientStops = { s0, s1, s2 }
             };
-            Canvas.SetLeft(standBase, CanvasScreenRectX + (CanvasScreenRectWidth - 148) / 2);
-            Canvas.SetTop(standBase, CanvasScreenRectY + CanvasScreenRectHeight + 28);
-            PreviewCanvas.Children.Add(standBase);
+
+            var contentGrid = new Grid
+            {
+                Width = CanvasScreenRectWidth - 48,
+                Height = CanvasScreenRectHeight - 48,
+                IsHitTestVisible = false
+            };
+
+            var centerStack = new StackPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Spacing = 8
+            };
+
+            screenModeTextBlock = new TextBlock
+            {
+                Text = currentModeOverlayText,
+                FontSize = 16,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Color.FromArgb(240, 244, 244, 248)),
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+
+            screenStatsTextBlock = new TextBlock
+            {
+                Text = currentStatsOverlayText,
+                FontSize = 12,
+                Foreground = new SolidColorBrush(Color.FromArgb(180, 200, 204, 214)),
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+
+            var stripBar = new Border
+            {
+                Height = 5,
+                Width = CanvasScreenRectWidth - 110,
+                CornerRadius = new CornerRadius(3),
+                Margin = new Thickness(0, 8, 0, 0),
+                Background = stripBrush
+            };
+
+            centerStack.Children.Add(screenModeTextBlock);
+            centerStack.Children.Add(screenStatsTextBlock);
+            centerStack.Children.Add(stripBar);
+            contentGrid.Children.Add(centerStack);
+
+            Canvas.SetLeft(contentGrid, CanvasScreenRectX + 24);
+            Canvas.SetTop(contentGrid, CanvasScreenRectY + 24);
+            PreviewCanvas.Children.Add(contentGrid);
         }
 
         private static CaptureZone[] BuildNominalZones(AmbilightSettings settings)
@@ -304,11 +366,21 @@ namespace AmbilightEngine.Controls
 
                     // Mocna, miękka poświata Ambilight za monitorem (reaguje w czasie rzeczywistym).
                     byte maxChannel = Math.Max(c.R, Math.Max(c.G, c.B));
-                    byte innerAlpha = (byte)(maxChannel * 215 / 255);
-                    byte midAlpha = (byte)(maxChannel * 95 / 255);
+                    byte innerAlpha = (byte)(maxChannel * 235 / 255);
+                    byte midAlpha = (byte)(maxChannel * 115 / 255);
 
                     ledGlowInnerStops[i].Color = Color.FromArgb(innerAlpha, c.R, c.G, c.B);
                     ledGlowMidStops[i].Color = Color.FromArgb(midAlpha, c.R, c.G, c.B);
+                }
+
+                if (count >= 3 && bottomStripStops.Count == 3)
+                {
+                    RgbColor c0 = colors[0];
+                    RgbColor c1 = colors[count / 2];
+                    RgbColor c2 = colors[count - 1];
+                    bottomStripStops[0].Color = Color.FromArgb(255, c0.R, c0.G, c0.B);
+                    bottomStripStops[1].Color = Color.FromArgb(255, c1.R, c1.G, c1.B);
+                    bottomStripStops[2].Color = Color.FromArgb(255, c2.R, c2.G, c2.B);
                 }
             });
         }
