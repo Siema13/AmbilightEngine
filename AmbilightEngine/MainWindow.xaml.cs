@@ -427,13 +427,13 @@ namespace AmbilightEngine
         private Brush BuildCustomBackgroundBrush(bool isDarkMode)
         {
             var baseColor = Windows.UI.Color.FromArgb(
-                255,
+                Settings.CustomWindowBackgroundA,
                 Settings.CustomWindowBackgroundR,
                 Settings.CustomWindowBackgroundG,
                 Settings.CustomWindowBackgroundB);
 
             var accentColor = Windows.UI.Color.FromArgb(
-                255,
+                Settings.CustomBackgroundAccentA,
                 Settings.CustomBackgroundAccentR,
                 Settings.CustomBackgroundAccentG,
                 Settings.CustomBackgroundAccentB);

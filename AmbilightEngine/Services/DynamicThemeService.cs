@@ -211,12 +211,14 @@ namespace AmbilightEngine.Services
         {
             var resources = Application.Current.Resources;
 
-            Color accentColor = Color.FromArgb(255, settings.CustomAccentR, settings.CustomAccentG, settings.CustomAccentB);
-            Color rawContentBackground = Color.FromArgb(255, settings.CustomContentBackgroundR, settings.CustomContentBackgroundG, settings.CustomContentBackgroundB);
-            Color rawCardSurface = Color.FromArgb(255, settings.CustomCardSurfaceR, settings.CustomCardSurfaceG, settings.CustomCardSurfaceB);
+            Color accentColor = Color.FromArgb(settings.CustomAccentA, settings.CustomAccentR, settings.CustomAccentG, settings.CustomAccentB);
+            Color rawContentBackground = Color.FromArgb(settings.CustomContentBackgroundA, settings.CustomContentBackgroundR, settings.CustomContentBackgroundG, settings.CustomContentBackgroundB);
+            Color rawCardSurface = Color.FromArgb(settings.CustomCardSurfaceA, settings.CustomCardSurfaceR, settings.CustomCardSurfaceG, settings.CustomCardSurfaceB);
 
             rawContentBackground = AdaptSurfaceForThemeMode(rawContentBackground, isDarkMode, isCard: false);
             rawCardSurface = AdaptSurfaceForThemeMode(rawCardSurface, isDarkMode, isCard: true);
+            rawContentBackground.A = settings.CustomContentBackgroundA;
+            rawCardSurface.A = settings.CustomCardSurfaceA;
 
             uint argb = (uint)((accentColor.A << 24) | (accentColor.R << 16) | (accentColor.G << 8) | accentColor.B);
             var palette = CorePalette.Of(argb);

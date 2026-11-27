@@ -195,22 +195,27 @@ namespace AmbilightEngine.Core.SystemState
         public string AccentThemeName { get; set; } = "Indigo";
         public bool UseCustomTheme { get; set; } = false;
 
+        public byte CustomAccentA { get; set; } = 255;
         public byte CustomAccentR { get; set; } = 0;
         public byte CustomAccentG { get; set; } = 103;
         public byte CustomAccentB { get; set; } = 192;
 
+        public byte CustomWindowBackgroundA { get; set; } = 255;
         public byte CustomWindowBackgroundR { get; set; } = 15;
         public byte CustomWindowBackgroundG { get; set; } = 14;
         public byte CustomWindowBackgroundB { get; set; } = 19;
 
+        public byte CustomContentBackgroundA { get; set; } = 255;
         public byte CustomContentBackgroundR { get; set; } = 24;
         public byte CustomContentBackgroundG { get; set; } = 22;
         public byte CustomContentBackgroundB { get; set; } = 31;
 
+        public byte CustomCardSurfaceA { get; set; } = 255;
         public byte CustomCardSurfaceR { get; set; } = 44;
         public byte CustomCardSurfaceG { get; set; } = 40;
         public byte CustomCardSurfaceB { get; set; } = 53;
 
+        public byte CustomBackgroundAccentA { get; set; } = 255;
         public byte CustomBackgroundAccentR { get; set; } = 214;
         public byte CustomBackgroundAccentG { get; set; } = 96;
         public byte CustomBackgroundAccentB { get; set; } = 52;

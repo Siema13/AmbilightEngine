@@ -327,13 +327,15 @@ namespace AmbilightEngine.Pages
             // w AccentColorButton_Click
             ColorDialogDescription.Text = "Kolor akcentu interfejsu - przyciski i elementy aktywne we wszystkich kolumnach.";
             DialogColorPicker.Color = Color.FromArgb(
-                255,
+                mainWindow.Settings.CustomAccentA,
                 mainWindow.Settings.CustomAccentR,
                 mainWindow.Settings.CustomAccentG,
                 mainWindow.Settings.CustomAccentB);
 
-            await ColorPickerDialog.ShowAsync();
-            ApplySelectedColorFromDialog();
+            if (await ColorPickerDialog.ShowAsync() == ContentDialogResult.Primary)
+            {
+                ApplySelectedColorFromDialog();
+            }
         }
 
         private async void WindowBackgroundColorButton_Click(object sender, RoutedEventArgs e)
@@ -347,13 +349,15 @@ namespace AmbilightEngine.Pages
             // w WindowBackgroundColorButton_Click
             ColorDialogDescription.Text = "Bazowy kolor gradientu tła aplikacji (widoczny za interfejsem).";
             DialogColorPicker.Color = Color.FromArgb(
-                255,
+                mainWindow.Settings.CustomWindowBackgroundA,
                 mainWindow.Settings.CustomWindowBackgroundR,
                 mainWindow.Settings.CustomWindowBackgroundG,
                 mainWindow.Settings.CustomWindowBackgroundB);
 
-            await ColorPickerDialog.ShowAsync();
-            ApplySelectedColorFromDialog();
+            if (await ColorPickerDialog.ShowAsync() == ContentDialogResult.Primary)
+            {
+                ApplySelectedColorFromDialog();
+            }
         }
 
         private async void ContentBackgroundColorButton_Click(object sender, RoutedEventArgs e)
@@ -367,13 +371,15 @@ namespace AmbilightEngine.Pages
             // w ContentBackgroundColorButton_Click
             ColorDialogDescription.Text = "Kolor tła paneli nawigacji (kolumna 1 i kolumna 2 z listą sekcji).";
             DialogColorPicker.Color = Color.FromArgb(
-                255,
+                mainWindow.Settings.CustomContentBackgroundA,
                 mainWindow.Settings.CustomContentBackgroundR,
                 mainWindow.Settings.CustomContentBackgroundG,
                 mainWindow.Settings.CustomContentBackgroundB);
 
-            await ColorPickerDialog.ShowAsync();
-            ApplySelectedColorFromDialog();
+            if (await ColorPickerDialog.ShowAsync() == ContentDialogResult.Primary)
+            {
+                ApplySelectedColorFromDialog();
+            }
         }
 
         private async void CardSurfaceColorButton_Click(object sender, RoutedEventArgs e)
@@ -387,13 +393,15 @@ namespace AmbilightEngine.Pages
             // w CardSurfaceColorButton_Click
             ColorDialogDescription.Text = "Kolor tła kart i paneli w trzeciej kolumnie (suwaki, przełączniki, color pickery).";
             DialogColorPicker.Color = Color.FromArgb(
-                255,
+                mainWindow.Settings.CustomCardSurfaceA,
                 mainWindow.Settings.CustomCardSurfaceR,
                 mainWindow.Settings.CustomCardSurfaceG,
                 mainWindow.Settings.CustomCardSurfaceB);
 
-            await ColorPickerDialog.ShowAsync();
-            ApplySelectedColorFromDialog();
+            if (await ColorPickerDialog.ShowAsync() == ContentDialogResult.Primary)
+            {
+                ApplySelectedColorFromDialog();
+            }
         }
 
         private async void BackgroundAccentColorButton_Click(object sender, RoutedEventArgs e)
@@ -406,13 +414,15 @@ namespace AmbilightEngine.Pages
             currentColorSlot = ThemeColorSlot.BackgroundAccent;
             ColorDialogDescription.Text = "Kolor akcentu dla stylów tła Aurora, Warm Dusk, Velvet Glow i Studio.";
             DialogColorPicker.Color = Color.FromArgb(
-                255,
+                mainWindow.Settings.CustomBackgroundAccentA,
                 mainWindow.Settings.CustomBackgroundAccentR,
                 mainWindow.Settings.CustomBackgroundAccentG,
                 mainWindow.Settings.CustomBackgroundAccentB);
 
-            await ColorPickerDialog.ShowAsync();
-            ApplySelectedColorFromDialog();
+            if (await ColorPickerDialog.ShowAsync() == ContentDialogResult.Primary)
+            {
+                ApplySelectedColorFromDialog();
+            }
         }
 
         private void ApplySelectedColorFromDialog()
@@ -427,12 +437,14 @@ namespace AmbilightEngine.Pages
             switch (currentColorSlot)
             {
                 case ThemeColorSlot.Accent:
+                    mainWindow.Settings.CustomAccentA = selected.A;
                     mainWindow.Settings.CustomAccentR = selected.R;
                     mainWindow.Settings.CustomAccentG = selected.G;
                     mainWindow.Settings.CustomAccentB = selected.B;
                     break;
 
                 case ThemeColorSlot.WindowBackground:
+                    mainWindow.Settings.CustomWindowBackgroundA = selected.A;
                     mainWindow.Settings.CustomWindowBackgroundR = selected.R;
                     mainWindow.Settings.CustomWindowBackgroundG = selected.G;
                     mainWindow.Settings.CustomWindowBackgroundB = selected.B;
@@ -440,18 +452,21 @@ namespace AmbilightEngine.Pages
                     break;
 
                 case ThemeColorSlot.ContentBackground:
+                    mainWindow.Settings.CustomContentBackgroundA = selected.A;
                     mainWindow.Settings.CustomContentBackgroundR = selected.R;
                     mainWindow.Settings.CustomContentBackgroundG = selected.G;
                     mainWindow.Settings.CustomContentBackgroundB = selected.B;
                     break;
 
                 case ThemeColorSlot.CardSurface:
+                    mainWindow.Settings.CustomCardSurfaceA = selected.A;
                     mainWindow.Settings.CustomCardSurfaceR = selected.R;
                     mainWindow.Settings.CustomCardSurfaceG = selected.G;
                     mainWindow.Settings.CustomCardSurfaceB = selected.B;
                     break;
 
                 case ThemeColorSlot.BackgroundAccent:
+                    mainWindow.Settings.CustomBackgroundAccentA = selected.A;
                     mainWindow.Settings.CustomBackgroundAccentR = selected.R;
                     mainWindow.Settings.CustomBackgroundAccentG = selected.G;
                     mainWindow.Settings.CustomBackgroundAccentB = selected.B;
@@ -472,31 +487,31 @@ namespace AmbilightEngine.Pages
             }
 
             AccentPreview.Background = new SolidColorBrush(Color.FromArgb(
-                255,
+                mainWindow.Settings.CustomAccentA,
                 mainWindow.Settings.CustomAccentR,
                 mainWindow.Settings.CustomAccentG,
                 mainWindow.Settings.CustomAccentB));
 
             WindowBackgroundPreview.Background = new SolidColorBrush(Color.FromArgb(
-                255,
+                mainWindow.Settings.CustomWindowBackgroundA,
                 mainWindow.Settings.CustomWindowBackgroundR,
                 mainWindow.Settings.CustomWindowBackgroundG,
                 mainWindow.Settings.CustomWindowBackgroundB));
 
             ContentBackgroundPreview.Background = new SolidColorBrush(Color.FromArgb(
-                255,
+                mainWindow.Settings.CustomContentBackgroundA,
                 mainWindow.Settings.CustomContentBackgroundR,
                 mainWindow.Settings.CustomContentBackgroundG,
                 mainWindow.Settings.CustomContentBackgroundB));
 
             CardSurfacePreview.Background = new SolidColorBrush(Color.FromArgb(
-                255,
+                mainWindow.Settings.CustomCardSurfaceA,
                 mainWindow.Settings.CustomCardSurfaceR,
                 mainWindow.Settings.CustomCardSurfaceG,
                 mainWindow.Settings.CustomCardSurfaceB));
 
             BackgroundAccentPreview.Background = new SolidColorBrush(Color.FromArgb(
-                255,
+                mainWindow.Settings.CustomBackgroundAccentA,
                 mainWindow.Settings.CustomBackgroundAccentR,
                 mainWindow.Settings.CustomBackgroundAccentG,
                 mainWindow.Settings.CustomBackgroundAccentB));

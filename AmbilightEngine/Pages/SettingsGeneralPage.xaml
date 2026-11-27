@@ -269,9 +269,9 @@
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <Button Grid.Column="0" Padding="0" Background="Transparent" BorderThickness="0" Click="AccentColorButton_Click">
-                                                    <Border x:Name="AccentPreview" Width="32" Height="32" CornerRadius="8" BorderThickness="1"
-                                                            BorderBrush="{ThemeResource M3CardBorderBrush}" Background="Transparent" />
+                                                <Button Grid.Column="0" Padding="0" Width="34" Height="34" MinWidth="34" MinHeight="34" CornerRadius="17" Background="Transparent" BorderThickness="0" Click="AccentColorButton_Click">
+                                                    <Border x:Name="AccentPreview" Width="34" Height="34" CornerRadius="17" BorderThickness="1"
+                                                            BorderBrush="{StaticResource M3GlassBorderBrush}" Background="Transparent" />
                                                 </Button>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Text="Akcent" FontSize="12" FontWeight="SemiBold" />
@@ -286,9 +286,9 @@
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <Button Grid.Column="0" Padding="0" Background="Transparent" BorderThickness="0" Click="CardSurfaceColorButton_Click">
-                                                    <Border x:Name="CardSurfacePreview" Width="32" Height="32" CornerRadius="8" BorderThickness="1"
-                                                            BorderBrush="{ThemeResource M3CardBorderBrush}" Background="Transparent" />
+                                                <Button Grid.Column="0" Padding="0" Width="34" Height="34" MinWidth="34" MinHeight="34" CornerRadius="17" Background="Transparent" BorderThickness="0" Click="CardSurfaceColorButton_Click">
+                                                    <Border x:Name="CardSurfacePreview" Width="34" Height="34" CornerRadius="17" BorderThickness="1"
+                                                            BorderBrush="{StaticResource M3GlassBorderBrush}" Background="Transparent" />
                                                 </Button>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Text="Karty" FontSize="12" FontWeight="SemiBold" />
@@ -303,9 +303,9 @@
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <Button Grid.Column="0" Padding="0" Background="Transparent" BorderThickness="0" Click="ContentBackgroundColorButton_Click">
-                                                    <Border x:Name="ContentBackgroundPreview" Width="32" Height="32" CornerRadius="8" BorderThickness="1"
-                                                            BorderBrush="{ThemeResource M3CardBorderBrush}" Background="Transparent" />
+                                                <Button Grid.Column="0" Padding="0" Width="34" Height="34" MinWidth="34" MinHeight="34" CornerRadius="17" Background="Transparent" BorderThickness="0" Click="ContentBackgroundColorButton_Click">
+                                                    <Border x:Name="ContentBackgroundPreview" Width="34" Height="34" CornerRadius="17" BorderThickness="1"
+                                                            BorderBrush="{StaticResource M3GlassBorderBrush}" Background="Transparent" />
                                                 </Button>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Text="Nawigacja" FontSize="12" FontWeight="SemiBold" />
@@ -320,9 +320,9 @@
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <Button Grid.Column="0" Padding="0" Background="Transparent" BorderThickness="0" Click="WindowBackgroundColorButton_Click">
-                                                    <Border x:Name="WindowBackgroundPreview" Width="32" Height="32" CornerRadius="8" BorderThickness="1"
-                                                            BorderBrush="{ThemeResource M3CardBorderBrush}" Background="Transparent" />
+                                                <Button Grid.Column="0" Padding="0" Width="34" Height="34" MinWidth="34" MinHeight="34" CornerRadius="17" Background="Transparent" BorderThickness="0" Click="WindowBackgroundColorButton_Click">
+                                                    <Border x:Name="WindowBackgroundPreview" Width="34" Height="34" CornerRadius="17" BorderThickness="1"
+                                                            BorderBrush="{StaticResource M3GlassBorderBrush}" Background="Transparent" />
                                                 </Button>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Text="Baza tła" FontSize="12" FontWeight="SemiBold" />
@@ -337,9 +337,9 @@
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <Button Grid.Column="0" Padding="0" Background="Transparent" BorderThickness="0" Click="BackgroundAccentColorButton_Click">
-                                                    <Border x:Name="BackgroundAccentPreview" Width="32" Height="32" CornerRadius="8" BorderThickness="1"
-                                                            BorderBrush="{ThemeResource M3CardBorderBrush}" Background="Transparent" />
+                                                <Button Grid.Column="0" Padding="0" Width="34" Height="34" MinWidth="34" MinHeight="34" CornerRadius="17" Background="Transparent" BorderThickness="0" Click="BackgroundAccentColorButton_Click">
+                                                    <Border x:Name="BackgroundAccentPreview" Width="34" Height="34" CornerRadius="17" BorderThickness="1"
+                                                            BorderBrush="{StaticResource M3GlassBorderBrush}" Background="Transparent" />
                                                 </Button>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Text="Akcent tła" FontSize="12" FontWeight="SemiBold" />
@@ -467,7 +467,9 @@
                 <TextBlock x:Name="ColorDialogDescription"
                            Style="{StaticResource SectionSubTextStyle}" />
                 <ColorPicker x:Name="DialogColorPicker"
-                             IsAlphaEnabled="False"
+                             IsAlphaEnabled="True"
+                             IsAlphaSliderVisible="True"
+                             IsAlphaTextInputVisible="True"
                              IsColorChannelTextInputVisible="True"
                              IsColorSliderVisible="True"
                              IsHexInputVisible="True" />
