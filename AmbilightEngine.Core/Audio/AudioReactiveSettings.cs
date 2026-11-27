@@ -120,7 +120,7 @@ namespace AmbilightEngine.Core.Audio
         public int SegmentCount { get; set; } = 1;
 
         // Ręczne przesunięcie punktu początkowego / środka symetrii na obwodzie paska (0..100%).
-        public int StripOffsetPercent { get; set; } = 0;
+        public int StripOffsetPercent { get; set; } = 16;
 
         // Ograniczenia jasności końcowej w procentach. Minimum tworzy stałe delikatne
         // podświetlenie (kolorem podstawowym) tam, gdzie efekt jest czarny, maksimum ogranicza

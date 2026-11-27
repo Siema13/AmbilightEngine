@@ -282,7 +282,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="Położenie środka / startu na ekranie (kliknij lub przeciągnij)" Foreground="#CBD5E1" FontSize="12" />
-                                    <TextBlock x:Name="StripOffsetValueText" Grid.Column="1" Foreground="White" FontSize="12" Text="0%" />
+                                    <TextBlock x:Name="StripOffsetValueText" Grid.Column="1" Foreground="White" FontSize="12" Text="16%" />
                                 </Grid>
 
                                 <Border Background="#0B0E14" CornerRadius="10" BorderBrush="#1EFFFFFF" BorderThickness="1" Height="150">
@@ -293,7 +293,7 @@
                                                           PointerReleased="StripCenterCanvas_PointerReleased" />
                                 </Border>
 
-                                <Slider x:Name="StripOffsetSlider" Minimum="0" Maximum="100" StepFrequency="1" Value="0"
+                                <Slider x:Name="StripOffsetSlider" Minimum="0" Maximum="100" StepFrequency="1" Value="16"
                                         ValueChanged="StripOffsetSlider_ValueChanged" />
                             </StackPanel>
                         </StackPanel>
