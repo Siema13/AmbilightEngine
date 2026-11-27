@@ -74,6 +74,12 @@ namespace AmbilightEngine.Pages
             GlassOpacitySlider.Value = mainWindow.Settings.UiGlassOpacity * 100.0;
             GlassOpacityValueText.Text = $"{(int)Math.Round(mainWindow.Settings.UiGlassOpacity * 100.0)}%";
 
+            BackgroundStyleIntensitySlider.Value = mainWindow.Settings.UiBackgroundStyleIntensity * 100.0;
+            BackgroundStyleIntensityValueText.Text = $"{(int)Math.Round(mainWindow.Settings.UiBackgroundStyleIntensity * 100.0)}%";
+
+            CardOpacitySlider.Value = mainWindow.Settings.UiCardOpacity * 100.0;
+            CardOpacityValueText.Text = $"{(int)Math.Round(mainWindow.Settings.UiCardOpacity * 100.0)}%";
+
             CustomThemePanel.Visibility = mainWindow.Settings.UseCustomTheme
                 ? Visibility.Visible
                 : Visibility.Collapsed;
@@ -198,10 +204,37 @@ namespace AmbilightEngine.Pages
                 return;
             }
 
-            double opacity = Math.Round(e.NewValue / 100.0, 2);
-            mainWindow.Settings.UiGlassOpacity = opacity;
+            mainWindow.Settings.UiGlassOpacity = Math.Round(e.NewValue / 100.0, 2);
             GlassOpacityValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+            ScheduleThemeSliderApply();
+        }
 
+        private void BackgroundStyleIntensitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+        {
+            if (mainWindow is null || isInitializing)
+            {
+                return;
+            }
+
+            mainWindow.Settings.UiBackgroundStyleIntensity = Math.Round(e.NewValue / 100.0, 2);
+            BackgroundStyleIntensityValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+            ScheduleThemeSliderApply();
+        }
+
+        private void CardOpacitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+        {
+            if (mainWindow is null || isInitializing)
+            {
+                return;
+            }
+
+            mainWindow.Settings.UiCardOpacity = Math.Round(e.NewValue / 100.0, 2);
+            CardOpacityValueText.Text = $"{(int)Math.Round(e.NewValue)}%";
+            ScheduleThemeSliderApply();
+        }
+
+        private void ScheduleThemeSliderApply()
+        {
             glassOpacityDebounceTimer?.Stop();
             glassOpacityDebounceTimer ??= new DispatcherTimer
             {

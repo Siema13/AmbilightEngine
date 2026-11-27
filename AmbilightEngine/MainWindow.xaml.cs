@@ -392,12 +392,18 @@ namespace AmbilightEngine
 
             if (useCustomTheme)
             {
-                // Delikatny, półprzezroczysty gradient na RootGrid barwi szkło wybranym motywem,
-                // nie zasłaniając efektu rozmycia DesktopAcrylicController pod oknem.
+                // Widoczność gradientu stylu tła kontrolowana niezależnym suwakiem UiBackgroundStyleIntensity,
+                // dzięki czemu style tła (Aurora, AmbientHalo itd.) pozostają wyraźne ponad akrylem pulpitu.
                 Brush customBrush = BuildCustomBackgroundBrush(isDarkMode);
+                double bgIntensity = Math.Clamp(
+                    Settings.UiBackgroundStyleIntensity > 1.0
+                        ? Settings.UiBackgroundStyleIntensity / 100.0
+                        : Settings.UiBackgroundStyleIntensity,
+                    0.0,
+                    1.0);
                 if (acrylicController is not null)
                 {
-                    customBrush.Opacity = Math.Clamp(0.45 - (glassOpacity * 0.38), 0.06, 0.50);
+                    customBrush.Opacity = bgIntensity;
                 }
                 RootGrid.Background = customBrush;
             }

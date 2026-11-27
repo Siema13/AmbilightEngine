@@ -216,6 +216,8 @@ namespace AmbilightEngine.Core.SystemState
         public byte CustomBackgroundAccentB { get; set; } = 52;
 
         public double UiGlassOpacity { get; set; } = 0.28;
+        public double UiBackgroundStyleIntensity { get; set; } = 0.72;
+        public double UiCardOpacity { get; set; } = 0.45;
         public string CustomBackgroundStyle { get; set; } = "SoftGradient";
 
         // --- Tryb wyświetlania ---

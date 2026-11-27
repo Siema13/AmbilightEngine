@@ -186,6 +186,32 @@
                                             Minimum="0" Maximum="100"
                                             StepFrequency="1"
                                             ValueChanged="GlassOpacitySlider_ValueChanged" />
+
+                                    <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Widoczność stylu tła" Style="{StaticResource SliderLabelTextStyle}" />
+                                        <TextBlock x:Name="BackgroundStyleIntensityValueText" Style="{StaticResource SliderValueTextStyle}" Text="72%" />
+                                    </Grid>
+                                    <Slider x:Name="BackgroundStyleIntensitySlider"
+                                            Minimum="0" Maximum="100"
+                                            StepFrequency="1"
+                                            ValueChanged="BackgroundStyleIntensitySlider_ValueChanged" />
+
+                                    <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Krycie kart (szkło)" Style="{StaticResource SliderLabelTextStyle}" />
+                                        <TextBlock x:Name="CardOpacityValueText" Style="{StaticResource SliderValueTextStyle}" Text="45%" />
+                                    </Grid>
+                                    <Slider x:Name="CardOpacitySlider"
+                                            Minimum="0" Maximum="100"
+                                            StepFrequency="1"
+                                            ValueChanged="CardOpacitySlider_ValueChanged" />
                                 </StackPanel>
 
                                 <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />

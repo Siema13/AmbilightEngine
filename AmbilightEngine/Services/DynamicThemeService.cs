@@ -251,14 +251,15 @@ namespace AmbilightEngine.Services
             SetBrushColor(resources, "M3SurfaceBrush", Color.FromArgb(0, 0, 0, 0));
 
             double glassOpacity = Math.Clamp(settings.UiGlassOpacity > 1.0 ? settings.UiGlassOpacity / 100.0 : settings.UiGlassOpacity, 0.0, 1.0);
+            double cardOpacitySetting = Math.Clamp(settings.UiCardOpacity > 1.0 ? settings.UiCardOpacity / 100.0 : settings.UiCardOpacity, 0.0, 1.0);
+
             byte alpha = (byte)Math.Clamp(85 - (glassOpacity * 80), 0, 110);
 
             Color contentBg = Color.FromArgb(alpha, rawContentBackground.R, rawContentBackground.G, rawContentBackground.B);
             SetBrushColor(resources, "M3SurfaceContainerBrush", contentBg);
 
-            double easedGlass = Math.Pow(glassOpacity, 0.35);
-            double cardGlassOpacity = 0.62 - easedGlass * 0.54;
-            double cardLuminosity = 0.42 - easedGlass * 0.34;
+            double cardGlassOpacity = 0.08 + cardOpacitySetting * 0.78;
+            double cardLuminosity = 0.12 + cardOpacitySetting * 0.68;
             Color cardBorder = isDarkMode
                 ? Color.FromArgb(34, 255, 255, 255)
                 : Color.FromArgb(26, 15, 23, 42);
