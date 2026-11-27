@@ -36,7 +36,7 @@ public sealed partial class EffectsStudioWindow : Window
     private Color currentBrushColor = Color.FromArgb(255, 255, 110, 20);
     private int brushRadius = 1; // 1 -> 3 diody (0 -> 1, 2 -> 5 itd.)
     private int selectedFrameIndex;
-    private bool isSyncingUi;
+    private bool isSyncingUi = true;
     private bool isPainting;
     private Point[] ledPositions = Array.Empty<Point>();
 
@@ -180,11 +180,11 @@ public sealed partial class EffectsStudioWindow : Window
         else if (ReferenceEquals(sender, ToolEraserButton)) currentTool = StudioTool.Eraser;
         else if (ReferenceEquals(sender, ToolEyedropperButton)) currentTool = StudioTool.Eyedropper;
 
-        Style accent = (Style)Application.Current.Resources["AccentButtonStyle"];
-        Style def = (Style)Application.Current.Resources["DefaultButtonStyle"];
-        ToolBrushButton.Style = currentTool == StudioTool.Brush ? accent : def;
-        ToolEraserButton.Style = currentTool == StudioTool.Eraser ? accent : def;
-        ToolEyedropperButton.Style = currentTool == StudioTool.Eyedropper ? accent : def;
+        Style? accent = Application.Current.Resources.TryGetValue("AccentButtonStyle", out object? a) ? a as Style : null;
+        Style? tonal = Application.Current.Resources.TryGetValue("MaterialTonalButtonStyle", out object? t) ? t as Style : null;
+        ToolBrushButton.Style = currentTool == StudioTool.Brush ? accent : tonal;
+        ToolEraserButton.Style = currentTool == StudioTool.Eraser ? accent : tonal;
+        ToolEyedropperButton.Style = currentTool == StudioTool.Eyedropper ? accent : tonal;
     }
 
     private void BrushColorPicker_ColorChanged(ColorPicker sender, ColorChangedEventArgs args)
@@ -475,7 +475,7 @@ public sealed partial class EffectsStudioWindow : Window
             FrameFadeText.Text = $"{(int)Math.Round(FrameFadeSlider.Value)} ms";
         }
 
-        if (isSyncingUi) return;
+        if (isSyncingUi || workingConfig is null) return;
 
         DiyAnimationFrame frame = GetSelectedFrame();
         frame.DurationMs = (int)Math.Round(FrameDurationSlider!.Value);
@@ -488,7 +488,7 @@ public sealed partial class EffectsStudioWindow : Window
 
     private void MotionModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (isSyncingUi) return;
+        if (isSyncingUi || workingConfig is null) return;
 
         workingConfig.MotionMode = (DiyMotionMode)Math.Clamp(MotionModeComboBox.SelectedIndex, 0, 6);
         PushLiveToEngineIfEnabled();
@@ -505,7 +505,7 @@ public sealed partial class EffectsStudioWindow : Window
             IntensityValueText.Text = $"{(int)Math.Round(IntensitySlider.Value)}%";
         }
 
-        if (isSyncingUi) return;
+        if (isSyncingUi || workingConfig is null) return;
 
         workingConfig.Speed = (int)Math.Round(SpeedSlider!.Value);
         workingConfig.Intensity = (int)Math.Round(IntensitySlider!.Value);
@@ -514,7 +514,7 @@ public sealed partial class EffectsStudioWindow : Window
 
     private void ReverseDirectionToggle_Toggled(object sender, RoutedEventArgs e)
     {
-        if (isSyncingUi) return;
+        if (isSyncingUi || workingConfig is null) return;
 
         workingConfig.ReverseDirection = ReverseDirectionToggle.IsOn;
         PushLiveToEngineIfEnabled();
@@ -522,7 +522,7 @@ public sealed partial class EffectsStudioWindow : Window
 
     private void LiveWledPreviewToggle_Toggled(object sender, RoutedEventArgs e)
     {
-        if (isSyncingUi) return;
+        if (isSyncingUi || workingConfig is null) return;
         PushLiveToEngineIfEnabled();
     }
 

@@ -125,7 +125,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <MenuFlyoutSeparator />
+                        <Border Height="1" Background="#24FFFFFF" Margin="0,2" />
 
                         <!-- Wielokolorowy gradient (2-8 punktów) -->
                         <StackPanel Spacing="8">
@@ -146,7 +146,7 @@
                                     Click="ApplyGradientToFrameButton_Click" />
                         </StackPanel>
 
-                        <MenuFlyoutSeparator />
+                        <Border Height="1" Background="#24FFFFFF" Margin="0,2" />
 
                         <!-- Tryb ruchu DIY -->
                         <StackPanel Spacing="8">
