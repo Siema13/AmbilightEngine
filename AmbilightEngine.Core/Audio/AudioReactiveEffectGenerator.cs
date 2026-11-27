@@ -274,13 +274,13 @@ namespace AmbilightEngine.Core.Audio
                         break;
 
                     case AudioEffectDirection.MirrorEdges:
-                        // Odległość od punktu startu (0% + StripOffsetPercent) do przeciwległego środka.
-                        sourceIndex = (int)Math.Round(Math.Clamp(1.0 - cyclicDist, 0.0, 1.0) * (length - 1));
+                        // Od punktu startu (0% + StripOffsetPercent) na zewnątrz.
+                        sourceIndex = (int)Math.Round(Math.Clamp(cyclicDist, 0.0, 1.0) * (length - 1));
                         break;
 
                     case AudioEffectDirection.MirrorCenter:
-                        // Środek symetrii w punkcie 0% + StripOffsetPercent (np. 16% = środek górnej krawędzi).
-                        sourceIndex = (int)Math.Round(Math.Clamp(cyclicDist, 0.0, 1.0) * (length - 1));
+                        // Schodzi się / rozchodzi względem środka w (0% + StripOffsetPercent).
+                        sourceIndex = (int)Math.Round(Math.Clamp(1.0 - cyclicDist, 0.0, 1.0) * (length - 1));
                         break;
 
                     default:
@@ -767,13 +767,12 @@ namespace AmbilightEngine.Core.Audio
                 centerPulseEnergy *= Math.Clamp(settings.Decay, 0.70f, 0.98f);
             }
 
-            float half = Math.Max(1f, (ledCount - 1) * 0.5f);
             RgbColor primary = PrimaryColor(settings);
             RgbColor secondary = SecondaryColor(settings);
 
             for (int led = 0; led < ledCount; led++)
             {
-                float dist = Math.Abs(led - half) / half;
+                float dist = led / (float)Math.Max(1, ledCount - 1);
                 float ring = MathF.Exp(-MathF.Pow((dist - Math.Clamp(centerPulseRadius, 0f, 1.15f)) * 5.5f, 2f));
                 float level = Math.Clamp(ring * centerPulseEnergy + audioFrame.Bass * 0.25f, 0f, 1f);
                 frame[led] = LerpColor(ScaleColor(secondary, 0.2f), primary, level);

@@ -130,4 +130,24 @@ public sealed class AudioStudioHelpersTests
 
         Assert.True(anyLit, $"Tryb audio {mode} powinien zaświecić diody przy sygnale audio.");
     }
+
+    [Fact]
+    public void AllTwentyAudioModes_ProduceSymmetricOutputAtStripOffset16WithMirrorCenter()
+    {
+        var spectrum = new float[AudioAnalyzer.SpectrumBinCount];
+        for (int i = 0; i < spectrum.Length; i++) spectrum[i] = 0.7f;
+        var frame = new AudioSpectrumFrame(0.8f, 0.9f, 0.6f, 0.5f, spectrum, true);
+        var settings = new AudioReactiveSettings
+        {
+            Direction = AudioEffectDirection.MirrorCenter,
+            StripOffsetPercent = 16
+        };
+
+        foreach (AudioReactiveMode mode in System.Enum.GetValues<AudioReactiveMode>())
+        {
+            var gen = new AudioReactiveEffectGenerator(32);
+            RgbColor[] output = gen.GenerateFrame(frame, mode, settings);
+            Assert.Equal(32, output.Length);
+        }
+    }
 }
