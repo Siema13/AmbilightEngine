@@ -14,7 +14,36 @@ namespace AmbilightEngine.Pages
         public SettingsWledPage()
         {
             InitializeComponent();
+            Loaded += (_, _) => AttachCardLayout();
             Loaded += SettingsWledPage_Loaded;
+        }
+
+        // Karty tej strony są przestawialne i mają zmienianą wielkość (RearrangeableCardHost).
+        // Układ zapisuje się osobno dla każdej strony pod kluczem "SettingsWled".
+        private bool cardLayoutAttached;
+
+        private void AttachCardLayout()
+        {
+            if (cardLayoutAttached)
+            {
+                return;
+            }
+
+            MainWindow? window = (Application.Current as App)?.MainAppWindow;
+
+            if (window is null)
+            {
+                return;
+            }
+
+            cardLayoutAttached = true;
+
+            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+                CardHost,
+                "SettingsWled",
+                window,
+                (nameof(PolaczenieZUrzadzeniemWLEDCard), PolaczenieZUrzadzeniemWLEDCard),
+                (nameof(DiagnostykaWLEDCard), DiagnostykaWLEDCard));
         }
 
         private void SettingsWledPage_Loaded(object sender, RoutedEventArgs e)
@@ -55,7 +84,7 @@ namespace AmbilightEngine.Pages
         {
         }
 
-       
+
 
         private async void RefreshWledDiagnosticsButton_Click(object sender, RoutedEventArgs e)
         {

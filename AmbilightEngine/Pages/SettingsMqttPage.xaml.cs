@@ -8,6 +8,35 @@ namespace AmbilightEngine.Pages
         public SettingsMqttPage()
         {
             this.InitializeComponent();
+            Loaded += (_, _) => AttachCardLayout();
+        }
+
+        // Karty tej strony są przestawialne i mają zmienianą wielkość (RearrangeableCardHost).
+        // Układ zapisuje się osobno dla każdej strony pod kluczem "SettingsMqtt".
+        private bool cardLayoutAttached;
+
+        private void AttachCardLayout()
+        {
+            if (cardLayoutAttached)
+            {
+                return;
+            }
+
+            MainWindow? window = (Application.Current as App)?.MainAppWindow;
+
+            if (window is null)
+            {
+                return;
+            }
+
+            cardLayoutAttached = true;
+
+            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+                CardHost,
+                "SettingsMqtt",
+                window,
+                (nameof(PodstawowaKonfiguracjaCard), PodstawowaKonfiguracjaCard),
+                (nameof(UwierzytelnianieCard), UwierzytelnianieCard));
         }
 
         private void MqttEnabledCheckBox_Checked(object sender, RoutedEventArgs e)

@@ -20,7 +20,39 @@ public sealed partial class SettingsImagePage : Page
     public SettingsImagePage()
     {
         InitializeComponent();
+        Loaded += (_, _) => AttachCardLayout();
         Loaded += SettingsImagePage_Loaded;
+    }
+
+    // Karty tej strony są przestawialne i mają zmienianą wielkość (RearrangeableCardHost).
+    // Układ zapisuje się osobno dla każdej strony pod kluczem "SettingsImage".
+    private bool cardLayoutAttached;
+
+    private void AttachCardLayout()
+    {
+        if (cardLayoutAttached)
+        {
+            return;
+        }
+
+        MainWindow? window = (Application.Current as App)?.MainAppWindow;
+
+        if (window is null)
+        {
+            return;
+        }
+
+        cardLayoutAttached = true;
+
+        AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+            CardHost,
+            "SettingsImage",
+            window,
+            (nameof(ParametryPrzechwytywaniaCard), ParametryPrzechwytywaniaCard),
+            (nameof(KalibracjaObrazuCard), KalibracjaObrazuCard),
+            (nameof(SmoothingAndBlackCard), SmoothingAndBlackCard),
+            (nameof(DefaultProfileCard), DefaultProfileCard),
+            (nameof(ImageProfileActionsCard), ImageProfileActionsCard));
     }
 
     private void SaveCurrentImageSettingsAsDefaultButton_Click(
@@ -182,6 +214,7 @@ public sealed partial class SettingsImagePage : Page
         BlackBarPanel.Opacity = settings.EnableBlackBarDetection ? 1.0 : 0.45;
         BlackBarPanel.IsHitTestVisible = settings.EnableBlackBarDetection;
 
+        LoadSmoothingAndBlackSettings();
         LoadWallColorSettings();
 
         isInitializing = false;
@@ -812,7 +845,7 @@ public sealed partial class SettingsImagePage : Page
         }
 
         return Color.FromArgb(255, 128, 128, 128);
- 
+
     }
 
 }

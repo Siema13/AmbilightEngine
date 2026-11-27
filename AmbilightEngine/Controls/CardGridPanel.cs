@@ -8,7 +8,8 @@ using Windows.Foundation;
 namespace AmbilightEngine.Controls
 {
     // Panel układający karty w siatce typu "masonry" z obsługą rozmiarów jak w widgetach:
-    // - liczba kolumn zależy od szerokości (wąskie okno: 1, średnie: 2, szerokie: 3),
+    // - liczba kolumn zależy od szerokości (wąskie okno: 1, średnie: 2, szerokie: 3), z górnym
+    //   limitem MaxColumns (np. lista profili używa maksymalnie 2 kolumn),
     // - karta może zajmować kilka kolumn (ColumnSpan) i mieć stałą wysokość wyrażoną
     //   w jednostkach (HeightUnits; 0 = wysokość dopasowana do zawartości),
     // - kolejność układu wynika z OrderIndex, a nie z pozycji w Children - dzięki temu
@@ -17,6 +18,9 @@ namespace AmbilightEngine.Controls
     //
     // Algorytm: karty są układane po kolei; każda trafia w miejsce (kolumnę lub zestaw sąsiednich
     // kolumn), gdzie dotychczasowa zawartość kończy się najwyżej. Remis wygrywa lewa kolumna.
+    //
+    // Spacing i MaxColumns są właściwościami zależności, więc można je ustawiać w XAML, także
+    // w ItemsPanelTemplate (np. lista profili).
     public sealed class CardGridPanel : Panel
     {
         public const double RowUnitHeight = 80.0;
@@ -47,6 +51,20 @@ namespace AmbilightEngine.Controls
                 typeof(CardGridPanel),
                 new PropertyMetadata(0, OnChildLayoutPropertyChanged));
 
+        public static readonly DependencyProperty SpacingProperty =
+            DependencyProperty.Register(
+                nameof(Spacing),
+                typeof(double),
+                typeof(CardGridPanel),
+                new PropertyMetadata(24.0, OnPanelLayoutPropertyChanged));
+
+        public static readonly DependencyProperty MaxColumnsProperty =
+            DependencyProperty.Register(
+                nameof(MaxColumns),
+                typeof(int),
+                typeof(CardGridPanel),
+                new PropertyMetadata(3, OnPanelLayoutPropertyChanged));
+
         public static int GetColumnSpan(DependencyObject element) => (int)element.GetValue(ColumnSpanProperty);
 
         public static void SetColumnSpan(DependencyObject element, int value) => element.SetValue(ColumnSpanProperty, value);
@@ -67,18 +85,28 @@ namespace AmbilightEngine.Controls
             }
         }
 
+        private static void OnPanelLayoutPropertyChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+        {
+            if (sender is CardGridPanel panel)
+            {
+                panel.InvalidateMeasure();
+            }
+        }
+
         private readonly Dictionary<UIElement, Rect> placements = new();
-        private double spacing = 24.0;
 
         // Odstęp między kartami (w poziomie i w pionie).
         public double Spacing
         {
-            get => spacing;
-            set
-            {
-                spacing = value < 0 ? 0 : value;
-                InvalidateMeasure();
-            }
+            get => (double)GetValue(SpacingProperty);
+            set => SetValue(SpacingProperty, value);
+        }
+
+        // Górny limit liczby kolumn (1..3), niezależnie od szerokości okna.
+        public int MaxColumns
+        {
+            get => (int)GetValue(MaxColumnsProperty);
+            set => SetValue(MaxColumnsProperty, value);
         }
 
         // Aktualna liczba kolumn - wyliczana z szerokości podczas pomiaru.
@@ -97,11 +125,15 @@ namespace AmbilightEngine.Controls
         {
             placements.Clear();
 
+            double spacing = Math.Max(0, Spacing);
+
             double width = double.IsInfinity(availableSize.Width) || availableSize.Width <= 0
                 ? FallbackWidth
                 : availableSize.Width;
 
             int columns = width < SingleColumnMaxWidth ? 1 : (width < TwoColumnMaxWidth ? 2 : 3);
+            columns = Math.Min(columns, Math.Clamp(MaxColumns, 1, 3));
+
             double columnWidth = (width - ((columns - 1) * spacing)) / columns;
 
             ColumnCount = columns;

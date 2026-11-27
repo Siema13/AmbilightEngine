@@ -99,26 +99,6 @@ namespace AmbilightEngine.Controls
         public RearrangeableCardHost()
         {
             InitializeComponent();
-
-            // Diagnostyka (tymczasowa): loguje każde naciśnięcie wskaźnika, które dotrze do
-            // kontrolki, razem z elementem, który je odebrał. handledEventsToo = true, żeby
-            // widzieć także zdarzenia obsłużone wcześniej (np. przez przycisk).
-            AddHandler(
-                UIElement.PointerPressedEvent,
-                new PointerEventHandler(OnHostPointerPressedForDiagnostics),
-                true);
-        }
-
-        private void OnHostPointerPressedForDiagnostics(object sender, PointerRoutedEventArgs args)
-        {
-            string sourceType = args.OriginalSource?.GetType().Name ?? "null";
-            string sourceName = (args.OriginalSource as FrameworkElement)?.Name ?? string.Empty;
-            Point position = args.GetCurrentPoint(CardsPanel).Position;
-
-            Debug.WriteLine(
-                $"[DIAG] RearrangeableCardHost PointerPressed: źródło={sourceType} '{sourceName}', " +
-                $"pozycja w panelu=({position.X:F0}, {position.Y:F0}), " +
-                $"panel={CardsPanel.ActualWidth:F0}x{CardsPanel.ActualHeight:F0}, kolumny={CardsPanel.ColumnCount}.");
         }
 
         // Rejestruje kartę w kontenerze. Musi być wywołane dla WSZYSTKICH kart PRZED wywołaniem
@@ -526,6 +506,12 @@ namespace AmbilightEngine.Controls
                     return;
                 }
 
+                if (entry.HeightUnits == 0)
+                {
+                    e.Handled = true;
+                    return;
+                }
+
                 entry.HeightUnits = 0;
                 ApplyEntrySize(entry);
                 RaiseLayoutChanged();
@@ -751,6 +737,11 @@ namespace AmbilightEngine.Controls
             double spacing = CardsPanel.Spacing;
             double columnWidth = CardsPanel.ColumnWidth;
 
+            if (columnWidth <= 0)
+            {
+                return;
+            }
+
             double desiredWidth = position.X - placement.X;
             double desiredHeight = position.Y - placement.Y;
 
@@ -817,30 +808,20 @@ namespace AmbilightEngine.Controls
             return animation;
         }
 
-        // --- Po pierwszym ułożeniu: diagnostyka położenia i (opcjonalnie) animacje ---
+        // --- Po pierwszym ułożeniu: (opcjonalnie) animacje ---
 
         // Animacje włączamy dopiero po pierwszym ułożeniu kart - inaczej przy starcie strony
-        // karty "przylatywałyby" z lewego górnego rogu. Dodatkowo logujemy położenie kart.
+        // karty "przylatywałyby" z lewego górnego rogu.
         private void ScheduleAfterFirstLayout()
         {
+            if (!NeighborAnimationsEnabled)
+            {
+                return;
+            }
+
             void OnLayoutUpdated(object? sender, object args)
             {
                 CardsPanel.LayoutUpdated -= OnLayoutUpdated;
-
-                foreach (CardEntry entry in orderedCards)
-                {
-                    if (CardsPanel.TryGetPlacement(entry.CardBorder, out Rect placement))
-                    {
-                        Debug.WriteLine(
-                            $"[DIAG] Karta {entry.CardId}: x={placement.X:F0}, y={placement.Y:F0}, " +
-                            $"{placement.Width:F0}x{placement.Height:F0}, rozmiar={FormatSize(entry.ColumnSpan, entry.HeightUnits)}.");
-                    }
-                }
-
-                if (!NeighborAnimationsEnabled)
-                {
-                    return;
-                }
 
                 DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
                 {

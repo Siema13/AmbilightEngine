@@ -1,0 +1,109 @@
+﻿using System;
+using AmbilightEngine.Core.SystemState;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Windows.UI;
+
+namespace AmbilightEngine.Pages;
+
+// Część klasy SettingsImagePage: wybór algorytmu wygładzania (EMA / liniowy) oraz zachowanie
+// diod przy czarnym obrazie (wygaszenie / delikatna łuna). Ustawienia trafiają do silnika
+// przez SaveImageSettings -> SettingsApplyService.SaveAndApplyImage (ApplyLiveSettings).
+public sealed partial class SettingsImagePage
+{
+    // Wczytuje wartości do kontrolek; wywoływane w SettingsImagePage_Loaded, gdy isInitializing
+    // jest true, więc zdarzenia kontrolek nie zapisują ustawień z powrotem.
+    private void LoadSmoothingAndBlackSettings()
+    {
+        if (settings is null)
+        {
+            return;
+        }
+
+        SmoothingAlgorithmComboBox.SelectedIndex = settings.SmoothingAlgorithm == SmoothingAlgorithm.Linear ? 1 : 0;
+        BlackBehaviorComboBox.SelectedIndex = settings.BlackBehavior == BlackBehavior.Glow ? 1 : 0;
+
+        Color glowColor = Color.FromArgb(
+            255,
+            settings.BlackGlowColorR,
+            settings.BlackGlowColorG,
+            settings.BlackGlowColorB);
+
+        BlackGlowColorPicker.Color = glowColor;
+        BlackGlowColorSwatchButton.Background = new SolidColorBrush(glowColor);
+
+        int brightness = Math.Clamp(settings.BlackGlowBrightnessPercent, 1, 30);
+        BlackGlowBrightnessSlider.Value = brightness;
+        BlackGlowBrightnessValueText.Text = brightness.ToString();
+
+        UpdateBlackGlowPanelState(settings.BlackBehavior == BlackBehavior.Glow);
+    }
+
+    // Opcje łuny są aktywne tylko po wybraniu trybu "łuna" (reszta przygaszona i nieklikalna).
+    private void UpdateBlackGlowPanelState(bool glowEnabled)
+    {
+        BlackGlowPanel.Opacity = glowEnabled ? 1.0 : 0.45;
+        BlackGlowPanel.IsHitTestVisible = glowEnabled;
+    }
+
+    private void SmoothingAlgorithmComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.SmoothingAlgorithm = SmoothingAlgorithmComboBox.SelectedIndex == 1
+            ? SmoothingAlgorithm.Linear
+            : SmoothingAlgorithm.Ema;
+
+        SaveImageSettings();
+    }
+
+    private void BlackBehaviorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        bool glow = BlackBehaviorComboBox.SelectedIndex == 1;
+
+        settings.BlackBehavior = glow ? BlackBehavior.Glow : BlackBehavior.TurnOff;
+        UpdateBlackGlowPanelState(glow);
+
+        SaveImageSettings();
+    }
+
+    private void BlackGlowColorPicker_ColorChanged(ColorPicker sender, ColorChangedEventArgs args)
+    {
+        BlackGlowColorSwatchButton.Background = new SolidColorBrush(args.NewColor);
+
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.BlackGlowColorR = args.NewColor.R;
+        settings.BlackGlowColorG = args.NewColor.G;
+        settings.BlackGlowColorB = args.NewColor.B;
+
+        SaveImageSettings();
+    }
+
+    private void BlackGlowBrightnessSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        int brightness = (int)Math.Round(e.NewValue);
+        BlackGlowBrightnessValueText.Text = brightness.ToString();
+
+        if (isInitializing || settings is null)
+        {
+            return;
+        }
+
+        settings.BlackGlowBrightnessPercent = brightness;
+
+        SaveImageSettings();
+    }
+}

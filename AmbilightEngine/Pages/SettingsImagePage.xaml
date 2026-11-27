@@ -5,98 +5,87 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="using:Microsoft.UI.Xaml.Controls"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    xmlns:preview="using:AmbilightEngine.Controls"
+    Background="{ThemeResource M3SurfaceContainerBrush}">
 
     <ScrollViewer HorizontalScrollMode="Disabled"
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollMode="Auto"
                   VerticalScrollBarVisibility="Auto">
-        <Grid Padding="32"
-              MaxWidth="900"
-              HorizontalAlignment="Left"
-              Background="{ThemeResource M3SurfaceContainerBrush}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <!-- Nagłówek -->
-            <StackPanel Grid.Row="0"
-                        Spacing="4">
+        <StackPanel Padding="32,24,32,32"
+                    Spacing="24"
+                    MaxWidth="1440"
+                    HorizontalAlignment="Stretch">
+            <StackPanel Spacing="4">
                 <TextBlock Text="Obraz i kalibracja"
                            Style="{StaticResource PageTitleTextStyle}" />
                 <TextBlock Text="Parametry obrazu stosowane do domyślnego profilu."
                            Style="{StaticResource SectionSubTextStyle}" />
             </StackPanel>
-
-            <!-- Liczba LED / próbkowanie -->
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="Parametry przechwytywania"
+            <preview:RearrangeableCardHost x:Name="CardHost" />
+            <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
+                <Border x:Name="ParametryPrzechwytywaniaCard" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Parametry przechwytywania"
                                Style="{StaticResource SectionHeaderTextStyle}" />
-                    <TextBlock Text="Liczba diod LED i głębokość próbkowania krawędzi."
+                        <TextBlock Text="Liczba diod LED i głębokość próbkowania krawędzi."
                                Style="{StaticResource SectionSubTextStyle}" />
 
-                    <TextBlock Text="Liczba diod LED"
+                        <TextBlock Text="Liczba diod LED"
                                FontWeight="SemiBold" />
-                    <controls:NumberBox x:Name="LedCountBox"
+                        <controls:NumberBox x:Name="LedCountBox"
                                         Minimum="1"
                                         Maximum="1000"
                                         SpinButtonPlacementMode="Inline"
                                         ValueChanged="LedCountBox_ValueChanged" />
 
-                    <Grid ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
 
-                        <TextBlock Text="Głębokość próbkowania krawędzi (px)"
+                            <TextBlock Text="Głębokość próbkowania krawędzi (px)"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center" />
-                        <TextBlock x:Name="SamplingDepthValueText"
+                            <TextBlock x:Name="SamplingDepthValueText"
                                    Grid.Column="1"
                                    VerticalAlignment="Center"
                                    Text="80" />
-                    </Grid>
+                        </Grid>
 
-                    <Slider x:Name="SamplingDepthSlider"
+                        <Slider x:Name="SamplingDepthSlider"
                             Minimum="20"
                             Maximum="300"
                             StepFrequency="1"
                             ValueChanged="SamplingDepthSlider_ValueChanged" />
 
-                    <Grid ColumnSpacing="12" Margin="0,12,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                        <Grid ColumnSpacing="12" Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
 
-                        <TextBlock Text="Miękka krawędź obrazu (px)"
+                            <TextBlock Text="Miękka krawędź obrazu (px)"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center" />
-                        <TextBlock x:Name="EdgeFeatherValueText"
+                            <TextBlock x:Name="EdgeFeatherValueText"
                                    Grid.Column="1"
                                    VerticalAlignment="Center"
                                    Text="2" />
-                    </Grid>
+                        </Grid>
 
-                    <Slider x:Name="EdgeFeatherSlider"
+                        <Slider x:Name="EdgeFeatherSlider"
                             Minimum="0"
                             Maximum="40"
                             StepFrequency="1"
                             ValueChanged="EdgeFeatherSlider_ValueChanged" />
-                    <TextBlock Text="Osłabia wpływ pierwszych N pikseli od krawędzi obrazu na kolor diod (zamiast całkowicie je odcinać) - eliminuje obrys przechwytywania Windows lub overscan, zachowując płynne przejście."
+                        <TextBlock Text="Osłabia wpływ pierwszych N pikseli od krawędzi obrazu na kolor diod (zamiast całkowicie je odcinać) - eliminuje obrys przechwytywania Windows lub overscan, zachowując płynne przejście."
                                Style="{StaticResource SectionSubTextStyle}" />
-                </StackPanel>
-            </Border>
-
-            <!-- Treść -->
-            <StackPanel Grid.Row="1"
-                        Margin="0,24,0,0"
-                        Spacing="16">
-
-                <Border Style="{StaticResource CardStyle}">
+                    </StackPanel>
+                </Border>
+                <Border x:Name="KalibracjaObrazuCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">
                         <TextBlock Text="Kalibracja obrazu"
                                    Style="{StaticResource SectionHeaderTextStyle}" />
@@ -508,10 +497,10 @@
                                                 Height="28"
                                                 CornerRadius="6"
                                                 BorderThickness="1"
-                                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                                BorderBrush="{ThemeResource M3OutlineBrush}"
                                                 Background="#808080" />
 
-                                        <Button x:Name="WallColorPickerButton"
+                                        <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="WallColorPickerButton"
                                                 Grid.Column="2"
                                                 Content="Wybierz..."
                                                 Click="WallColorPickerButton_Click" />
@@ -609,47 +598,100 @@
                         </Border>
                     </StackPanel>
                 </Border>
+                <Border x:Name="SmoothingAndBlackCard" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Wygładzanie i czerń"
+                   Style="{StaticResource SectionHeaderTextStyle}" />
+                        <TextBlock Text="Algorytm wygładzania zmian koloru oraz zachowanie diod, gdy cały obraz jest czarny."
+                   Style="{StaticResource SectionSubTextStyle}" />
 
-                <StackPanel Orientation="Horizontal"
-                            Spacing="12"
-                            Margin="0,16,0,0">
-                    <Button x:Name="SaveAsProfileButton"
-                            Content="Zapisz jako profil"
-                            Click="SaveAsProfileButton_Click"
-                            HorizontalAlignment="Left"
-                            CornerRadius="6" />
+                        <ComboBox x:Name="SmoothingAlgorithmComboBox"
+                  Header="Algorytm wygładzania"
+                  HorizontalAlignment="Stretch"
+                  Style="{StaticResource SettingsComboBoxStyle}"
+                  SelectionChanged="SmoothingAlgorithmComboBox_SelectionChanged">
+                            <ComboBoxItem Content="Wykładniczy (EMA) - płynny, naturalny" Tag="Ema" />
+                            <ComboBoxItem Content="Liniowy - stała prędkość zmiany" Tag="Linear" />
+                        </ComboBox>
+                        <TextBlock Text="EMA reaguje szybko na początku zmiany i zwalnia przy jej końcu. Liniowy zmienia jasność ze stałą prędkością, co daje bardziej mechaniczne, równe przejścia."
+                   Style="{StaticResource SectionSubTextStyle}" />
 
-                    <Border Margin="0,24,0,0"
-        Padding="16"
-        CornerRadius="12"
-        Background="{ThemeResource M3SurfaceContainerHighBrush}">
-                        <StackPanel Spacing="10">
-                            <TextBlock Text="Profil domyślny"
+                        <ComboBox x:Name="BlackBehaviorComboBox"
+                  Header="Gdy cały obraz jest czarny"
+                  HorizontalAlignment="Stretch"
+                  Style="{StaticResource SettingsComboBoxStyle}"
+                  SelectionChanged="BlackBehaviorComboBox_SelectionChanged">
+                            <ComboBoxItem Content="Wygaś diody" Tag="TurnOff" />
+                            <ComboBoxItem Content="Pokaż delikatną łunę (bias lighting)" Tag="Glow" />
+                        </ComboBox>
+
+                        <StackPanel x:Name="BlackGlowPanel" Spacing="12">
+                            <TextBlock Text="Kolor łuny" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <Button x:Name="BlackGlowColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
+                                <Button.Flyout>
+                                    <Flyout Placement="Bottom">
+                                        <ColorPicker x:Name="BlackGlowColorPicker"
+                                     ColorChanged="BlackGlowColorPicker_ColorChanged"
+                                     IsAlphaEnabled="False"
+                                     IsMoreButtonVisible="False" />
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+
+                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="60" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Jasność łuny (%)" Style="{StaticResource SliderLabelTextStyle}" />
+                                <TextBlock x:Name="BlackGlowBrightnessValueText" Style="{StaticResource SliderValueTextStyle}" Text="5" />
+                            </Grid>
+                            <Slider x:Name="BlackGlowBrightnessSlider"
+                    Minimum="1" Maximum="30" StepFrequency="1"
+                    ValueChanged="BlackGlowBrightnessSlider_ValueChanged" />
+                            <TextBlock Text="Łuna pojawia się tylko wtedy, gdy wszystkie strefy są poniżej progu czerni. Przejście do i z łuny jest wygładzane wybranym algorytmem."
+                       Style="{StaticResource SectionSubTextStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="DefaultProfileCard" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Profil domyślny"
                    Style="{StaticResource SectionHeaderTextStyle}" />
 
-                            <TextBlock Text="Zapisz bieżące ustawienia obrazu jako profil używany po zamknięciu aplikacji z własnym profilem lub gdy nie ma pasującego profilu."
+                        <TextBlock Text="Zapisz bieżące ustawienia obrazu jako profil używany po zamknięciu aplikacji z własnym profilem lub gdy nie ma pasującego profilu."
                    Style="{StaticResource SectionSubTextStyle}"
                    TextWrapping="Wrap" />
 
-                            <Button Content="Zapisz bieżące ustawienia jako domyślne"
+                        <Button Content="Zapisz bieżące ustawienia jako domyślne"
                 HorizontalAlignment="Left"
                 Style="{StaticResource AccentButtonStyle}"
                 Click="SaveCurrentImageSettingsAsDefaultButton_Click" />
 
-                            <TextBlock x:Name="DefaultProfileSaveStatusText"
+                        <TextBlock x:Name="DefaultProfileSaveStatusText"
                    Style="{StaticResource SectionSubTextStyle}"
                    TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
-
-                    <Button x:Name="ResetImageDefaultsButton"
+                    </StackPanel>
+                </Border>
+                <Border x:Name="ImageProfileActionsCard" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Akcje profilu"
+                   Style="{StaticResource SectionHeaderTextStyle}" />
+                        <TextBlock Text="Zapisz bieżące ustawienia obrazu jako osobny profil albo przywróć wartości domyślne."
+                   Style="{StaticResource SectionSubTextStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="SaveAsProfileButton"
+                            Content="Zapisz jako profil"
+                            Click="SaveAsProfileButton_Click" />
+                            <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="ResetImageDefaultsButton"
                             Content="Przywróć domyślne"
-                            Click="ResetImageDefaultsButton_Click"
-                            HorizontalAlignment="Left"
-                            CornerRadius="6" />
-                </StackPanel>
+                            Click="ResetImageDefaultsButton_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
-        </Grid>
+        </StackPanel>
     </ScrollViewer>
+
 
 </Page>

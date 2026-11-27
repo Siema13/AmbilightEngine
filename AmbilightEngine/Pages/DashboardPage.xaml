@@ -5,7 +5,8 @@
     xmlns:controls="using:Microsoft.UI.Xaml.Controls"
     xmlns:preview="using:AmbilightEngine.Controls"
     xmlns:models="using:AmbilightEngine.Core.Models"
-    NavigationCacheMode="Required">
+    NavigationCacheMode="Required"
+    Background="{ThemeResource M3SurfaceContainerBrush}">
 
     <Grid HorizontalAlignment="Stretch" Background="{ThemeResource M3SurfaceContainerBrush}">
 
@@ -22,8 +23,7 @@
                     <StackPanel Spacing="4">
                         <TextBlock
                             Text="Panel główny"
-                            Style="{StaticResource PageTitleTextStyle}"
-                            FontWeight="Bold" />
+                            Style="{StaticResource PageTitleTextStyle}" />
 
                         <TextBlock
                             Style="{StaticResource SectionSubTextStyle}"
@@ -92,182 +92,44 @@
                                             Tag="AudioReactive" />
                                 </VariableSizedWrapGrid>
 
-                                <!-- Podgląd diod na żywo (WLED Peek) - wspólny dla wszystkich trybów, widoczny od razu
-                                         pod wyborem trybu, niezależnie od stanu silnika Ambilight. -->
-                                <StackPanel Spacing="6">
-                                    <TextBlock Text="Podgląd diod na żywo" FontWeight="SemiBold" />
-                                    <preview:LedStripPreviewControl x:Name="WledPreviewControl" />
-                                </StackPanel>
 
-                                <StackPanel x:Name="VideoSyncPanel" Spacing="8" Visibility="Collapsed">
-                                    <TextBlock Text="Synchronizacja z obrazem" FontWeight="SemiBold" />
-                                    <TextBlock
+
+
+
+
+
+
+
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="LivePreviewCard" Style="{StaticResource CardStyle}">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Podgląd diod na żywo" Style="{StaticResource SectionHeaderTextStyle}" />
+                                <preview:LedStripPreviewControl x:Name="WledPreviewControl" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="VideoSyncCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                            <StackPanel x:Name="VideoSyncPanel" Spacing="8" Visibility="Collapsed">
+                                <TextBlock Text="Synchronizacja z obrazem" Style="{StaticResource SectionHeaderTextStyle}" />
+                                <TextBlock
                                             Style="{StaticResource SectionSubTextStyle}"
                                             TextWrapping="Wrap"
                                             Text="Kolory diod odzwierciedlają obraz z wybranego monitora w czasie rzeczywistym. Wygładzanie, nasycenie, balans bieli i korekcję kolorów ustawisz w Ustawienia > Obraz oraz w profilach aplikacji." />
-                                </StackPanel>
+                            </StackPanel>
+                        </Border>
 
-                                <StackPanel x:Name="WledEffectsPanel" Spacing="12" Visibility="Collapsed">
-                                    <TextBlock Text="Wybierz efekt WLED" FontWeight="SemiBold" />
-
-                                    <ComboBox x:Name="WledEffectComboBox"
-                                                  HorizontalAlignment="Stretch"
-                                                  PlaceholderText="Wczytywanie efektów..."
-                                                  DropDownOpened="EffectComboBox_DropDownOpened"
-                                                  SelectionChanged="WledEffectComboBox_SelectionChanged" />
-
-                                    <TextBlock
-                                            Text="Lista efektów wczytywana bezpośrednio z urządzenia WLED. Wybór natychmiast uruchamia efekt na diodach."
-                                            Style="{StaticResource SectionSubTextStyle}" />
-
-                                    <controls:InfoBar x:Name="Matrix2DWarningBar"
-                                                 IsOpen="False"
-                                                 IsClosable="False"
-                                                 Severity="Warning"
-                                                 Title="Efekt wymaga matrycy 2D"
-                                                 Message="Ten efekt może wyglądać niepoprawnie na zwykłym pasku LED." />
-
-                                    <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="60" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Prędkość animacji" Style="{StaticResource SliderLabelTextStyle}" />
-                                        <TextBlock x:Name="EffectSpeedValueText" Style="{StaticResource SliderValueTextStyle}" Text="128" />
-                                    </Grid>
-                                    <Slider x:Name="EffectSpeedSlider" Minimum="0" Maximum="255" StepFrequency="1"
-                                                ValueChanged="EffectSpeedSlider_ValueChanged" />
-                                    <TextBlock
-                                            Text="Jak szybko zmienia się animacja efektu (0 = bardzo wolno, 255 = bardzo szybko)."
-                                            Style="{StaticResource SectionSubTextStyle}" />
-
-                                    <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="60" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Intensywność" Style="{StaticResource SliderLabelTextStyle}" />
-                                        <TextBlock x:Name="EffectIntensityValueText" Style="{StaticResource SliderValueTextStyle}" Text="128" />
-                                    </Grid>
-                                    <Slider x:Name="EffectIntensitySlider" Minimum="0" Maximum="255" StepFrequency="1"
-                                                ValueChanged="EffectIntensitySlider_ValueChanged" />
-                                    <TextBlock
-                                            Text="Nasycenie/wyrazistość efektu - znaczenie zależy od wybranego efektu (np. gęstość iskier, szerokość paska)."
-                                            Style="{StaticResource SectionSubTextStyle}" />
-
-                                    <StackPanel x:Name="Custom1Panel" Spacing="8" Visibility="Collapsed">
-                                        <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="60" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock x:Name="Custom1Label" Text="Custom 1" Style="{StaticResource SliderLabelTextStyle}" />
-                                            <TextBlock x:Name="Custom1ValueText" Style="{StaticResource SliderValueTextStyle}" Text="128" />
-                                        </Grid>
-                                        <Slider x:Name="Custom1Slider" Minimum="0" Maximum="255" StepFrequency="1"
-                                                    ValueChanged="Custom1Slider_ValueChanged" />
-                                    </StackPanel>
-
-                                    <StackPanel x:Name="Custom2Panel" Spacing="8" Visibility="Collapsed">
-                                        <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="60" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock x:Name="Custom2Label" Text="Custom 2" Style="{StaticResource SliderLabelTextStyle}" />
-                                            <TextBlock x:Name="Custom2ValueText" Style="{StaticResource SliderValueTextStyle}" Text="128" />
-                                        </Grid>
-                                        <Slider x:Name="Custom2Slider" Minimum="0" Maximum="255" StepFrequency="1"
-                                                    ValueChanged="Custom2Slider_ValueChanged" />
-                                    </StackPanel>
-
-                                    <StackPanel x:Name="Custom3Panel" Spacing="8" Visibility="Collapsed">
-                                        <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="60" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock x:Name="Custom3Label" Text="Custom 3" Style="{StaticResource SliderLabelTextStyle}" />
-                                            <TextBlock x:Name="Custom3ValueText" Style="{StaticResource SliderValueTextStyle}" Text="0" />
-                                        </Grid>
-                                        <Slider x:Name="Custom3Slider" Minimum="0" Maximum="31" StepFrequency="1"
-                                                    ValueChanged="Custom3Slider_ValueChanged" />
-                                    </StackPanel>
-
-                                    <StackPanel x:Name="CheckboxesPanel" Orientation="Horizontal" Spacing="16">
-                                        <CheckBox x:Name="Check1CheckBox" Content="Opcja 1" Visibility="Collapsed" Checked="CheckBox_Changed" Unchecked="CheckBox_Changed" />
-                                        <CheckBox x:Name="Check2CheckBox" Content="Opcja 2" Visibility="Collapsed" Checked="CheckBox_Changed" Unchecked="CheckBox_Changed" />
-                                        <CheckBox x:Name="Check3CheckBox" Content="Opcja 3" Visibility="Collapsed" Checked="CheckBox_Changed" Unchecked="CheckBox_Changed" />
-                                    </StackPanel>
-
-                                    <TextBlock Text="Paleta kolorów" FontWeight="SemiBold" />
-                                    <ComboBox x:Name="WledPaletteComboBox"
-                                                  HorizontalAlignment="Stretch"
-                                                  PlaceholderText="Wybierz paletę..."
-                                                  DropDownOpened="PaletteComboBox_DropDownOpened"
-                                                  SelectionChanged="WledPaletteComboBox_SelectionChanged" />
-                                    <TextBlock
-                                            Text="Zestaw kolorów używany przez efekty gradientowe (ignorowane przez efekty jednokolorowe)."
-                                            Style="{StaticResource SectionSubTextStyle}" />
-
-                                    <TextBlock Text="Kolor podstawowy" FontWeight="SemiBold" />
-                                    <TextBlock
-                                            Text="Główny kolor używany przez efekt (dla efektów jednokolorowych to jedyny używany kolor)."
-                                            Style="{StaticResource SectionSubTextStyle}" />
-                                    <Button x:Name="EffectPrimaryColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
-                                        <Button.Flyout>
-                                            <Flyout Placement="Bottom">
-                                                <ColorPicker x:Name="EffectPrimaryColorPicker"
-                                                                 ColorChanged="EffectPrimaryColorPicker_ColorChanged"
-                                                                 IsAlphaEnabled="False"
-                                                                 IsMoreButtonVisible="False" />
-                                            </Flyout>
-                                        </Button.Flyout>
-                                    </Button>
-
-                                    <TextBlock Text="Kolor dodatkowy" FontWeight="SemiBold" />
-                                    <TextBlock
-                                            Text="Drugi kolor używany w efektach dwukolorowych/gradientowych. Ignorowany przez wiele efektów jednokolorowych."
-                                            Style="{StaticResource SectionSubTextStyle}" />
-                                    <Button x:Name="EffectSecondaryColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
-                                        <Button.Flyout>
-                                            <Flyout Placement="Bottom">
-                                                <ColorPicker x:Name="EffectSecondaryColorPicker"
-                                                                 ColorChanged="EffectSecondaryColorPicker_ColorChanged"
-                                                                 IsAlphaEnabled="False"
-                                                                 IsMoreButtonVisible="False" />
-                                            </Flyout>
-                                        </Button.Flyout>
-                                    </Button>
-
-                                    <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="60" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Jasność" Style="{StaticResource SliderLabelTextStyle}" />
-                                        <TextBlock x:Name="EffectBrightnessValueText" Style="{StaticResource SliderValueTextStyle}" Text="255" />
-                                    </Grid>
-                                    <Slider x:Name="EffectBrightnessSlider"
-                                                Minimum="0" Maximum="255" StepFrequency="1"
-                                                ValueChanged="EffectBrightnessSlider_ValueChanged" />
-                                    <TextBlock
-                                            Text="Ogólna jasność diod podczas wyświetlania efektu."
-                                            Style="{StaticResource SectionSubTextStyle}" />
-
-                                    <Button x:Name="RefreshEffectsButton" Content="Odśwież listę efektów" Click="RefreshEffectsButton_Click" HorizontalAlignment="Left" />
-                                </StackPanel>
-
-                                <StackPanel x:Name="StaticColorPanel" Spacing="8" Visibility="Collapsed">
-                                    <TextBlock Text="Kolor stały" FontWeight="SemiBold" />
-                                    <TextBlock
+                        <Border x:Name="StaticColorCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                            <StackPanel x:Name="StaticColorPanel" Spacing="8" Visibility="Collapsed">
+                                <TextBlock Text="Kolor stały" Style="{StaticResource SectionHeaderTextStyle}" />
+                                <TextBlock
                                             Style="{StaticResource SectionSubTextStyle}"
                                             TextWrapping="Wrap"
                                             Text="Wybierz kolor - diody zmieniają się na żywo." />
 
-                                    <!-- Selektor koloru widoczny od razu w kaflu (wcześniej był schowany we Flyout
+                                <!-- Selektor koloru widoczny od razu w kaflu (wcześniej był schowany we Flyout
                                              otwieranym z przycisku-próbki). -->
-                                    <ColorPicker
+                                <ColorPicker
                                             x:Name="StaticColorPicker"
                                             ColorChanged="StaticColorPicker_ColorChanged"
                                             IsAlphaEnabled="False"
@@ -276,266 +138,421 @@
                                             IsHexInputVisible="True"
                                             HorizontalAlignment="Left" />
 
-                                    <!-- Przycisk-próbka pozostaje w drzewie (kod strony ustawia jego tło), ale nie jest
+                                <!-- Przycisk-próbka pozostaje w drzewie (kod strony ustawia jego tło), ale nie jest
                                              już potrzebny do otwierania selektora. -->
-                                    <Button x:Name="StaticColorSwatchButton"
+                                <Button x:Name="StaticColorSwatchButton"
                                                 Style="{StaticResource ColorSwatchButtonStyle}"
                                                 Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="WledEffectsCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                            <StackPanel x:Name="WledEffectsPanel" Spacing="12" Visibility="Collapsed">
+                                <TextBlock Text="Wybierz efekt WLED" Style="{StaticResource SectionHeaderTextStyle}" />
+
+                                <ComboBox x:Name="WledEffectComboBox"
+                                                  HorizontalAlignment="Stretch"
+                                                  PlaceholderText="Wczytywanie efektów..."
+                                                  DropDownOpened="EffectComboBox_DropDownOpened"
+                                                  SelectionChanged="WledEffectComboBox_SelectionChanged" />
+
+                                <TextBlock
+                                            Text="Lista efektów wczytywana bezpośrednio z urządzenia WLED. Wybór natychmiast uruchamia efekt na diodach."
+                                            Style="{StaticResource SectionSubTextStyle}" />
+
+                                <controls:InfoBar x:Name="Matrix2DWarningBar"
+                                                 IsOpen="False"
+                                                 IsClosable="False"
+                                                 Severity="Warning"
+                                                 Title="Efekt wymaga matrycy 2D"
+                                                 Message="Ten efekt może wyglądać niepoprawnie na zwykłym pasku LED." />
+
+                                <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="60" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Prędkość animacji" Style="{StaticResource SliderLabelTextStyle}" />
+                                    <TextBlock x:Name="EffectSpeedValueText" Style="{StaticResource SliderValueTextStyle}" Text="128" />
+                                </Grid>
+                                <Slider x:Name="EffectSpeedSlider" Minimum="0" Maximum="255" StepFrequency="1"
+                                                ValueChanged="EffectSpeedSlider_ValueChanged" />
+                                <TextBlock
+                                            Text="Jak szybko zmienia się animacja efektu (0 = bardzo wolno, 255 = bardzo szybko)."
+                                            Style="{StaticResource SectionSubTextStyle}" />
+
+                                <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="60" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Intensywność" Style="{StaticResource SliderLabelTextStyle}" />
+                                    <TextBlock x:Name="EffectIntensityValueText" Style="{StaticResource SliderValueTextStyle}" Text="128" />
+                                </Grid>
+                                <Slider x:Name="EffectIntensitySlider" Minimum="0" Maximum="255" StepFrequency="1"
+                                                ValueChanged="EffectIntensitySlider_ValueChanged" />
+                                <TextBlock
+                                            Text="Nasycenie/wyrazistość efektu - znaczenie zależy od wybranego efektu (np. gęstość iskier, szerokość paska)."
+                                            Style="{StaticResource SectionSubTextStyle}" />
+
+                                <StackPanel x:Name="Custom1Panel" Spacing="8" Visibility="Collapsed">
+                                    <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="Custom1Label" Text="Custom 1" Style="{StaticResource SliderLabelTextStyle}" />
+                                        <TextBlock x:Name="Custom1ValueText" Style="{StaticResource SliderValueTextStyle}" Text="128" />
+                                    </Grid>
+                                    <Slider x:Name="Custom1Slider" Minimum="0" Maximum="255" StepFrequency="1"
+                                                    ValueChanged="Custom1Slider_ValueChanged" />
                                 </StackPanel>
 
-                                <StackPanel x:Name="AudioReactivePanel" Spacing="12" Visibility="Collapsed">
-                                    <TextBlock Text="Efekt audio-reaktywny" FontWeight="SemiBold" />
+                                <StackPanel x:Name="Custom2Panel" Spacing="8" Visibility="Collapsed">
+                                    <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="Custom2Label" Text="Custom 2" Style="{StaticResource SliderLabelTextStyle}" />
+                                        <TextBlock x:Name="Custom2ValueText" Style="{StaticResource SliderValueTextStyle}" Text="128" />
+                                    </Grid>
+                                    <Slider x:Name="Custom2Slider" Minimum="0" Maximum="255" StepFrequency="1"
+                                                    ValueChanged="Custom2Slider_ValueChanged" />
+                                </StackPanel>
 
-                                    <TextBlock
+                                <StackPanel x:Name="Custom3Panel" Spacing="8" Visibility="Collapsed">
+                                    <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="Custom3Label" Text="Custom 3" Style="{StaticResource SliderLabelTextStyle}" />
+                                        <TextBlock x:Name="Custom3ValueText" Style="{StaticResource SliderValueTextStyle}" Text="0" />
+                                    </Grid>
+                                    <Slider x:Name="Custom3Slider" Minimum="0" Maximum="31" StepFrequency="1"
+                                                    ValueChanged="Custom3Slider_ValueChanged" />
+                                </StackPanel>
+
+                                <StackPanel x:Name="CheckboxesPanel" Orientation="Horizontal" Spacing="16">
+                                    <CheckBox x:Name="Check1CheckBox" Content="Opcja 1" Visibility="Collapsed" Checked="CheckBox_Changed" Unchecked="CheckBox_Changed" />
+                                    <CheckBox x:Name="Check2CheckBox" Content="Opcja 2" Visibility="Collapsed" Checked="CheckBox_Changed" Unchecked="CheckBox_Changed" />
+                                    <CheckBox x:Name="Check3CheckBox" Content="Opcja 3" Visibility="Collapsed" Checked="CheckBox_Changed" Unchecked="CheckBox_Changed" />
+                                </StackPanel>
+
+                                <TextBlock Text="Paleta kolorów" FontWeight="SemiBold" />
+                                <ComboBox x:Name="WledPaletteComboBox"
+                                                  HorizontalAlignment="Stretch"
+                                                  PlaceholderText="Wybierz paletę..."
+                                                  DropDownOpened="PaletteComboBox_DropDownOpened"
+                                                  SelectionChanged="WledPaletteComboBox_SelectionChanged" />
+                                <TextBlock
+                                            Text="Zestaw kolorów używany przez efekty gradientowe (ignorowane przez efekty jednokolorowe)."
+                                            Style="{StaticResource SectionSubTextStyle}" />
+
+                                <TextBlock Text="Kolor podstawowy" FontWeight="SemiBold" />
+                                <TextBlock
+                                            Text="Główny kolor używany przez efekt (dla efektów jednokolorowych to jedyny używany kolor)."
+                                            Style="{StaticResource SectionSubTextStyle}" />
+                                <Button x:Name="EffectPrimaryColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
+                                    <Button.Flyout>
+                                        <Flyout Placement="Bottom">
+                                            <ColorPicker x:Name="EffectPrimaryColorPicker"
+                                                                 ColorChanged="EffectPrimaryColorPicker_ColorChanged"
+                                                                 IsAlphaEnabled="False"
+                                                                 IsMoreButtonVisible="False" />
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+
+                                <TextBlock Text="Kolor dodatkowy" FontWeight="SemiBold" />
+                                <TextBlock
+                                            Text="Drugi kolor używany w efektach dwukolorowych/gradientowych. Ignorowany przez wiele efektów jednokolorowych."
+                                            Style="{StaticResource SectionSubTextStyle}" />
+                                <Button x:Name="EffectSecondaryColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
+                                    <Button.Flyout>
+                                        <Flyout Placement="Bottom">
+                                            <ColorPicker x:Name="EffectSecondaryColorPicker"
+                                                                 ColorChanged="EffectSecondaryColorPicker_ColorChanged"
+                                                                 IsAlphaEnabled="False"
+                                                                 IsMoreButtonVisible="False" />
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+
+                                <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="60" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Jasność" Style="{StaticResource SliderLabelTextStyle}" />
+                                    <TextBlock x:Name="EffectBrightnessValueText" Style="{StaticResource SliderValueTextStyle}" Text="255" />
+                                </Grid>
+                                <Slider x:Name="EffectBrightnessSlider"
+                                                Minimum="0" Maximum="255" StepFrequency="1"
+                                                ValueChanged="EffectBrightnessSlider_ValueChanged" />
+                                <TextBlock
+                                            Text="Ogólna jasność diod podczas wyświetlania efektu."
+                                            Style="{StaticResource SectionSubTextStyle}" />
+
+                                <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="RefreshEffectsButton" Content="Odśwież listę efektów" Click="RefreshEffectsButton_Click" HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="AudioReactiveCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                            <StackPanel x:Name="AudioReactivePanel" Spacing="12" Visibility="Collapsed">
+                                <TextBlock Text="Efekt audio-reaktywny" Style="{StaticResource SectionHeaderTextStyle}" />
+
+                                <TextBlock
                                             Style="{StaticResource SectionSubTextStyle}"
                                             Text="Żródło dźwięku: system (WASAPI loopback). Zestaw efektów inspirowany LedFx." />
 
-                                    <!-- Wybór efektu audio: lista rozwijana zamiast 12 przycisków radiowych. Opis wybranego
+                                <!-- Wybór efektu audio: lista rozwijana zamiast 12 przycisków radiowych. Opis wybranego
                                              efektu pokazuje się pod listą. Presety zapisują efekt razem z pełną konfiguracją. -->
-                                    <ComboBox x:Name="AudioEffectComboBox"
+                                <ComboBox x:Name="AudioEffectComboBox"
                                                   Header="Efekt"
                                                   HorizontalAlignment="Stretch"
                                                   SelectionChanged="AudioEffectComboBox_SelectionChanged">
-                                        <ComboBoxItem Content="VU Meter" Tag="VuMeter" />
-                                        <ComboBoxItem Content="Spectrum Bar" Tag="SpectrumBar" />
-                                        <ComboBoxItem Content="Beat Pulse" Tag="BeatPulse" />
-                                        <ComboBoxItem Content="Energy" Tag="Energy" />
-                                        <ComboBoxItem Content="Wave" Tag="Wave" />
-                                        <ComboBoxItem Content="Bass Strobe" Tag="BassStrobe" />
-                                        <ComboBoxItem Content="Multi Color Spectrum" Tag="MultiColorSpectrum" />
-                                        <ComboBoxItem Content="Bar" Tag="Bar" />
-                                        <ComboBoxItem Content="Scroll" Tag="Scroll" />
-                                        <ComboBoxItem Content="Fade" Tag="Fade" />
-                                        <ComboBoxItem Content="Blocks" Tag="Blocks" />
-                                        <ComboBoxItem Content="Wavelength" Tag="Wavelength" />
-                                    </ComboBox>
+                                    <ComboBoxItem Content="VU Meter" Tag="VuMeter" />
+                                    <ComboBoxItem Content="Spectrum Bar" Tag="SpectrumBar" />
+                                    <ComboBoxItem Content="Beat Pulse" Tag="BeatPulse" />
+                                    <ComboBoxItem Content="Energy" Tag="Energy" />
+                                    <ComboBoxItem Content="Wave" Tag="Wave" />
+                                    <ComboBoxItem Content="Bass Strobe" Tag="BassStrobe" />
+                                    <ComboBoxItem Content="Multi Color Spectrum" Tag="MultiColorSpectrum" />
+                                    <ComboBoxItem Content="Bar" Tag="Bar" />
+                                    <ComboBoxItem Content="Scroll" Tag="Scroll" />
+                                    <ComboBoxItem Content="Fade" Tag="Fade" />
+                                    <ComboBoxItem Content="Blocks" Tag="Blocks" />
+                                    <ComboBoxItem Content="Wavelength" Tag="Wavelength" />
+                                </ComboBox>
 
-                                    <TextBlock x:Name="AudioEffectDescriptionText"
+                                <TextBlock x:Name="AudioEffectDescriptionText"
                                                    Style="{StaticResource SectionSubTextStyle}"
                                                    TextWrapping="Wrap" />
 
-                                    <Grid ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
 
-                                        <ComboBox x:Name="AudioPresetComboBox"
+                                    <ComboBox x:Name="AudioPresetComboBox"
                                                       Grid.Column="0"
                                                       HorizontalAlignment="Stretch"
                                                       PlaceholderText="Presety ustawień audio"
                                                       SelectionChanged="AudioPresetComboBox_SelectionChanged" />
 
-                                        <Button x:Name="SaveAudioPresetButton"
+                                    <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="SaveAudioPresetButton"
                                                     Grid.Column="1"
                                                     Content="Zapisz jako preset"
                                                     Click="SaveAudioPresetButton_Click" />
 
-                                        <Button x:Name="DeleteAudioPresetButton"
+                                    <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="DeleteAudioPresetButton"
                                                     Grid.Column="2"
                                                     Content="Usuń"
                                                     IsEnabled="False"
                                                     Click="DeleteAudioPresetButton_Click" />
-                                    </Grid>
+                                </Grid>
 
-                                    <!-- Rozwijany panel konfiguracji - pod radiobuttonami wyboru efektu, zgodnie
+                                <!-- Rozwijany panel konfiguracji - pod radiobuttonami wyboru efektu, zgodnie
                                              z ustaloną lokalizacją UI (nie osobna strona). Expander z Fluent Design
                                              (zaokrąglone rogi, natywna animacja rozwijania) zamiast ręcznego przetaczania
                                              Visibility, żeby zachować spójność z resztą aplikacji Windows 11. -->
-                                    <controls:Expander x:Name="AudioReactiveConfigExpander"
+                                <controls:Expander x:Name="AudioReactiveConfigExpander"
                                                             Header="Konfiguracja efektu"
                                                             HorizontalAlignment="Stretch"
                                                             HorizontalContentAlignment="Stretch"
                                                             IsExpanded="False">
-                                        <StackPanel Spacing="12" Padding="4,8,4,4">
+                                    <StackPanel Spacing="12" Padding="4,8,4,4">
 
-                                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="60" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Czułość (Sensitivity)" Style="{StaticResource SliderLabelTextStyle}" />
-                                                <TextBlock x:Name="AudioSensitivityValueText" Style="{StaticResource SliderValueTextStyle}" Text="1.0" />
-                                            </Grid>
-                                            <Slider x:Name="AudioSensitivitySlider" Minimum="0.1" Maximum="5.0" StepFrequency="0.1"
+                                        <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="60" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Czułość (Sensitivity)" Style="{StaticResource SliderLabelTextStyle}" />
+                                            <TextBlock x:Name="AudioSensitivityValueText" Style="{StaticResource SliderValueTextStyle}" Text="1.0" />
+                                        </Grid>
+                                        <Slider x:Name="AudioSensitivitySlider" Minimum="0.1" Maximum="5.0" StepFrequency="0.1"
                                                         ValueChanged="AudioSensitivitySlider_ValueChanged" />
-                                            <TextBlock
+                                        <TextBlock
                                                     Text="Wzmocnienie sygnału audio przed analizą - zwiększ, jeśli efekt jest zbyt słaby przy niskiej głośności systemowej."
                                                     Style="{StaticResource SectionSubTextStyle}" />
 
-                                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="60" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Szybkość zanikania (Decay)" Style="{StaticResource SliderLabelTextStyle}" />
-                                                <TextBlock x:Name="AudioDecayValueText" Style="{StaticResource SliderValueTextStyle}" Text="0.90" />
-                                            </Grid>
-                                            <Slider x:Name="AudioDecaySlider" Minimum="0.50" Maximum="0.995" StepFrequency="0.005"
+                                        <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="60" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Szybkość zanikania (Decay)" Style="{StaticResource SliderLabelTextStyle}" />
+                                            <TextBlock x:Name="AudioDecayValueText" Style="{StaticResource SliderValueTextStyle}" Text="0.90" />
+                                        </Grid>
+                                        <Slider x:Name="AudioDecaySlider" Minimum="0.50" Maximum="0.995" StepFrequency="0.005"
                                                         ValueChanged="AudioDecaySlider_ValueChanged" />
-                                            <TextBlock
+                                        <TextBlock
                                                     Text="Jak szybko gasną błyski/pulsy (Beat Pulse, Bass Strobe) - niżej = dłuższe wygaszanie."
                                                     Style="{StaticResource SectionSubTextStyle}" />
 
-                                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="60" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Próg wykrycia beatu" Style="{StaticResource SliderLabelTextStyle}" />
-                                                <TextBlock x:Name="AudioBeatThresholdValueText" Style="{StaticResource SliderValueTextStyle}" Text="0.22" />
-                                            </Grid>
-                                            <Slider x:Name="AudioBeatThresholdSlider" Minimum="0.01" Maximum="1.0" StepFrequency="0.01"
+                                        <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="60" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Próg wykrycia beatu" Style="{StaticResource SliderLabelTextStyle}" />
+                                            <TextBlock x:Name="AudioBeatThresholdValueText" Style="{StaticResource SliderValueTextStyle}" Text="0.22" />
+                                        </Grid>
+                                        <Slider x:Name="AudioBeatThresholdSlider" Minimum="0.01" Maximum="1.0" StepFrequency="0.01"
                                                         ValueChanged="AudioBeatThresholdSlider_ValueChanged" />
-                                            <TextBlock
+                                        <TextBlock
                                                     Text="Jak duży skok energii basu jest wymagany, by uznać go za uderzenie rytmu - niżej = częstsze wykrycia."
                                                     Style="{StaticResource SectionSubTextStyle}" />
 
-                                            <TextBlock Text="Kolor podstawowy (Primary)" FontWeight="SemiBold" />
-                                            <Button x:Name="AudioPrimaryColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
-                                                <Button.Flyout>
-                                                    <Flyout Placement="Bottom">
-                                                        <ColorPicker
+                                        <TextBlock Text="Kolor podstawowy (Primary)" FontWeight="SemiBold" />
+                                        <Button x:Name="AudioPrimaryColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
+                                            <Button.Flyout>
+                                                <Flyout Placement="Bottom">
+                                                    <ColorPicker
                                                                 x:Name="AudioPrimaryColorPicker"
                                                                 ColorChanged="AudioReactiveColorPicker_ColorChanged"
                                                                 IsAlphaEnabled="False"
                                                                 IsMoreButtonVisible="False" />
-                                                    </Flyout>
-                                                </Button.Flyout>
-                                            </Button>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
 
-                                            <TextBlock Text="Kolor dodatkowy (Secondary)" FontWeight="SemiBold" />
-                                            <TextBlock
+                                        <TextBlock Text="Kolor dodatkowy (Secondary)" FontWeight="SemiBold" />
+                                        <TextBlock
                                                     Text="Używany jako tło/drugi biegun gradientu w Energy, Wave i Bass Strobe."
                                                     Style="{StaticResource SectionSubTextStyle}" />
-                                            <Button x:Name="AudioSecondaryColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
-                                                <Button.Flyout>
-                                                    <Flyout Placement="Bottom">
-                                                        <ColorPicker
+                                        <Button x:Name="AudioSecondaryColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
+                                            <Button.Flyout>
+                                                <Flyout Placement="Bottom">
+                                                    <ColorPicker
                                                                 x:Name="AudioSecondaryColorPicker"
                                                                 ColorChanged="AudioReactiveColorPicker_ColorChanged"
                                                                 IsAlphaEnabled="False"
                                                                 IsMoreButtonVisible="False" />
-                                                    </Flyout>
-                                                </Button.Flyout>
-                                            </Button>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
 
-                                            <!-- Fade Smoothing - widoczny tylko dla trybu Fade; steruje jak "wolno
+                                        <!-- Fade Smoothing - widoczny tylko dla trybu Fade; steruje jak "wolno
                                                      oddycha" wygładzona głośność (EMA) zamiast surowego RMS. -->
-                                            <StackPanel x:Name="AudioFadeSmoothingPanel" Spacing="8" Visibility="Collapsed">
-                                                <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="60" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="Wygładzanie (Fade)" Style="{StaticResource SliderLabelTextStyle}" />
-                                                    <TextBlock x:Name="AudioFadeSmoothingValueText" Style="{StaticResource SliderValueTextStyle}" Text="0.85" />
-                                                </Grid>
-                                                <Slider x:Name="AudioFadeSmoothingSlider" Minimum="0.0" Maximum="0.99" StepFrequency="0.01"
+                                        <StackPanel x:Name="AudioFadeSmoothingPanel" Spacing="8" Visibility="Collapsed">
+                                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="60" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Wygładzanie (Fade)" Style="{StaticResource SliderLabelTextStyle}" />
+                                                <TextBlock x:Name="AudioFadeSmoothingValueText" Style="{StaticResource SliderValueTextStyle}" Text="0.85" />
+                                            </Grid>
+                                            <Slider x:Name="AudioFadeSmoothingSlider" Minimum="0.0" Maximum="0.99" StepFrequency="0.01"
                                                             ValueChanged="AudioFadeSmoothingSlider_ValueChanged" />
-                                                <TextBlock
+                                            <TextBlock
                                                         Text="Wyżej = wolniejsze, bardziej płynne 'oddychanie' jasnością - niżej = zachowanie bliższe efektowi Energy."
                                                         Style="{StaticResource SectionSubTextStyle}" />
-                                            </StackPanel>
+                                        </StackPanel>
 
-                                            <!-- Blocks Count - widoczny tylko dla trybu Blocks; liczba losowanych bloków
+                                        <!-- Blocks Count - widoczny tylko dla trybu Blocks; liczba losowanych bloków
                                                      kolorów przelosowywanych na każdym wykrytym beacie. -->
-                                            <StackPanel x:Name="AudioBlocksCountPanel" Spacing="8" Visibility="Collapsed">
-                                                <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="60" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="Liczba bloków" Style="{StaticResource SliderLabelTextStyle}" />
-                                                    <TextBlock x:Name="AudioBlocksCountValueText" Style="{StaticResource SliderValueTextStyle}" Text="6" />
-                                                </Grid>
-                                                <Slider x:Name="AudioBlocksCountSlider" Minimum="2" Maximum="20" StepFrequency="1"
+                                        <StackPanel x:Name="AudioBlocksCountPanel" Spacing="8" Visibility="Collapsed">
+                                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="60" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Liczba bloków" Style="{StaticResource SliderLabelTextStyle}" />
+                                                <TextBlock x:Name="AudioBlocksCountValueText" Style="{StaticResource SliderValueTextStyle}" Text="6" />
+                                            </Grid>
+                                            <Slider x:Name="AudioBlocksCountSlider" Minimum="2" Maximum="20" StepFrequency="1"
                                                             ValueChanged="AudioBlocksCountSlider_ValueChanged" />
-                                                <TextBlock
+                                            <TextBlock
                                                         Text="Więcej bloków = drobniejszy, bardziej 'poszatkowany' wzorzec kolorów na pasku."
                                                         Style="{StaticResource SectionSubTextStyle}" />
-                                            </StackPanel>
+                                        </StackPanel>
 
-                                            <!-- Wavelength Speed - widoczny tylko dla trybu Wavelength; bazowa prędkość
+                                        <!-- Wavelength Speed - widoczny tylko dla trybu Wavelength; bazowa prędkość
                                                      przepływu gradientu tęczowego, przyspieszana dodatkowo głośnością. -->
-                                            <StackPanel x:Name="AudioWavelengthSpeedPanel" Spacing="8" Visibility="Collapsed">
-                                                <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="60" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="Prędkość (Wavelength)" Style="{StaticResource SliderLabelTextStyle}" />
-                                                    <TextBlock x:Name="AudioWavelengthSpeedValueText" Style="{StaticResource SliderValueTextStyle}" Text="0.15" />
-                                                </Grid>
-                                                <Slider x:Name="AudioWavelengthSpeedSlider" Minimum="0.0" Maximum="1.0" StepFrequency="0.01"
+                                        <StackPanel x:Name="AudioWavelengthSpeedPanel" Spacing="8" Visibility="Collapsed">
+                                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="60" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Prędkość (Wavelength)" Style="{StaticResource SliderLabelTextStyle}" />
+                                                <TextBlock x:Name="AudioWavelengthSpeedValueText" Style="{StaticResource SliderValueTextStyle}" Text="0.15" />
+                                            </Grid>
+                                            <Slider x:Name="AudioWavelengthSpeedSlider" Minimum="0.0" Maximum="1.0" StepFrequency="0.01"
                                                             ValueChanged="AudioWavelengthSpeedSlider_ValueChanged" />
-                                                <TextBlock
+                                            <TextBlock
                                                         Text="Bazowa prędkość przepływu gradientu tęczowego w ciszy - głośność dodatkowo go przyspiesza."
                                                         Style="{StaticResource SectionSubTextStyle}" />
-                                            </StackPanel>
+                                        </StackPanel>
 
-                                            <!-- Kolory per-pasmo - widoczne tylko dla Multi Color Spectrum, analogicznie
+                                        <!-- Kolory per-pasmo - widoczne tylko dla Multi Color Spectrum, analogicznie
                                                      do Custom1Panel/Custom2Panel/Custom3Panel w panelu WLED Effects. Układ
                                                      poziomy (Orientation=Horizontal) - trzy małe swatche w jednym wierszu
                                                      zamiast trzech pełnowymiarowych ColorPickerów ułożonych jeden pod drugim. -->
-                                            <StackPanel x:Name="AudioBandColorsPanel" Spacing="8" Visibility="Collapsed">
-                                                <StackPanel Orientation="Horizontal" Spacing="20">
-                                                    <StackPanel Spacing="6">
-                                                        <TextBlock Text="Bas (Bass)" Style="{StaticResource CaptionTextStyle}" />
-                                                        <Button x:Name="AudioBassColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
-                                                            <Button.Flyout>
-                                                                <Flyout Placement="Bottom">
-                                                                    <ColorPicker
+                                        <StackPanel x:Name="AudioBandColorsPanel" Spacing="8" Visibility="Collapsed">
+                                            <StackPanel Orientation="Horizontal" Spacing="20">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="Bas (Bass)" Style="{StaticResource CaptionTextStyle}" />
+                                                    <Button x:Name="AudioBassColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
+                                                        <Button.Flyout>
+                                                            <Flyout Placement="Bottom">
+                                                                <ColorPicker
                                                                             x:Name="AudioBassColorPicker"
                                                                             ColorChanged="AudioReactiveColorPicker_ColorChanged"
                                                                             IsAlphaEnabled="False"
                                                                             IsMoreButtonVisible="False" />
-                                                                </Flyout>
-                                                            </Button.Flyout>
-                                                        </Button>
-                                                    </StackPanel>
+                                                            </Flyout>
+                                                        </Button.Flyout>
+                                                    </Button>
+                                                </StackPanel>
 
-                                                    <StackPanel Spacing="6">
-                                                        <TextBlock Text="Średnie (Mid)" Style="{StaticResource CaptionTextStyle}" />
-                                                        <Button x:Name="AudioMidColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
-                                                            <Button.Flyout>
-                                                                <Flyout Placement="Bottom">
-                                                                    <ColorPicker
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="Średnie (Mid)" Style="{StaticResource CaptionTextStyle}" />
+                                                    <Button x:Name="AudioMidColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
+                                                        <Button.Flyout>
+                                                            <Flyout Placement="Bottom">
+                                                                <ColorPicker
                                                                             x:Name="AudioMidColorPicker"
                                                                             ColorChanged="AudioReactiveColorPicker_ColorChanged"
                                                                             IsAlphaEnabled="False"
                                                                             IsMoreButtonVisible="False" />
-                                                                </Flyout>
-                                                            </Button.Flyout>
-                                                        </Button>
-                                                    </StackPanel>
+                                                            </Flyout>
+                                                        </Button.Flyout>
+                                                    </Button>
+                                                </StackPanel>
 
-                                                    <StackPanel Spacing="6">
-                                                        <TextBlock Text="Wysokie (Treble)" Style="{StaticResource CaptionTextStyle}" />
-                                                        <Button x:Name="AudioTrebleColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
-                                                            <Button.Flyout>
-                                                                <Flyout Placement="Bottom">
-                                                                    <ColorPicker
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="Wysokie (Treble)" Style="{StaticResource CaptionTextStyle}" />
+                                                    <Button x:Name="AudioTrebleColorSwatchButton" Style="{StaticResource ColorSwatchButtonStyle}">
+                                                        <Button.Flyout>
+                                                            <Flyout Placement="Bottom">
+                                                                <ColorPicker
                                                                             x:Name="AudioTrebleColorPicker"
                                                                             ColorChanged="AudioReactiveColorPicker_ColorChanged"
                                                                             IsAlphaEnabled="False"
                                                                             IsMoreButtonVisible="False" />
-                                                                </Flyout>
-                                                            </Button.Flyout>
-                                                        </Button>
-                                                    </StackPanel>
+                                                            </Flyout>
+                                                        </Button.Flyout>
+                                                    </Button>
                                                 </StackPanel>
                                             </StackPanel>
                                         </StackPanel>
-                                    </controls:Expander>
+                                    </StackPanel>
+                                </controls:Expander>
 
-                                    <!-- Zaawansowane ustawienia audio (pasma, dynamika, układ, jasność i parametry
+                                <!-- Zaawansowane ustawienia audio (pasma, dynamika, układ, jasność i parametry
                                              wybranego efektu) - kontrolki budowane w kodzie (DashboardPage.Audio.cs). -->
-                                    <StackPanel x:Name="AudioAdvancedHost" Spacing="8" />
-                                </StackPanel>
+                                <StackPanel x:Name="AudioAdvancedHost" Spacing="8" />
                             </StackPanel>
                         </Border>
+
                         <Border x:Name="EngineStatusCard" Style="{StaticResource CardStyle}">
                             <StackPanel Spacing="10">
                                 <TextBlock
@@ -644,13 +661,13 @@
                                                             FontWeight="SemiBold"
                                                             TextTrimming="CharacterEllipsis" />
 
-                                                    <Button
+                                                    <Button Style="{StaticResource MaterialTonalButtonStyle}"
                                                             Grid.Column="1"
                                                             Content="Uruchom"
                                                             Tag="{x:Bind SceneId}"
                                                             Click="RunSceneButton_Click" />
 
-                                                    <Button
+                                                    <Button Style="{StaticResource MaterialTonalButtonStyle}"
                                                             Grid.Column="2"
                                                             Content="Usuń"
                                                             Tag="{x:Bind SceneId}"
@@ -687,7 +704,7 @@
                                               SelectionChanged="WledPresetComboBox_SelectionChanged" />
 
                                 <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <Button x:Name="LoadPresetsButton"
+                                    <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="LoadPresetsButton"
                                                 Content="Wczytaj presety"
                                                 Click="LoadPresetsButton_Click" />
 

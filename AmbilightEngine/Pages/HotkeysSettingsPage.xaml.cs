@@ -100,12 +100,43 @@ namespace AmbilightEngine.Pages
         public HotkeysSettingsPage()
         {
             InitializeComponent();
+            Loaded += (_, _) => AttachCardLayout();
 
             keyboardHookDelegate = KeyboardHookCallback;
             dispatcherQueue = DispatcherQueue.GetForCurrentThread();
 
             Loaded += HotkeysSettingsPage_Loaded;
             Unloaded += HotkeysSettingsPage_Unloaded;
+        }
+
+        // Karty tej strony są przestawialne i mają zmienianą wielkość (RearrangeableCardHost).
+        // Układ zapisuje się osobno dla każdej strony pod kluczem "Hotkeys".
+        private bool cardLayoutAttached;
+
+        private void AttachCardLayout()
+        {
+            if (cardLayoutAttached)
+            {
+                return;
+            }
+
+            MainWindow? window = (Application.Current as App)?.MainAppWindow;
+
+            if (window is null)
+            {
+                return;
+            }
+
+            cardLayoutAttached = true;
+
+            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+                CardHost,
+                "Hotkeys",
+                window,
+                (nameof(SterowanieAmbilightCard), SterowanieAmbilightCard),
+                (nameof(SwiatloCard), SwiatloCard),
+                (nameof(JasnoscGlownaCard), JasnoscGlownaCard),
+                (nameof(ProfileAplikacjiCard), ProfileAplikacjiCard));
         }
 
         private void HotkeysSettingsPage_Loaded(object sender, RoutedEventArgs e)
@@ -697,7 +728,7 @@ namespace AmbilightEngine.Pages
                 _ => null
             };
         }
-        
+
         private static uint GetCurrentModifierFlags()
         {
             uint modifiers = 0;

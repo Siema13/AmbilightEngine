@@ -13,8 +13,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using WinRT.Interop;
-using AmbilightEngine.Core.Hardware;
-using AmbilightEngine.Core.Models;
 
 namespace AmbilightEngine.Pages;
 
@@ -48,7 +46,25 @@ public sealed partial class DashboardPage : Page
             return;
         }
 
+        // Odstęp między kartami zapewnia siatka, więc domyślny dolny margines stylu karty zerujemy.
+        Border[] dashboardCards =
+        {
+            DisplayModeCard, LivePreviewCard, VideoSyncCard, StaticColorCard, WledEffectsCard,
+            AudioReactiveCard, EngineStatusCard, PerformanceCard, QuickInfoCard, QuickPaletteCard,
+            WledPresetsCard, MasterBrightnessCard
+        };
+
+        foreach (Border dashboardCard in dashboardCards)
+        {
+            dashboardCard.Margin = new Thickness(0);
+        }
+
         DashboardCardHost.RegisterCard(nameof(DisplayModeCard), DisplayModeCard);
+        DashboardCardHost.RegisterCard(nameof(LivePreviewCard), LivePreviewCard);
+        DashboardCardHost.RegisterCard(nameof(VideoSyncCard), VideoSyncCard);
+        DashboardCardHost.RegisterCard(nameof(StaticColorCard), StaticColorCard);
+        DashboardCardHost.RegisterCard(nameof(WledEffectsCard), WledEffectsCard);
+        DashboardCardHost.RegisterCard(nameof(AudioReactiveCard), AudioReactiveCard);
         DashboardCardHost.RegisterCard(nameof(EngineStatusCard), EngineStatusCard);
         DashboardCardHost.RegisterCard(nameof(PerformanceCard), PerformanceCard);
         DashboardCardHost.RegisterCard(nameof(QuickInfoCard), QuickInfoCard);
@@ -66,10 +82,46 @@ public sealed partial class DashboardPage : Page
                 ? sizes
                 : null;
 
+        savedOrder = InsertNewModeCardsIntoSavedOrder(savedOrder);
+
         DashboardCardHost.ApplyInitialLayout(savedOrder, savedSizes);
 
         DashboardCardHost.LayoutChanged -= DashboardCardHost_LayoutChanged;
         DashboardCardHost.LayoutChanged += DashboardCardHost_LayoutChanged;
+    }
+
+    // Zapis układu sprzed rozdzielenia karty "Tryb wyświetlania" nie zna nowych kart (podgląd i
+    // ustawienia trybów). Wstawiamy je zaraz za kartą trybu zamiast na koniec listy, żeby
+    // użytkownik nie musiał ręcznie przywracać układu domyślnego.
+    private static IReadOnlyList<string>? InsertNewModeCardsIntoSavedOrder(IReadOnlyList<string>? savedOrder)
+    {
+        if (savedOrder is null || savedOrder.Count == 0 || savedOrder.Contains(nameof(LivePreviewCard)))
+        {
+            return savedOrder;
+        }
+
+        var order = savedOrder.ToList();
+        int anchorIndex = order.IndexOf(nameof(DisplayModeCard));
+        int insertAt = anchorIndex >= 0 ? anchorIndex + 1 : order.Count;
+
+        string[] newCards =
+        {
+            nameof(LivePreviewCard),
+            nameof(VideoSyncCard),
+            nameof(StaticColorCard),
+            nameof(WledEffectsCard),
+            nameof(AudioReactiveCard)
+        };
+
+        foreach (string cardId in newCards)
+        {
+            if (!order.Contains(cardId))
+            {
+                order.Insert(insertAt++, cardId);
+            }
+        }
+
+        return order;
     }
 
     // Zapisuje nową kolejność kart natychmiast po każdym przeciągnięciu - podobnie jak
@@ -234,12 +286,20 @@ public sealed partial class DashboardPage : Page
         effectApplyCts = null;
     }
 
-    // Opis Video Sync pokazujemy tylko wtedy, gdy ten tryb jest aktywny.
+    // Karty ustawień trybów (Video Sync, Static Color, WLED Effects, Audio Reactive) są osobnymi
+    // kartami - pokazujemy tylko tę, która odpowiada aktywnemu trybowi. Panele wewnątrz kart
+    // przełączają się osobno w ApplyDisplayModeToUi / DisplayModeRadio_Checked, a tu dbamy o to,
+    // żeby nie zostawała pusta ramka karty trybu, który nie jest aktywny.
     private void UpdateVideoSyncPanelVisibility(DisplayMode mode)
     {
-        VideoSyncPanel.Visibility = mode == DisplayMode.VideoSync
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        Visibility Show(bool condition) => condition ? Visibility.Visible : Visibility.Collapsed;
+
+        VideoSyncPanel.Visibility = Show(mode == DisplayMode.VideoSync);
+
+        VideoSyncCard.Visibility = Show(mode == DisplayMode.VideoSync);
+        StaticColorCard.Visibility = Show(mode == DisplayMode.StaticColor);
+        WledEffectsCard.Visibility = Show(mode == DisplayMode.WledEffects);
+        AudioReactiveCard.Visibility = Show(mode == DisplayMode.AudioReactive);
     }
 
     private void ApplyDisplayModeToUi(DisplayMode displayMode)

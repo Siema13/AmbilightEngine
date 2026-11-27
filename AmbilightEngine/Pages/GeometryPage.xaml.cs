@@ -25,7 +25,37 @@ namespace AmbilightEngine.Pages
         public GeometryPage()
         {
             InitializeComponent();
+            Loaded += (_, _) => AttachCardLayout();
             Loaded += GeometryPage_Loaded;
+        }
+
+        // Karty tej strony są przestawialne i mają zmienianą wielkość (RearrangeableCardHost).
+        // Układ zapisuje się osobno dla każdej strony pod kluczem "Geometry".
+        private bool cardLayoutAttached;
+
+        private void AttachCardLayout()
+        {
+            if (cardLayoutAttached)
+            {
+                return;
+            }
+
+            MainWindow? window = (Application.Current as App)?.MainAppWindow;
+
+            if (window is null)
+            {
+                return;
+            }
+
+            cardLayoutAttached = true;
+
+            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+                CardHost,
+                "Geometry",
+                window,
+                (nameof(PodgladRozkladuDiodCard), PodgladRozkladuDiodCard),
+                (nameof(TrybMapowaniaCard), TrybMapowaniaCard),
+                (nameof(UkladNiestandardowyCard), UkladNiestandardowyCard));
         }
 
         private void GeometryPage_Loaded(object sender, RoutedEventArgs e)

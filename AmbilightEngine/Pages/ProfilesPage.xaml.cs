@@ -28,8 +28,37 @@ namespace AmbilightEngine.Pages
         public ProfilesPage()
         {
             InitializeComponent();
+            Loaded += (_, _) => AttachCardLayout();
             Loaded += ProfilesPage_Loaded;
             Unloaded += ProfilesPage_Unloaded;
+        }
+
+        // Karty tej strony są przestawialne i mają zmienianą wielkość (RearrangeableCardHost).
+        // Układ zapisuje się osobno dla każdej strony pod kluczem "Profiles".
+        private bool cardLayoutAttached;
+
+        private void AttachCardLayout()
+        {
+            if (cardLayoutAttached)
+            {
+                return;
+            }
+
+            MainWindow? window = (Application.Current as App)?.MainAppWindow;
+
+            if (window is null)
+            {
+                return;
+            }
+
+            cardLayoutAttached = true;
+
+            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+                CardHost,
+                "Profiles",
+                window,
+                (nameof(ZarzadzanieProfilamiCard), ZarzadzanieProfilamiCard),
+                (nameof(ProfilDomyslnyCard), ProfilDomyslnyCard));
         }
 
         private async void ProfilesPage_Loaded(object sender, RoutedEventArgs e)
