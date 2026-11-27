@@ -323,7 +323,7 @@ namespace AmbilightEngine
             }
             else
             {
-                ThemeService.ApplyTheme(Settings.AccentThemeName, isDarkMode);
+                ThemeService.ApplyTheme(Settings.AccentThemeName, isDarkMode, Settings.UiCardStyle);
             }
 
             UpdateBackdropForCustomTheme(Settings.UseCustomTheme);

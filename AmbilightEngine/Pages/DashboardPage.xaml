@@ -27,7 +27,7 @@
 
         <Style x:Key="DashboardGlassCardStyle" TargetType="Border">
             <Setter Property="Background" Value="{ThemeResource M3SurfaceContainerHighBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource DashboardGlassBorderBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource M3GlassBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="Padding" Value="20" />

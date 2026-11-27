@@ -85,6 +85,7 @@ namespace AmbilightEngine.Pages
                 : Visibility.Collapsed;
 
             UpdateThemeModeButtons();
+            UpdateCardStyleButtons();
             UpdateThemePresetButtons();
             UpdateBackgroundStyleButtons();
             UpdateColorPreviews();
@@ -104,6 +105,7 @@ namespace AmbilightEngine.Pages
             mainWindow.ApplyConfiguredTheme();
 
             UpdateThemeModeButtons();
+            UpdateCardStyleButtons();
             UpdateThemePresetButtons();
             UpdateBackgroundStyleButtons();
         }
@@ -151,10 +153,49 @@ namespace AmbilightEngine.Pages
             UseCustomThemeSwitch.IsOn = false;
             CustomThemePanel.Visibility = Visibility.Collapsed;
 
-            mainWindow.ThemeService.ApplyTheme(themeName, isDarkMode);
+            mainWindow.ThemeService.ApplyTheme(themeName, isDarkMode, mainWindow.Settings.UiCardStyle);
             mainWindow.UpdateBackdropForCustomTheme(false);
 
             UpdateThemePresetButtons();
+        }
+
+        private void CardStyleButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (mainWindow is null || sender is not Button button || button.Tag is not string cardStyle)
+            {
+                return;
+            }
+
+            mainWindow.Settings.UiCardStyle = cardStyle;
+            mainWindow.SettingsService.Save(mainWindow.Settings);
+            mainWindow.ApplyConfiguredTheme();
+            UpdateCardStyleButtons();
+        }
+
+        private void UpdateCardStyleButtons()
+        {
+            if (mainWindow is null)
+            {
+                return;
+            }
+
+            string current = string.IsNullOrWhiteSpace(mainWindow.Settings.UiCardStyle)
+                ? "Frosted"
+                : mainWindow.Settings.UiCardStyle;
+
+            var activeBg = (Brush)Application.Current.Resources["M3PrimaryBrush"];
+            var activeFg = (Brush)Application.Current.Resources["M3OnPrimaryBrush"];
+            var inactiveBg = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            var inactiveFg = (Brush)Application.Current.Resources["M3OnSurfaceVariantBrush"];
+
+            Button[] buttons = { CardStyleFrostedButton, CardStyleSmokedButton, CardStyleGlass3DButton };
+            foreach (Button btn in buttons)
+            {
+                bool active = string.Equals(btn.Tag?.ToString(), current, StringComparison.OrdinalIgnoreCase);
+                btn.Background = active ? activeBg : inactiveBg;
+                btn.Foreground = active ? activeFg : inactiveFg;
+                btn.FontWeight = active ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
+            }
         }
 
         private void UseCustomThemeSwitch_Toggled(object sender, RoutedEventArgs e)

@@ -11,13 +11,10 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Górny pasek zakładek: zawijany WrapPanel, dzięki czemu żadna kategoria
-             nie chowa się za poziomym paskiem przewijania przy mniejszym oknie -->
+        <!-- Górny pasek zakładek: bez twardej linii odcinającej pod spodem -->
         <Border Grid.Row="0"
-                Padding="24,10,24,10"
-                Background="{ThemeResource M3SurfaceContainerBrush}"
-                BorderBrush="{ThemeResource M3CardBorderBrush}"
-                BorderThickness="0,0,0,1">
+                Padding="28,12,28,4"
+                Background="Transparent">
             <controls:WrapPanel x:Name="SettingsTabBar"
                                 HorizontalSpacing="6"
                                 VerticalSpacing="6">

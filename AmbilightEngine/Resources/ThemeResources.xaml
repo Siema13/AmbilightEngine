@@ -109,6 +109,11 @@
         <Setter Property="Foreground" Value="{ThemeResource M3OnSurfaceVariantBrush}" />
     </Style>
 
+    <!-- Usunięcie twardego obramowania i zaokrąglenia wokół treści NavigationView -->
+    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+    <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
+
     <!-- Cień karty i przycisku -->
     <ThemeShadow x:Key="CardShadow" />
 

@@ -218,6 +218,7 @@ namespace AmbilightEngine.Core.SystemState
         public double UiGlassOpacity { get; set; } = 0.28;
         public double UiBackgroundStyleIntensity { get; set; } = 0.72;
         public double UiCardOpacity { get; set; } = 0.45;
+        public string UiCardStyle { get; set; } = "Frosted";
         public string CustomBackgroundStyle { get; set; } = "SoftGradient";
 
         // --- Tryb wyświetlania ---
