@@ -244,7 +244,7 @@ public sealed partial class EffectsStudioWindow : Window
             BrushColorSwatchButton.Background = new SolidColorBrush(currentBrushColor);
 
             DiyEffectLayer layer = GetSelectedLayer();
-            MotionModeComboBox.SelectedIndex = Math.Clamp((int)layer.MotionMode, 0, 21);
+            MotionModeComboBox.SelectedIndex = Math.Clamp((int)layer.MotionMode, 0, 43);
             SpeedSlider.Value = Math.Clamp(layer.Speed, 5, 100);
             SpeedValueText.Text = $"{(int)SpeedSlider.Value}%";
             IntensitySlider.Value = Math.Clamp(layer.Intensity, 10, 100);
@@ -835,7 +835,7 @@ public sealed partial class EffectsStudioWindow : Window
     {
         if (isSyncingUi || workingConfig is null) return;
 
-        GetSelectedLayer().MotionMode = (DiyMotionMode)Math.Clamp(MotionModeComboBox.SelectedIndex, 0, 21);
+        GetSelectedLayer().MotionMode = (DiyMotionMode)Math.Clamp(MotionModeComboBox.SelectedIndex, 0, 43);
         RebuildLayersListUi();
         PushLiveToEngineIfEnabled();
     }

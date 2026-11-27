@@ -171,9 +171,9 @@
 
                         <Border Height="1" Background="#24FFFFFF" Margin="0,2" />
 
-                        <!-- Tryb ruchu wybranej warstwy (22 tryby!) -->
+                        <!-- Tryb ruchu wybranej warstwy (44 tryby) -->
                         <StackPanel Spacing="6">
-                            <TextBlock Text="Animacja wybranej warstwy (22 tryby)" Foreground="White" FontWeight="SemiBold" FontSize="12" />
+                            <TextBlock Text="Animacja wybranej warstwy (44 tryby)" Foreground="White" FontWeight="SemiBold" FontSize="12" />
                             <ComboBox x:Name="MotionModeComboBox"
                                       HorizontalAlignment="Stretch"
                                       SelectionChanged="MotionModeComboBox_SelectionChanged">
@@ -199,6 +199,28 @@
                                 <ComboBoxItem Content="Ścieranie koloru (Color Wipe)" Tag="ColorWipe" />
                                 <ComboBoxItem Content="Podwójny meteor (Dual Meteor)" Tag="DualMeteor" />
                                 <ComboBoxItem Content="Symetryczne odbicie (Split Bounce)" Tag="SplitBounce" />
+                                <ComboBoxItem Content="Płomień świecy (Candle Flicker)" Tag="CandleFlicker" />
+                                <ComboBoxItem Content="Dryf zorzy (Aurora Drift)" Tag="AuroraDrift" />
+                                <ComboBoxItem Content="Burza z piorunami (Lightning Storm)" Tag="LightningStorm" />
+                                <ComboBoxItem Content="Orbitujące punkty (Orbiting Dots)" Tag="OrbitingDots" />
+                                <ComboBoxItem Content="Wahadło Newtona (Newton Cradle)" Tag="NewtonCradle" />
+                                <ComboBoxItem Content="Kalejdoskop (Kaleidoscope)" Tag="Kaleidoscope" />
+                                <ComboBoxItem Content="Helisa DNA (DNA Helix)" Tag="DnaHelix" />
+                                <ComboBoxItem Content="Fala uderzeniowa (Shockwave)" Tag="Shockwave" />
+                                <ComboBoxItem Content="Deszcz Matrix (Matrix Rain)" Tag="MatrixRain" />
+                                <ComboBoxItem Content="Neonowe migotanie (Neon Flicker)" Tag="NeonFlicker" />
+                                <ComboBoxItem Content="Sinelon (Sinelon)" Tag="Sinelon" />
+                                <ComboBoxItem Content="Żonglerka (Juggle)" Tag="Juggle" />
+                                <ComboBoxItem Content="Konfetti (Confetti)" Tag="Confetti" />
+                                <ComboBoxItem Content="Puls BPM (BPM Pulse)" Tag="BpmPulse" />
+                                <ComboBoxItem Content="Lampa lawowa (Lava Lamp)" Tag="LavaLamp" />
+                                <ComboBoxItem Content="Piłokształtny skan (Sawtooth Sweep)" Tag="SawtoothSweep" />
+                                <ComboBoxItem Content="Kurtyna (Curtain Open)" Tag="CurtainOpen" />
+                                <ComboBoxItem Content="Zygzak (Zig-Zag)" Tag="ZigZag" />
+                                <ComboBoxItem Content="Deszcz komet (Comet Shower)" Tag="CometShower" />
+                                <ComboBoxItem Content="Błyszcząca siatka (Shimmer Grid)" Tag="ShimmerGrid" />
+                                <ComboBoxItem Content="Prędkość nadświetlna (Warp Speed)" Tag="WarpSpeed" />
+                                <ComboBoxItem Content="Termiczna poświata (Thermal Glow)" Tag="ThermalGlow" />
                             </ComboBox>
 
                             <Grid>

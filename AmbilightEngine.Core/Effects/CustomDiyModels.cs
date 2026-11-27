@@ -26,7 +26,29 @@ namespace AmbilightEngine.Core.Effects
         Glitter = 18,
         ColorWipe = 19,
         DualMeteor = 20,
-        SplitBounce = 21
+        SplitBounce = 21,
+        CandleFlicker = 22,
+        AuroraDrift = 23,
+        LightningStorm = 24,
+        OrbitingDots = 25,
+        NewtonCradle = 26,
+        Kaleidoscope = 27,
+        DnaHelix = 28,
+        Shockwave = 29,
+        MatrixRain = 30,
+        NeonFlicker = 31,
+        Sinelon = 32,
+        Juggle = 33,
+        Confetti = 34,
+        BpmPulse = 35,
+        LavaLamp = 36,
+        SawtoothSweep = 37,
+        CurtainOpen = 38,
+        ZigZag = 39,
+        CometShower = 40,
+        ShimmerGrid = 41,
+        WarpSpeed = 42,
+        ThermalGlow = 43
     }
 
     public enum DiyBlendMode

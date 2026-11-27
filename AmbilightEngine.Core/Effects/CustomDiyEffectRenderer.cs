@@ -550,6 +550,310 @@ namespace AmbilightEngine.Core.Effects
                         }
                         break;
                     }
+
+                case DiyMotionMode.CandleFlicker:
+                    {
+                        float[] energy = state.TwinkleEnergy!;
+                        for (int i = 0; i < n; i++)
+                        {
+                            float targetE = 0.55f + 0.45f * MathF.Sin((float)(phase * 3.5 + i * 0.7)) * (0.7f + 0.3f * (float)rng.NextDouble());
+                            energy[i] = energy[i] * 0.75f + targetE * 0.25f;
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), energy[i] * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.AuroraDrift:
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            double pos = i / (double)n;
+                            float w = 0.35f + 0.65f * (0.5f + 0.5f * MathF.Sin((float)(pos * Math.PI * 2.0 * repeats + phase * 0.75)));
+                            float hueShift = (float)(Math.Sin(phase * 0.5 + pos * 3.0) * (25.0 + density * 35.0));
+                            target[i] = Scale(ShiftHue(SampleLedFromFrame(ledColors, i, n), hueShift), w * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.LightningStorm:
+                    {
+                        float[] bolt = state.RainEnergy!;
+                        for (int i = 0; i < n; i++) bolt[i] *= 0.78f;
+                        if (rng.NextDouble() < 0.03 + density * 0.08)
+                        {
+                            int center = rng.Next(n);
+                            int span = Math.Max(2, (int)(n * (0.08 + density * 0.22)));
+                            for (int k = -span; k <= span; k++)
+                            {
+                                int idx = (center + k + n) % n;
+                                bolt[idx] = MathF.Max(bolt[idx], 1.0f - MathF.Abs(k) / (span + 1f));
+                            }
+                        }
+                        for (int i = 0; i < n; i++)
+                        {
+                            RgbColor baseC = SampleLedFromFrame(ledColors, i, n);
+                            float f = Math.Max(0.06f, bolt[i]);
+                            target[i] = Scale(baseC, f * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.OrbitingDots:
+                    {
+                        int dots = Math.Max(2, repeats + 1);
+                        double spacing = n / (double)dots;
+                        double head = ((phase * Math.Max(4, n * 0.3)) % n + n) % n;
+                        double width = Math.Max(1.2, 1.5 + density * 3.5);
+                        for (int i = 0; i < n; i++)
+                        {
+                            float best = 0f;
+                            for (int d = 0; d < dots; d++)
+                            {
+                                double center = (head + d * spacing) % n;
+                                double dist = Math.Min(Math.Abs(i - center), n - Math.Abs(i - center));
+                                if (dist < width) best = Math.Max(best, 1f - (float)(dist / width));
+                            }
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), best * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.NewtonCradle:
+                    {
+                        double t = ((phase * 1.6) % 2.0 + 2.0) % 2.0;
+                        double center = t < 1.0
+                            ? (0.5 - 0.5 * Math.Cos(t * Math.PI)) * (n * 0.45)
+                            : n - 1 - (0.5 - 0.5 * Math.Cos((t - 1.0) * Math.PI)) * (n * 0.45);
+                        double beam = Math.Max(1.8, n * (0.06 + density * 0.12));
+                        for (int i = 0; i < n; i++)
+                        {
+                            double d = Math.Abs(i - center);
+                            float f = d < beam ? (1f - (float)(d / beam)) : 0f;
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), f * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.Kaleidoscope:
+                    {
+                        int half = Math.Max(1, n / 2);
+                        double offset = ((phase * Math.Max(3, half * 0.4)) % half + half) % half;
+                        for (int i = 0; i < n; i++)
+                        {
+                            int mirrorIdx = i < half ? i : (n - 1 - i);
+                            double srcPos = ((mirrorIdx - offset) % n + n) % n;
+                            target[i] = Scale(SampleInterpolated(ledColors, srcPos, n), intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.DnaHelix:
+                    {
+                        double cycles = repeats * (1.0 + density * 2.0);
+                        for (int i = 0; i < n; i++)
+                        {
+                            double x = (i / (double)n) * Math.PI * 2.0 * cycles;
+                            float strandA = MathF.Pow(0.5f + 0.5f * MathF.Sin((float)(x - phase * 2.2)), 2f);
+                            float strandB = MathF.Pow(0.5f + 0.5f * MathF.Sin((float)(x + phase * 2.2 + Math.PI)), 2f);
+                            RgbColor cA = SampleLedFromFrame(ledColors, i, n);
+                            RgbColor cB = ShiftHue(cA, 140f);
+                            target[i] = new RgbColor(
+                                (byte)Math.Clamp((cA.R * strandA + cB.R * strandB) * intensity, 0f, 255f),
+                                (byte)Math.Clamp((cA.G * strandA + cB.G * strandB) * intensity, 0f, 255f),
+                                (byte)Math.Clamp((cA.B * strandA + cB.B * strandB) * intensity, 0f, 255f));
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.Shockwave:
+                    {
+                        double half = Math.Max(1.0, n / 2.0);
+                        double radius = (((phase * 1.5) % 1.0 + 1.0) % 1.0) * half;
+                        double ringW = Math.Max(1.5, half * (0.12 + density * 0.2));
+                        for (int i = 0; i < n; i++)
+                        {
+                            double d = Math.Abs(Math.Abs(i - half) - radius);
+                            float f = d < ringW ? MathF.Pow((float)(1.0 - d / ringW), 1.5f) : 0f;
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), f * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.MatrixRain:
+                    {
+                        float[] rain = state.RainEnergy!;
+                        for (int i = 0; i < n; i++) rain[i] *= (0.82f + density * 0.12f);
+                        int head = ((int)Math.Floor(phase * Math.Max(6, n * 0.6)) % n + n) % n;
+                        rain[head] = 1.0f;
+                        if (repeats > 1)
+                        {
+                            for (int r = 1; r < repeats; r++)
+                            {
+                                rain[(head + r * (n / repeats)) % n] = 1.0f;
+                            }
+                        }
+                        for (int i = 0; i < n; i++) target[i] = Scale(SampleLedFromFrame(ledColors, i, n), rain[i] * intensity);
+                        break;
+                    }
+
+                case DiyMotionMode.NeonFlicker:
+                    {
+                        float flick = rng.NextDouble() < (0.04 + density * 0.08) ? 0.25f + (float)rng.NextDouble() * 0.4f : 1.0f;
+                        for (int i = 0; i < n; i++) target[i] = Scale(SampleLedFromFrame(ledColors, i, n), flick * intensity);
+                        break;
+                    }
+
+                case DiyMotionMode.Sinelon:
+                    {
+                        float[] trail = state.RainEnergy!;
+                        for (int i = 0; i < n; i++) trail[i] *= (0.86f + density * 0.09f);
+                        int pos = Math.Clamp((int)Math.Round((0.5 - 0.5 * Math.Cos(phase * 2.2)) * (n - 1)), 0, n - 1);
+                        trail[pos] = 1.0f;
+                        for (int i = 0; i < n; i++) target[i] = Scale(SampleLedFromFrame(ledColors, i, n), trail[i] * intensity);
+                        break;
+                    }
+
+                case DiyMotionMode.Juggle:
+                    {
+                        float[] trail = state.RainEnergy!;
+                        for (int i = 0; i < n; i++) trail[i] *= 0.85f;
+                        int balls = Math.Max(3, repeats + 2);
+                        for (int b = 0; b < balls; b++)
+                        {
+                            double freq = 1.1 + b * 0.45;
+                            int pos = Math.Clamp((int)Math.Round((0.5 - 0.5 * Math.Cos(phase * freq)) * (n - 1)), 0, n - 1);
+                            trail[pos] = 1.0f;
+                        }
+                        for (int i = 0; i < n; i++) target[i] = Scale(SampleLedFromFrame(ledColors, i, n), trail[i] * intensity);
+                        break;
+                    }
+
+                case DiyMotionMode.Confetti:
+                    {
+                        float[] energy = state.TwinkleEnergy!;
+                        for (int i = 0; i < n; i++) energy[i] = Math.Max(0.05f, energy[i] - 0.05f);
+                        int drops = Math.Max(1, (int)Math.Round(1 + density * 3));
+                        for (int d = 0; d < drops; d++) energy[rng.Next(n)] = 1.0f;
+                        for (int i = 0; i < n; i++)
+                        {
+                            RgbColor c = ShiftHue(SampleLedFromFrame(ledColors, i, n), (float)((i * 37 + phase * 120) % 360));
+                            target[i] = Scale(c, energy[i] * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.BpmPulse:
+                    {
+                        double bpmBeat = Math.Pow(0.5 + 0.5 * Math.Sin(phase * 4.2), 3.0);
+                        for (int i = 0; i < n; i++)
+                        {
+                            float spatial = 0.4f + 0.6f * (0.5f + 0.5f * MathF.Sin((float)(i * 0.35 * repeats - phase * 3.0)));
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), (float)bpmBeat * spatial * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.LavaLamp:
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            double p = (i / (double)n) * Math.PI * 2.0 * repeats;
+                            double blob = 0.5 + 0.5 * Math.Sin(p + Math.Sin(phase * 0.45) * 2.2) * Math.Cos(p * 0.5 - phase * 0.3);
+                            float f = MathF.Pow((float)Math.Clamp(blob, 0.08, 1.0), 1.4f);
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), f * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.SawtoothSweep:
+                    {
+                        double shift = ((phase * 1.4) % 1.0 + 1.0) % 1.0;
+                        for (int i = 0; i < n; i++)
+                        {
+                            double v = (((i / (double)n) * repeats - shift) % 1.0 + 1.0) % 1.0;
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), (float)v * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.CurtainOpen:
+                    {
+                        double half = Math.Max(1.0, n / 2.0);
+                        double openRatio = 0.5 - 0.5 * Math.Cos(phase * 1.5);
+                        double openWidth = openRatio * half;
+                        for (int i = 0; i < n; i++)
+                        {
+                            double dist = Math.Abs(i - half);
+                            float f = dist <= openWidth ? 1.0f : 0.04f;
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), f * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.ZigZag:
+                    {
+                        int segLen = Math.Max(3, n / Math.Max(2, repeats * 2));
+                        int tick = ((int)Math.Floor(phase * 8.0) % (segLen * 2) + segLen * 2) % (segLen * 2);
+                        int activeOffset = tick < segLen ? tick : (segLen * 2 - 1 - tick);
+                        for (int i = 0; i < n; i++)
+                        {
+                            float f = (i % segLen) == activeOffset ? 1.0f : 0.10f;
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), f * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.CometShower:
+                    {
+                        float[] energy = state.RainEnergy!;
+                        for (int i = 0; i < n; i++) energy[i] *= 0.84f;
+                        int comets = Math.Max(2, repeats + 1);
+                        for (int c = 0; c < comets; c++)
+                        {
+                            double speedMul = 1.0 + c * 0.33;
+                            int idx = ((int)Math.Floor(phase * Math.Max(6, n * 0.5) * speedMul + c * 7) % n + n) % n;
+                            energy[idx] = 1.0f;
+                        }
+                        for (int i = 0; i < n; i++) target[i] = Scale(SampleLedFromFrame(ledColors, i, n), energy[i] * intensity);
+                        break;
+                    }
+
+                case DiyMotionMode.ShimmerGrid:
+                    {
+                        int block = Math.Max(1, (int)Math.Round(1 + (1f - density) * 4));
+                        float a = 0.25f + 0.75f * (0.5f + 0.5f * MathF.Sin((float)(phase * 3.0)));
+                        float b = 1.25f - a;
+                        for (int i = 0; i < n; i++)
+                        {
+                            bool even = ((i / block) % 2) == 0;
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), Math.Clamp(even ? a : b, 0.05f, 1f) * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.WarpSpeed:
+                    {
+                        double half = Math.Max(1.0, n / 2.0);
+                        for (int i = 0; i < n; i++)
+                        {
+                            double norm = Math.Abs(i - half) / half;
+                            double streak = (((norm * norm * (1.5 + density * 3.0) - phase * 2.8) % 1.0) + 1.0) % 1.0;
+                            float f = streak < 0.35 ? (float)(1.0 - streak / 0.35) : 0.05f;
+                            target[i] = Scale(SampleLedFromFrame(ledColors, i, n), f * intensity);
+                        }
+                        break;
+                    }
+
+                case DiyMotionMode.ThermalGlow:
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            float ember = 0.35f + 0.65f * (0.5f + 0.5f * MathF.Sin((float)(phase * 1.1 + i * 0.55)));
+                            RgbColor warm = ShiftHue(SampleLedFromFrame(ledColors, i, n), -12f * ember);
+                            target[i] = Scale(warm, ember * intensity);
+                        }
+                        break;
+                    }
             }
         }
 
