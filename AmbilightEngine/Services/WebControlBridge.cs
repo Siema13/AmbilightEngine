@@ -298,7 +298,7 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
                     break;
 
                 case "setImageSettings":
-                    ApplyImageSettingsPatch(root, s, host);
+                    await ApplyImageSettingsPatchAsync(root, s, host, hwnd);
                     break;
 
                 case "setNightSchedule":
@@ -459,14 +459,28 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
         }
     }
 
-    private static void ApplyImageSettingsPatch(JsonElement root, AmbilightSettings s, AppEngineHost host)
+    private static int ReadInt(JsonElement el)
+        => el.ValueKind == JsonValueKind.Number ? (int)Math.Round(el.GetDouble()) : 0;
+
+    private static async Task ApplyImageSettingsPatchAsync(JsonElement root, AmbilightSettings s, AppEngineHost host, IntPtr hwnd)
     {
+        bool geometryChanged = false;
+        bool colorCalibChanged = false;
+        bool monitorChanged = false;
+
         if (root.TryGetProperty("selectedMonitorDeviceId", out JsonElement mon))
-            s.SelectedMonitorDeviceId = mon.GetString() ?? string.Empty;
+        {
+            string nextMon = mon.GetString() ?? string.Empty;
+            if (!string.Equals(s.SelectedMonitorDeviceId, nextMon, StringComparison.Ordinal))
+            {
+                s.SelectedMonitorDeviceId = nextMon;
+                monitorChanged = true;
+            }
+        }
         if (root.TryGetProperty("hdrToneMappingMode", out JsonElement hm))
-            s.HdrToneMappingMode = (HdrToneMappingMode)Math.Clamp(hm.GetInt32(), 0, 2);
+            s.HdrToneMappingMode = (HdrToneMappingMode)Math.Clamp(ReadInt(hm), 0, 2);
         if (root.TryGetProperty("hdrToneMappingAlgorithm", out JsonElement ha))
-            s.HdrToneMappingAlgorithm = (HdrToneMappingAlgorithm)Math.Clamp(ha.GetInt32(), 0, 1);
+            s.HdrToneMappingAlgorithm = (HdrToneMappingAlgorithm)Math.Clamp(ReadInt(ha), 0, 1);
         if (root.TryGetProperty("hdrExposure", out JsonElement he))
             s.HdrExposure = Math.Clamp(he.GetDouble(), 0.2, 4.0);
         if (root.TryGetProperty("enableBlackBarDetection", out JsonElement bb))
@@ -476,14 +490,14 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
         }
         if (root.TryGetProperty("blackBarThreshold", out JsonElement bbt))
         {
-            s.BlackBarThreshold = (byte)Math.Clamp(bbt.GetInt32(), 5, 60);
+            s.BlackBarThreshold = (byte)Math.Clamp(ReadInt(bbt), 5, 60);
             host.SetBlackBarDetectionParameters(s.BlackBarThreshold, s.BlackBarMinRatio);
         }
         if (root.TryGetProperty("captureMaxFps", out JsonElement fps))
-            s.CaptureMaxFps = Math.Clamp(fps.GetInt32(), 0, 240);
+            s.CaptureMaxFps = Math.Clamp(ReadInt(fps), 0, 240);
         if (root.TryGetProperty("gpuDownscaleQuality", out JsonElement gq))
         {
-            int q = Math.Clamp(gq.GetInt32(), 0, 3);
+            int q = Math.Clamp(ReadInt(gq), 0, 3);
             s.EnableGpuDownscaling = q > 0;
             s.GpuDownscaleQuality = (GpuDownscaleQuality)q;
         }
@@ -492,19 +506,19 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
         if (root.TryGetProperty("gammaValue", out JsonElement gam))
             s.DefaultProfile.GammaValue = Math.Clamp(gam.GetDouble(), 1.0, 3.5);
         if (root.TryGetProperty("colorTemperatureKelvin", out JsonElement ctk))
-            s.DefaultProfile.ColorTemperatureKelvin = Math.Clamp(ctk.GetInt32(), 2500, 10000);
+            s.DefaultProfile.ColorTemperatureKelvin = Math.Clamp(ReadInt(ctk), 2500, 10000);
         if (root.TryGetProperty("zonePeakWeight", out JsonElement zpw))
             s.ZonePeakWeight = Math.Clamp(zpw.GetDouble(), 0.0, 1.0);
         if (root.TryGetProperty("shadowBoostStrength", out JsonElement sbs))
             s.ShadowBoostStrength = Math.Clamp(sbs.GetDouble(), 1.0, 4.0);
         if (root.TryGetProperty("blackCutoffThreshold", out JsonElement bct))
-            s.DefaultProfile.BlackCutoffThreshold = Math.Clamp(bct.GetInt32(), 0, 50);
+            s.DefaultProfile.BlackCutoffThreshold = Math.Clamp(ReadInt(bct), 0, 50);
         if (root.TryGetProperty("noiseFloor", out JsonElement nf))
-            s.NoiseFloor = (byte)Math.Clamp(nf.GetInt32(), 0, 40);
+            s.NoiseFloor = (byte)Math.Clamp(ReadInt(nf), 0, 40);
         if (root.TryGetProperty("smoothingAlgorithm", out JsonElement sa))
-            s.SmoothingAlgorithm = (SmoothingAlgorithm)Math.Clamp(sa.GetInt32(), 0, 1);
+            s.SmoothingAlgorithm = (SmoothingAlgorithm)Math.Clamp(ReadInt(sa), 0, 1);
         if (root.TryGetProperty("blackBehavior", out JsonElement bh))
-            s.BlackBehavior = (BlackBehavior)Math.Clamp(bh.GetInt32(), 0, 1);
+            s.BlackBehavior = (BlackBehavior)Math.Clamp(ReadInt(bh), 0, 1);
         if (root.TryGetProperty("blackGlowHex", out JsonElement bgHex) && TryParseHex(bgHex.GetString(), out byte br, out byte bg, out byte bbCol))
         {
             s.BlackGlowColorR = br;
@@ -512,13 +526,19 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
             s.BlackGlowColorB = bbCol;
         }
         if (root.TryGetProperty("blackGlowBrightnessPercent", out JsonElement bgb))
-            s.BlackGlowBrightnessPercent = Math.Clamp(bgb.GetInt32(), 1, 30);
+            s.BlackGlowBrightnessPercent = Math.Clamp(ReadInt(bgb), 1, 30);
         if (root.TryGetProperty("smoothingSpeedMs", out JsonElement ssm))
-            s.DefaultProfile.SmoothingSpeedMs = Math.Clamp(ssm.GetInt32(), 0, 500);
+            s.DefaultProfile.SmoothingSpeedMs = Math.Clamp(ReadInt(ssm), 0, 500);
         if (root.TryGetProperty("samplingDepth", out JsonElement sd))
-            s.SamplingDepth = Math.Clamp(sd.GetInt32(), 16, 300);
+        {
+            s.SamplingDepth = Math.Clamp(ReadInt(sd), 16, 300);
+            geometryChanged = true;
+        }
         if (root.TryGetProperty("pixelSkipStep", out JsonElement ps))
-            s.PixelSkipStep = Math.Clamp(ps.GetInt32(), 1, 16);
+        {
+            s.PixelSkipStep = Math.Clamp(ReadInt(ps), 1, 16);
+            geometryChanged = true;
+        }
         if (root.TryGetProperty("smoothingFactor", out JsonElement sf))
             s.SmoothingFactor = (float)Math.Clamp(sf.GetDouble(), 0.0, 0.98);
         if (root.TryGetProperty("motionAttackSpeed", out JsonElement ma))
@@ -528,18 +548,31 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
         if (root.TryGetProperty("colorSensitivity", out JsonElement cs))
             s.ColorSensitivity = Math.Clamp(cs.GetDouble(), 0.2, 3.0);
         if (root.TryGetProperty("minimumBrightnessFloor", out JsonElement mf))
-            s.MinimumBrightnessFloor = (byte)Math.Clamp(mf.GetInt32(), 0, 100);
+            s.MinimumBrightnessFloor = (byte)Math.Clamp(ReadInt(mf), 0, 100);
         if (root.TryGetProperty("wallColorHex", out JsonElement wc))
+        {
             s.WallColorHex = wc.GetString();
+            colorCalibChanged = true;
+        }
         if (root.TryGetProperty("wallColorStrength", out JsonElement ws))
+        {
             s.WallColorStrength = (float)Math.Clamp(ws.GetDouble(), 0.0, 1.0);
+            colorCalibChanged = true;
+        }
         if (root.TryGetProperty("wallDistanceBlend", out JsonElement wd))
             s.WallDistanceBlend = Math.Clamp(wd.GetDouble(), 0.0, 1.0);
 
         host.ApplyLiveSettings();
+        if (geometryChanged) host.ApplyGeometrySettings();
+        if (colorCalibChanged) host.ApplyLiveColorCalibration();
         if (host.IsRunning)
         {
             host.ActivateDefaultProfile("WebUI");
+        }
+        if (monitorChanged && host.IsRunning)
+        {
+            host.StopCapture();
+            await host.StartCaptureAsync(hwnd);
         }
     }
 

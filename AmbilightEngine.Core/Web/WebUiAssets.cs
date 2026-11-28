@@ -65,69 +65,91 @@ namespace AmbilightEngine.Core.Web
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg); color: var(--text);
-      padding-bottom: 84px;
+      background: var(--bg); color: var(--text); font-size: 15px;
+      padding-bottom: 96px;
     }
     .topbar {
       position: sticky; top: 0; z-index: 20;
-      background: rgba(13,16,23,0.92); backdrop-filter: blur(12px);
+      background: rgba(13,16,23,0.94); backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--card-border);
-      padding: 12px 14px 10px;
+      padding: 12px 16px 12px;
     }
-    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .pill {
-      font-size: 11px; padding: 3px 8px; border-radius: 999px;
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
       background: rgba(255,255,255,0.08); color: var(--muted); font-weight: 600;
     }
     .pill.on { background: rgba(34,197,94,0.18); color: #86efac; }
     .pill.blackout { background: rgba(239,68,68,0.22); color: #fca5a5; }
     .led-strip {
-      display: flex; gap: 3px; margin-top: 10px; height: 10px;
-      background: #07090d; border-radius: 6px; padding: 2px; overflow: hidden;
+      display: flex; gap: 3px; margin-top: 10px; height: 12px;
+      background: #07090d; border-radius: 7px; padding: 2px; overflow: hidden;
     }
-    .led-dot { flex: 1; border-radius: 3px; background: #1e293b; transition: background 0.08s linear; }
-    .container { max-width: 720px; margin: 0 auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+    .led-dot { flex: 1; border-radius: 4px; background: #1e293b; transition: background 0.08s linear; }
+    .container { max-width: 720px; margin: 0 auto; padding: 14px 14px; display: flex; flex-direction: column; gap: 14px; }
     .card {
       background: var(--card); border: 1px solid var(--card-border);
-      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px;
     }
-    .card h3 { margin: 0; font-size: 14px; font-weight: 600; color: #e2e8f0; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .card h3 { margin: 0; font-size: 15px; font-weight: 700; color: #f1f5f9; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     button, select, input[type="number"], input[type="time"] {
-      font-family: inherit; font-size: 13px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(255,255,255,0.06); color: var(--text); padding: 9px 12px; cursor: pointer;
+      font-family: inherit; font-size: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.07); color: var(--text); padding: 12px 14px; min-height: 46px; cursor: pointer;
     }
-    button:active { transform: scale(0.98); }
+    .topbar button { min-height: 40px; padding: 8px 14px; font-size: 13px; }
+    button:active { transform: scale(0.97); }
     button.primary { background: var(--accent); border-color: transparent; font-weight: 600; }
     button.danger { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.45); color: #fecaca; font-weight: 600; }
-    button.active { background: rgba(59,130,246,0.28); border-color: #60a5fa; color: #fff; font-weight: 600; }
+    button.active { background: rgba(59,130,246,0.32); border-color: #60a5fa; color: #fff; font-weight: 600; box-shadow: 0 0 0 1px rgba(96,165,250,0.35); }
     select { width: 100%; background: #1e2536; }
-    .slider-wrap { display: flex; flex-direction: column; gap: 4px; }
-    .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-    .slider-head b { color: var(--text); font-weight: 600; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); height: 22px; }
-    input[type="color"] { width: 100%; height: 40px; border: none; border-radius: 10px; background: transparent; cursor: pointer; }
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .slider-wrap { display: flex; flex-direction: column; gap: 8px; padding: 2px 0; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+    .slider-head b { color: var(--text); font-weight: 700; font-size: 14px; }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+      border-radius: 999px; background: rgba(255,255,255,0.14); outline: none; margin: 12px 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 28px; height: 28px; border-radius: 50%;
+      background: #60a5fa; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #60a5fa; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: pointer;
+    }
+    input[type="color"] { width: 100%; height: 48px; border: none; border-radius: 12px; background: transparent; cursor: pointer; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; min-height: 46px; gap: 12px; }
+    input[type="checkbox"] {
+      -webkit-appearance: none; appearance: none; width: 50px; height: 28px; flex-shrink: 0;
+      border-radius: 999px; background: rgba(255,255,255,0.16); position: relative; cursor: pointer; transition: background 0.2s;
+    }
+    input[type="checkbox"]::after {
+      content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+      border-radius: 50%; background: #fff; transition: transform 0.2s;
+    }
+    input[type="checkbox"]:checked { background: var(--accent); }
+    input[type="checkbox"]:checked::after { transform: translateX(22px); }
     .nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-      display: grid; grid-template-columns: repeat(4, 1fr);
-      background: rgba(16,20,29,0.96); backdrop-filter: blur(14px);
-      border-top: 1px solid var(--card-border); padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      background: rgba(16,20,29,0.97); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--card-border); padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
     }
     .nav button {
-      border: none; background: transparent; color: var(--muted);
-      font-size: 11px; padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      border: none; background: transparent; color: var(--muted); min-height: 50px;
+      font-size: 13px; font-weight: 600; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
-    .nav button.active { color: #60a5fa; background: rgba(59,130,246,0.12); border-radius: 10px; }
+    .nav button.active { color: #60a5fa; background: rgba(59,130,246,0.16); border-radius: 12px; }
     .tab { display: none; }
-    .tab.active { display: flex; flex-direction: column; gap: 12px; }
+    .tab.active { display: flex; flex-direction: column; gap: 14px; }
     .toast {
-      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
-      background: #1e293b; border: 1px solid #475569; padding: 7px 14px; border-radius: 999px;
-      font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 40;
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; border: 1px solid #475569; padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 40;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -497,15 +519,29 @@ namespace AmbilightEngine.Core.Web
       renderState();
     }
     async function act(payload) {
-      const r = await fetch('/api/action', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      state = await r.json();
-      renderState();
-      toast('Zastosowano');
+      try {
+        const r = await fetch('/api/action', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await r.json();
+        if (!r.ok || data.error) {
+          toast('Błąd: ' + (data.error || r.status));
+          return;
+        }
+        state = data;
+        renderState();
+        toast('Zastosowano');
+      } catch (e) {
+        toast('Brak połączenia z aplikacją');
+      }
     }
+    let imgDebounceTimer = null;
     function setImg(patch) { act(Object.assign({ type: 'setImageSettings' }, patch)); }
+    function setImgLive(patch) {
+      clearTimeout(imgDebounceTimer);
+      imgDebounceTimer = setTimeout(() => setImg(patch), 90);
+    }
     function setNight() {
       act({
         type: 'setNightSchedule',
