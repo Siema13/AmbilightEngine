@@ -98,6 +98,7 @@ namespace AmbilightEngine
 
             Closed += MainWindow_Closed;
             Activated += MainWindow_Activated;
+            Microsoft.Win32.SystemEvents.SessionEnding += OnSystemSessionEnding;
 
             NavView.SelectedItem = NavView.MenuItems[0];
             ContentFrame.Navigate(typeof(DashboardPage));
@@ -933,6 +934,28 @@ namespace AmbilightEngine
             }
         }
 
+        private bool hasAppliedShutdownHandoff;
+
+        private void OnSystemSessionEnding(object sender, Microsoft.Win32.SessionEndingEventArgs e)
+        {
+            ExecuteWledShutdownHandoffOnce();
+        }
+
+        private void ExecuteWledShutdownHandoffOnce()
+        {
+            if (hasAppliedShutdownHandoff) return;
+            hasAppliedShutdownHandoff = true;
+
+            try
+            {
+                using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMilliseconds(1200));
+                EngineHost.ApplyShutdownWledBehaviorAsync(cts.Token).GetAwaiter().GetResult();
+            }
+            catch
+            {
+            }
+        }
+
         private void MainWindow_Closed(object sender, WindowEventArgs args)
         {
             if (!isExitRequested && Settings.CloseToTray)
@@ -942,9 +965,13 @@ namespace AmbilightEngine
                 return;
             }
 
+            Microsoft.Win32.SystemEvents.SessionEnding -= OnSystemSessionEnding;
+            ExecuteWledShutdownHandoffOnce();
+
             SettingsService.Save(Settings);
             startupRegistrationService.Apply(Settings.StartWithWindows, Settings.StartMinimizedToTray);
             DisposeMqttIntegration();
+            WebService?.Dispose();
             ReleaseAmbientBackdropSubscription();
             EngineHost.Dispose();
             acrylicController?.Dispose();

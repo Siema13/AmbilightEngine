@@ -12,6 +12,15 @@ namespace AmbilightEngine.Core.SystemState
         LoungeLight
     }
 
+    public enum ShutdownWledBehavior
+    {
+        None = 0,
+        RestoreLastWledEffect = 1,
+        ActivatePreset = 2,
+        ActivateEffect = 3,
+        TurnOffLeds = 4
+    }
+
     public sealed class AmbientEffectConfig
     {
         public bool IsEnabled { get; set; } = false;
@@ -339,6 +348,11 @@ namespace AmbilightEngine.Core.SystemState
         public bool WebControlEnabled { get; set; } = true;
         public int WebControlPort { get; set; } = 8765;
         public bool WebControlAllowLan { get; set; } = true;
+
+        // --- Zachowanie WLED przy wyłączeniu aplikacji / zamykaniu systemu Windows ---
+        public ShutdownWledBehavior ShutdownWledBehavior { get; set; } = ShutdownWledBehavior.RestoreLastWledEffect;
+        public int ShutdownWledPresetId { get; set; } = 1;
+        public int ShutdownWledEffectId { get; set; } = 0;
 
         // --- Shortcuts ---
         public HotkeySettings Hotkeys { get; set; } = HotkeySettings.CreateDefault();

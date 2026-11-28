@@ -195,6 +195,46 @@
                         </Grid>
                     </StackPanel>
                 </Border>
+
+                <Border x:Name="ShutdownWledCard" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Po wyłączeniu aplikacji lub systemu Windows" Style="{StaticResource SectionHeaderTextStyle}" />
+                        <TextBlock Text="Wybierz, co ma się stać z taśmą LED po zamknięciu Ambilight Engine lub wyłączeniu komputera (nie dotyczy uśpienia)."
+                                   Style="{StaticResource SectionSubTextStyle}"
+                                   TextWrapping="Wrap" />
+
+                        <ComboBox x:Name="ShutdownWledBehaviorComboBox"
+                                  Header="Akcja WLED po wyjściu"
+                                  HorizontalAlignment="Stretch"
+                                  SelectionChanged="ShutdownWledBehaviorComboBox_SelectionChanged">
+                            <ComboBoxItem Content="Nic nie zmieniaj" />
+                            <ComboBoxItem Content="Oddaj sterowanie WLED (powrót do ostatniego efektu WLED)" />
+                            <ComboBoxItem Content="Uruchom wybrany preset WLED" />
+                            <ComboBoxItem Content="Uruchom wybrany efekt WLED (FX)" />
+                            <ComboBoxItem Content="Wyłącz taśmę LED" />
+                        </ComboBox>
+
+                        <StackPanel x:Name="ShutdownPresetPanel" Visibility="Collapsed" Spacing="4">
+                            <NumberBox x:Name="ShutdownPresetIdBox"
+                                       Header="Numer presetu WLED (ps)"
+                                       Minimum="1"
+                                       Maximum="250"
+                                       Value="1"
+                                       SpinButtonPlacementMode="Compact"
+                                       ValueChanged="ShutdownWledTargetBox_ValueChanged" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="ShutdownEffectPanel" Visibility="Collapsed" Spacing="4">
+                            <NumberBox x:Name="ShutdownEffectIdBox"
+                                       Header="Numer efektu WLED (fx)"
+                                       Minimum="0"
+                                       Maximum="255"
+                                       Value="0"
+                                       SpinButtonPlacementMode="Compact"
+                                       ValueChanged="ShutdownWledTargetBox_ValueChanged" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

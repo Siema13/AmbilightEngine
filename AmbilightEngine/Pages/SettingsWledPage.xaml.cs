@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using AmbilightEngine.Core.Hardware;
+using AmbilightEngine.Core.SystemState;
 using AmbilightEngine.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -47,7 +48,8 @@ namespace AmbilightEngine.Pages
                 "SettingsWled",
                 window,
                 (nameof(PolaczenieZUrzadzeniemWLEDCard), PolaczenieZUrzadzeniemWLEDCard),
-                (nameof(DiagnostykaWLEDCard), DiagnostykaWLEDCard));
+                (nameof(DiagnostykaWLEDCard), DiagnostykaWLEDCard),
+                (nameof(ShutdownWledCard), ShutdownWledCard));
         }
 
         private void SettingsWledPage_Loaded(object sender, RoutedEventArgs e)
@@ -64,11 +66,40 @@ namespace AmbilightEngine.Pages
             try
             {
                 IpAddressBox.Text = mainWindow.Settings.EspIpAddress ?? string.Empty;
+                ShutdownWledBehaviorComboBox.SelectedIndex = Math.Clamp((int)mainWindow.Settings.ShutdownWledBehavior, 0, 4);
+                ShutdownPresetIdBox.Value = Math.Clamp(mainWindow.Settings.ShutdownWledPresetId, 1, 250);
+                ShutdownEffectIdBox.Value = Math.Clamp(mainWindow.Settings.ShutdownWledEffectId, 0, 255);
+                UpdateShutdownWledVisibility();
             }
             finally
             {
                 isLoading = false;
             }
+        }
+
+        private void UpdateShutdownWledVisibility()
+        {
+            if (mainWindow is null) return;
+            ShutdownPresetPanel.Visibility = mainWindow.Settings.ShutdownWledBehavior == ShutdownWledBehavior.ActivatePreset
+                ? Visibility.Visible : Visibility.Collapsed;
+            ShutdownEffectPanel.Visibility = mainWindow.Settings.ShutdownWledBehavior == ShutdownWledBehavior.ActivateEffect
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void ShutdownWledBehaviorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (isLoading || mainWindow is null) return;
+            mainWindow.Settings.ShutdownWledBehavior = (ShutdownWledBehavior)Math.Clamp(ShutdownWledBehaviorComboBox.SelectedIndex, 0, 4);
+            UpdateShutdownWledVisibility();
+            mainWindow.SettingsApplyService.SaveOnly(mainWindow.Settings);
+        }
+
+        private void ShutdownWledTargetBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            if (isLoading || mainWindow is null || double.IsNaN(args.NewValue)) return;
+            mainWindow.Settings.ShutdownWledPresetId = Math.Clamp((int)Math.Round(ShutdownPresetIdBox.Value), 1, 250);
+            mainWindow.Settings.ShutdownWledEffectId = Math.Clamp((int)Math.Round(ShutdownEffectIdBox.Value), 0, 255);
+            mainWindow.SettingsApplyService.SaveOnly(mainWindow.Settings);
         }
 
         private void SettingsWledPage_Unloaded(object sender, RoutedEventArgs e)

@@ -1365,6 +1365,63 @@ namespace AmbilightEngine
             return await ledSender.DisableRealtimeOverrideAsync(cancellationToken);
         }
 
+        /// <summary>
+        /// Przekazuje sterowanie taśmą do WLED zgodnie z wybranym zachowaniem przy wyłączaniu
+        /// aplikacji lub zamykaniu systemu Windows (powrót do ostatniego efektu, wybrany preset/efekt lub wyłączenie).
+        /// </summary>
+        public async Task ApplyShutdownWledBehaviorAsync(CancellationToken cancellationToken = default)
+        {
+            ShutdownWledBehavior behavior = settings.ShutdownWledBehavior;
+            if (behavior == ShutdownWledBehavior.None)
+            {
+                Stop();
+                return;
+            }
+
+            Stop();
+
+            if (ledSender is null)
+            {
+                return;
+            }
+
+            try
+            {
+                switch (behavior)
+                {
+                    case ShutdownWledBehavior.RestoreLastWledEffect:
+                        await ledSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
+                        break;
+
+                    case ShutdownWledBehavior.ActivatePreset:
+                        await ledSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
+                        await ActivateWledPresetAsync(Math.Max(1, settings.ShutdownWledPresetId), setDisplayMode: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        break;
+
+                    case ShutdownWledBehavior.ActivateEffect:
+                        await ledSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
+                        await ledSender.SetEffectAsync(
+                            fxId: Math.Max(0, settings.ShutdownWledEffectId),
+                            speed: settings.LastWledSpeed,
+                            intensity: settings.LastWledIntensity,
+                            paletteId: settings.LastWledPaletteId,
+                            primaryColor: (settings.LastWledPrimaryColorR, settings.LastWledPrimaryColorG, settings.LastWledPrimaryColorB),
+                            secondaryColor: (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB),
+                            brightness: settings.LastWledBrightness,
+                            cancellationToken: cancellationToken).ConfigureAwait(false);
+                        break;
+
+                    case ShutdownWledBehavior.TurnOffLeds:
+                        await ledSender.SetPowerAsync(false, cancellationToken).ConfigureAwait(false);
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[SHUTDOWN] Błąd przekazania sterowania do WLED: {ex.Message}");
+            }
+        }
+
         // Metoda kanoniczna dla przełączenia w Audio Reactive - analogiczna do
         // SetStaticColorWithTransitionAsync. Jeśli pipeline nie istnieje (silnik nigdy nie
         // uruchomiony/monitor nie wybrany), informuje o tym i nie przełącza trybu, bo

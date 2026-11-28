@@ -475,6 +475,26 @@ namespace AmbilightEngine.Core.Hardware
             }
         }
 
+        public async Task<bool> SetPowerAsync(bool on, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                string json = on ? "{\"on\":true}" : "{\"on\":false}";
+                using var requestMessage = new HttpRequestMessage(HttpMethod.Post, httpBaseUrl)
+                {
+                    Content = new StringContent(json, Encoding.UTF8, "application/json")
+                };
+                requestMessage.Headers.ConnectionClose = true;
+
+                using var response = await httpClient.SendAsync(requestMessage, cancellationToken);
+                return response.IsSuccessStatusCode;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         // NOWOŚĆ: ustawia trwałą sesję "live" WLED przez JSON API (pole "live" w /json/state).
         // W przeciwieństwie do samego strumienia DDP, ten stan NIE zależy od skonfigurowanego
         // w WLED "Realtime timeout" - urządzenie zostaje w trybie realtime bezwarunkowo, dopóki
