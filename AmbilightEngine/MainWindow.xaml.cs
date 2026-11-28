@@ -116,6 +116,7 @@ namespace AmbilightEngine
 
             InitializeOsdService();
             InitializeMqttIntegration();
+            InitializeWebControlIntegration();
             _ = InitializeWledConnectionOnStartupAsync(hwnd);
 
             // NOWOŚĆ: przy pierwszym uruchomieniu aplikacji (flaga HasCompletedCalibrationOnboarding

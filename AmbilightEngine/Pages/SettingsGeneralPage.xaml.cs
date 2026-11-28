@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -99,6 +100,10 @@ namespace AmbilightEngine.Pages
             UpdateBackgroundStyleButtons();
             UpdateColorPreviews();
             OsdEnabledSwitch.IsOn = mainWindow.Settings.OsdEnabled;
+            WebControlEnabledSwitch.IsOn = mainWindow.Settings.WebControlEnabled;
+            WebControlLanSwitch.IsOn = mainWindow.Settings.WebControlAllowLan;
+            WebControlPortBox.Value = mainWindow.Settings.WebControlPort;
+            UpdateWebControlUrlsText();
             isInitializing = false;
         }
 
@@ -244,6 +249,49 @@ namespace AmbilightEngine.Pages
 
             mainWindow.Settings.OsdEnabled = OsdEnabledSwitch.IsOn;
             mainWindow.SettingsService.Save(mainWindow.Settings);
+        }
+
+        private async void WebControlSwitch_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (mainWindow is null || isInitializing) return;
+
+            mainWindow.Settings.WebControlEnabled = WebControlEnabledSwitch.IsOn;
+            mainWindow.Settings.WebControlAllowLan = WebControlLanSwitch.IsOn;
+            mainWindow.SettingsService.Save(mainWindow.Settings);
+            UpdateWebControlUrlsText();
+            await mainWindow.ReloadWebControlServiceAsync();
+        }
+
+        private async void WebControlPortBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            if (mainWindow is null || isInitializing || double.IsNaN(args.NewValue)) return;
+
+            mainWindow.Settings.WebControlPort = Math.Clamp((int)Math.Round(args.NewValue), 1024, 65535);
+            mainWindow.SettingsService.Save(mainWindow.Settings);
+            UpdateWebControlUrlsText();
+            await mainWindow.ReloadWebControlServiceAsync();
+        }
+
+        private void UpdateWebControlUrlsText()
+        {
+            if (mainWindow is null) return;
+            if (!mainWindow.Settings.WebControlEnabled)
+            {
+                WebControlUrlsText.Text = "Serwer Web wyłączony.";
+                return;
+            }
+
+            IReadOnlyList<string> urls = Core.Web.WebControlServer.GetAccessibleUrls(
+                mainWindow.Settings.WebControlPort,
+                mainWindow.Settings.WebControlAllowLan);
+            WebControlUrlsText.Text = "Adresy w sieci (wpisz w przeglądarce na telefonie): " + string.Join("   |   ", urls);
+        }
+
+        private async void OpenWebUiButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (mainWindow is null) return;
+            string url = $"http://localhost:{mainWindow.Settings.WebControlPort}";
+            await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
         }
         private DispatcherTimer? glassOpacityDebounceTimer;
 

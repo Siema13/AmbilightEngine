@@ -468,6 +468,60 @@
                         </Grid>
                     </Border>
 
+                    <Border x:Name="WebControlCard" Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Zdalne sterowanie Web (Wi-Fi / Telefon / PWA)" Style="{StaticResource SectionHeaderTextStyle}" />
+                                    <TextBlock Text="Steruj trybami, obrazem, audio i efektami z przeglądarki na telefonie lub komputerze."
+                                               Style="{StaticResource SectionSubTextStyle}" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="WebControlEnabledSwitch"
+                                              Grid.Column="1"
+                                              OnContent="Włączone"
+                                              OffContent="Wyłączone"
+                                              MinWidth="0"
+                                              Toggled="WebControlSwitch_Toggled" />
+                            </Grid>
+
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ToggleSwitch x:Name="WebControlLanSwitch"
+                                              Header="Dostęp z sieci Wi-Fi (LAN)"
+                                              OnContent="Wszystkie urządzenia"
+                                              OffContent="Tylko ten PC"
+                                              Toggled="WebControlSwitch_Toggled" />
+                                <NumberBox x:Name="WebControlPortBox"
+                                           Grid.Column="1"
+                                           Header="Port"
+                                           Minimum="1024"
+                                           Maximum="65535"
+                                           Value="8765"
+                                           SpinButtonPlacementMode="Compact"
+                                           Width="120"
+                                           ValueChanged="WebControlPortBox_ValueChanged" />
+                                <Button Grid.Column="2"
+                                        Content="Otwórz Web UI"
+                                        Style="{StaticResource MaterialTonalButtonStyle}"
+                                        VerticalAlignment="Bottom"
+                                        Click="OpenWebUiButton_Click" />
+                            </Grid>
+
+                            <TextBlock x:Name="WebControlUrlsText"
+                                       Style="{StaticResource SectionSubTextStyle}"
+                                       IsTextSelectionEnabled="True"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
                     <Border x:Name="AboutCard" Style="{StaticResource CardStyle}">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>

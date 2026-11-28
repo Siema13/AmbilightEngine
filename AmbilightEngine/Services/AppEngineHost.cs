@@ -1596,6 +1596,9 @@ namespace AmbilightEngine
 
         public double CaptureFps => pipelineManager?.CurrentCaptureFps ?? 0;
         public double SendFps => pipelineManager?.CurrentSendFps ?? 0;
+        public bool IsBlackoutActive => isBlackoutActive;
+
+        public RgbColor[] GetLatestLedColorsSnapshot() => pipelineManager?.GetLatestLedColorsSnapshot() ?? Array.Empty<RgbColor>();
 
         // FIX: teraz wywołuje ConfigureProcessorDynamics, żeby nowe parametry (peak-blend,
         // shadow boost, noise floor) trafiały do żywego procesora tak samo jak Attack/Decay/

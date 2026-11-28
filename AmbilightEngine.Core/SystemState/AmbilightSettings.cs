@@ -335,6 +335,11 @@ namespace AmbilightEngine.Core.SystemState
         // oznacza wartość domyślną true.
         public bool AutoStartUseLastMode { get; set; } = true;
 
+        // --- Zdalne sterowanie Web (Wi-Fi / Telefon / PWA) ---
+        public bool WebControlEnabled { get; set; } = true;
+        public int WebControlPort { get; set; } = 8765;
+        public bool WebControlAllowLan { get; set; } = true;
+
         // --- Shortcuts ---
         public HotkeySettings Hotkeys { get; set; } = HotkeySettings.CreateDefault();
 

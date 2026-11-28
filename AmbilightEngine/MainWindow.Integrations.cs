@@ -16,6 +16,37 @@ namespace AmbilightEngine
         private readonly SemaphoreSlim mqttLifecycleLock = new(1, 1);
 
         public MqttControlService? MqttService { get; private set; }
+        public WebControlBridge? WebService { get; private set; }
+
+        private void InitializeWebControlIntegration()
+        {
+            if (Settings.WebControlEnabled)
+            {
+                _ = ReloadWebControlServiceAsync();
+            }
+        }
+
+        public async Task ReloadWebControlServiceAsync()
+        {
+            if (WebService is not null)
+            {
+                await WebService.StopAsync();
+                WebService = null;
+            }
+
+            if (!Settings.WebControlEnabled) return;
+
+            try
+            {
+                var bridge = new WebControlBridge(this);
+                bridge.Start();
+                WebService = bridge;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[WEB] Nie udało się uruchomić serwera Web: {ex.Message}");
+            }
+        }
 
         private void InitializeMqttIntegration()
         {

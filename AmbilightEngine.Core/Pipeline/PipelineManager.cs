@@ -1094,6 +1094,11 @@ namespace AmbilightEngine.Core.Pipeline
 
             return new RgbColor[ledCount];
         }
+
+        /// <summary>
+        /// Zwraca kopię ostatnio wysłanej ramki LED (do podglądu na żywo w UI i Web UI).
+        /// </summary>
+        public RgbColor[] GetLatestLedColorsSnapshot() => GetLastFrameOrBlack();
         private ReadOnlySpan<RgbColor> ApplyMasterBrightness(
     ReadOnlySpan<RgbColor> sourceFrame)
         {

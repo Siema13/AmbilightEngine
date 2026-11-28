@@ -1,0 +1,548 @@
+namespace AmbilightEngine.Core.Web
+{
+    /// <summary>
+    /// Osadzone zasoby aplikacji Web SPA + PWA (HTML/CSS/JS, manifest, ikona SVG).
+    /// </summary>
+    public static class WebUiAssets
+    {
+        public const string ManifestJson = """
+{
+  "name": "Ambilight Engine",
+  "short_name": "Ambilight",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1017",
+  "theme_color": "#0d1017",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+""";
+
+        public const string IconSvg = """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#0d1017"/>
+  <rect x="18" y="26" width="92" height="62" rx="12" fill="none" stroke="url(#g)" stroke-width="10"/>
+  <rect x="44" y="100" width="40" height="8" rx="4" fill="#94a3b8"/>
+</svg>
+""";
+
+        public const string IndexHtml = """
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1017" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <title>Ambilight Engine — Web</title>
+  <style>
+    :root {
+      --bg: #0d1017;
+      --card: #161b26;
+      --card-border: rgba(255,255,255,0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent2: #8b5cf6;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      padding-bottom: 84px;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(13,16,23,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 12px 14px 10px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .pill {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); color: var(--muted); font-weight: 600;
+    }
+    .pill.on { background: rgba(34,197,94,0.18); color: #86efac; }
+    .pill.blackout { background: rgba(239,68,68,0.22); color: #fca5a5; }
+    .led-strip {
+      display: flex; gap: 3px; margin-top: 10px; height: 10px;
+      background: #07090d; border-radius: 6px; padding: 2px; overflow: hidden;
+    }
+    .led-dot { flex: 1; border-radius: 3px; background: #1e293b; transition: background 0.08s linear; }
+    .container { max-width: 720px; margin: 0 auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card h3 { margin: 0; font-size: 14px; font-weight: 600; color: #e2e8f0; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    button, select, input[type="number"], input[type="time"] {
+      font-family: inherit; font-size: 13px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06); color: var(--text); padding: 9px 12px; cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--accent); border-color: transparent; font-weight: 600; }
+    button.danger { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.45); color: #fecaca; font-weight: 600; }
+    button.active { background: rgba(59,130,246,0.28); border-color: #60a5fa; color: #fff; font-weight: 600; }
+    select { width: 100%; background: #1e2536; }
+    .slider-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .slider-head b { color: var(--text); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 22px; }
+    input[type="color"] { width: 100%; height: 40px; border: none; border-radius: 10px; background: transparent; cursor: pointer; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: rgba(16,20,29,0.96); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--card-border); padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav button {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 11px; padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .nav button.active { color: #60a5fa; background: rgba(59,130,246,0.12); border-radius: 10px; }
+    .tab { display: none; }
+    .tab.active { display: flex; flex-direction: column; gap: 12px; }
+    .toast {
+      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; border: 1px solid #475569; padding: 7px 14px; border-radius: 999px;
+      font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 40;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="row">
+      <div class="title">Ambilight Engine <span id="statusPill" class="pill">...</span> <span id="fpsPill" class="pill">0 FPS</span></div>
+      <div style="display:flex;gap:6px;">
+        <button id="btnPower" onclick="act({type:'togglePower'})">Start</button>
+        <button id="btnBlackout" onclick="act({type:'toggleBlackout'})">Blackout</button>
+      </div>
+    </div>
+    <div id="ledStrip" class="led-strip"></div>
+  </div>
+
+  <div class="container">
+    <!-- TAB 1: PILOT -->
+    <div id="tab-pilot" class="tab active">
+      <div class="card">
+        <h3>Tryb pracy</h3>
+        <div class="grid2" id="modeButtons">
+          <button data-mode="VideoSync" onclick="act({type:'setMode', mode:'VideoSync'})">Ekran (Video Sync)</button>
+          <button data-mode="StaticColor" onclick="act({type:'setMode', mode:'StaticColor'})">Stały kolor</button>
+          <button data-mode="AudioReactive" onclick="act({type:'setMode', mode:'AudioReactive'})">Audio Reactive</button>
+          <button data-mode="CustomEffects" onclick="act({type:'setMode', mode:'CustomEffects'})">Efekty C# / DIY</button>
+          <button data-mode="WledEffects" onclick="act({type:'setMode', mode:'WledEffects'})">Efekty WLED</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Jasność główna</span><b id="valMasterBright">100%</b></div>
+          <input id="slMasterBright" type="range" min="0" max="100" oninput="valMasterBright.textContent=this.value+'%'" onchange="act({type:'setBrightness', value:+this.value})" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Zapisane Sceny (1 klik)</h3>
+        <div id="scenesPanel" class="chips"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: OBRAZ I PRZECHWYTYWANIE -->
+    <div id="tab-image" class="tab">
+      <div class="card">
+        <h3>Szybkie tryby obrazu (1 klik)</h3>
+        <div class="grid2">
+          <button onclick="act({type:'applyImagePreset', preset:'game'})">Tryb Gry (niska latencja)</button>
+          <button onclick="act({type:'applyImagePreset', preset:'movie'})">Tryb Filmu (kino + pasy)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Przechwytywanie i HDR</h3>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Monitor źródłowy</span></div>
+          <select id="selMonitor" onchange="setImg({selectedMonitorDeviceId:this.value})"></select>
+        </div>
+        <div class="grid2">
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Tryb HDR → SDR</span></div>
+            <select id="selHdrMode" onchange="setImg({hdrToneMappingMode:+this.value})">
+              <option value="0">Auto (wykryj HDR)</option>
+              <option value="1">Wyłączony (SDR)</option>
+              <option value="2">Wymuś HDR</option>
+            </select>
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Algorytm HDR</span></div>
+            <select id="selHdrAlgo" onchange="setImg({hdrToneMappingAlgorithm:+this.value})">
+              <option value="0">ACES Filmic</option>
+              <option value="1">Reinhard</option>
+            </select>
+          </div>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Ekspozycja HDR</span><b id="valHdrExp">1.0</b></div>
+          <input id="slHdrExp" type="range" min="0.5" max="3.0" step="0.05" oninput="valHdrExp.textContent=Number(this.value).toFixed(2)" onchange="setImg({hdrExposure:+this.value})" />
+        </div>
+        <label class="toggle-row">
+          <span>Wykrywanie czarnych pasów kinowych</span>
+          <input id="chkBlackBars" type="checkbox" onchange="setImg({enableBlackBarDetection:this.checked})" />
+        </label>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Głębokość próbkowania (px)</span><b id="valDepth">80</b></div>
+          <input id="slDepth" type="range" min="20" max="260" step="5" oninput="valDepth.textContent=this.value" onchange="setImg({samplingDepth:+this.value})" />
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Krok pikseli (wydajność)</span><b id="valSkip">4</b></div>
+          <input id="slSkip" type="range" min="1" max="12" step="1" oninput="valSkip.textContent=this.value" onchange="setImg({pixelSkipStep:+this.value})" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Dynamika i wygładzanie</h3>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Wygładzanie ruchu</span><b id="valSmooth">0.30</b></div>
+          <input id="slSmooth" type="range" min="0" max="0.95" step="0.02" oninput="valSmooth.textContent=Number(this.value).toFixed(2)" onchange="setImg({smoothingFactor:+this.value})" />
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Szybkość rozjaśniania (Attack)</span><b id="valAttack">0.60</b></div>
+          <input id="slAttack" type="range" min="0.1" max="1.0" step="0.05" oninput="valAttack.textContent=Number(this.value).toFixed(2)" onchange="setImg({motionAttackSpeed:+this.value})" />
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Szybkość wygaszania (Decay)</span><b id="valDecay">0.30</b></div>
+          <input id="slDecay" type="range" min="0.05" max="1.0" step="0.05" oninput="valDecay.textContent=Number(this.value).toFixed(2)" onchange="setImg({motionDecaySpeed:+this.value})" />
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Czułość kolorów</span><b id="valColorSens">1.00</b></div>
+          <input id="slColorSens" type="range" min="0.4" max="2.5" step="0.05" oninput="valColorSens.textContent=Number(this.value).toFixed(2)" onchange="setImg({colorSensitivity:+this.value})" />
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Minimalna jasność (podłoga)</span><b id="valMinFloor">5</b></div>
+          <input id="slMinFloor" type="range" min="0" max="40" step="1" oninput="valMinFloor.textContent=this.value" onchange="setImg({minimumBrightnessFloor:+this.value})" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Ściana i harmonogram nocny</h3>
+        <div class="grid2">
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Kolor ściany</span></div>
+            <input id="colWall" type="color" onchange="setImg({wallColorHex:this.value})" />
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Siła kompensacji</span><b id="valWallStr">50%</b></div>
+            <input id="slWallStr" type="range" min="0" max="100" oninput="valWallStr.textContent=this.value+'%'" onchange="setImg({wallColorStrength:this.value/100})" />
+          </div>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Rozmycie od odległości ściany</span><b id="valWallDist">0%</b></div>
+          <input id="slWallDist" type="range" min="0" max="100" oninput="valWallDist.textContent=this.value+'%'" onchange="setImg({wallDistanceBlend:this.value/100})" />
+        </div>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);width:100%" />
+        <label class="toggle-row">
+          <span>Harmonogram nocny (tryb nocny)</span>
+          <input id="chkNight" type="checkbox" onchange="setNight()" />
+        </label>
+        <div class="grid2">
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Start (godzina)</span><b id="valNightStart">22:00</b></div>
+            <input id="slNightStart" type="range" min="0" max="23" oninput="valNightStart.textContent=String(this.value).padStart(2,'0')+':00'" onchange="setNight()" />
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Koniec (godzina)</span><b id="valNightEnd">07:00</b></div>
+            <input id="slNightEnd" type="range" min="0" max="23" oninput="valNightEnd.textContent=String(this.value).padStart(2,'0')+':00'" onchange="setNight()" />
+          </div>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Jasność nocna</span><b id="valNightBright">50%</b></div>
+          <input id="slNightBright" type="range" min="10" max="100" oninput="valNightBright.textContent=this.value+'%'" onchange="setNight()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: AUDIO -->
+    <div id="tab-audio" class="tab">
+      <div class="card">
+        <h3>Wizualizacja Audio (21 trybów)</h3>
+        <select id="selAudioMode" onchange="act({type:'setAudioMode', mode:+this.value})"></select>
+        <div class="grid2">
+          <select id="selAudioDir" onchange="act({type:'setAudioDirection', direction:+this.value})">
+            <option value="0">Normalny</option>
+            <option value="1">Odwrócony</option>
+            <option value="2">Od krawędzi do środka</option>
+            <option value="3">Od środka na zewnątrz</option>
+          </select>
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Środek / Start</span><b id="valAudioOff">0%</b></div>
+            <input id="slAudioOff" type="range" min="0" max="100" oninput="valAudioOff.textContent=this.value+'%'" onchange="act({type:'setAudioOffset', offset:+this.value})" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Scenariusze (1 klik)</h3>
+        <div id="audioScenarios" class="chips"></div>
+      </div>
+
+      <div class="card">
+        <h3>Palety kolorów (1 klik)</h3>
+        <div class="chips">
+          <button onclick="act({type:'applyAudioPalette', palette:'Cyberpunk'})">Cyberpunk</button>
+          <button onclick="act({type:'applyAudioPalette', palette:'Fire'})">Ogień</button>
+          <button onclick="act({type:'applyAudioPalette', palette:'Aurora'})">Zorza</button>
+          <button onclick="act({type:'applyAudioPalette', palette:'Ocean'})">Ocean</button>
+          <button onclick="act({type:'applyAudioPalette', palette:'Sunset'})">Zachód</button>
+          <button onclick="act({type:'applyAudioPalette', palette:'NeonMatrix'})">Neon</button>
+          <button onclick="act({type:'applyAudioPalette', palette:'ClassicVu'})">Classic VU</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Strojenie makro</h3>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Reakcja na dźwięk</span><b id="valMacroReact">50%</b></div>
+          <input id="slMacroReact" type="range" min="0" max="100" oninput="valMacroReact.textContent=this.value+'%'" onchange="sendMacro()" />
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Charakter ruchu (Płynny ↔ Ostry)</span><b id="valMacroPunch">50%</b></div>
+          <input id="slMacroPunch" type="range" min="0" max="100" oninput="valMacroPunch.textContent=this.value+'%'" onchange="sendMacro()" />
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Skupienie na basie</span><b id="valMacroBass">50%</b></div>
+          <input id="slMacroBass" type="range" min="0" max="100" oninput="valMacroBass.textContent=this.value+'%'" onchange="sendMacro()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: EFEKTY -->
+    <div id="tab-effects" class="tab">
+      <div class="card">
+        <h3>Stały kolor i temperatura bieli</h3>
+        <input id="colStatic" type="color" onchange="act({type:'setStaticColor', hex:this.value})" />
+        <div class="chips">
+          <button onclick="act({type:'setWhiteKelvin', kelvin:2700})">2700K</button>
+          <button onclick="act({type:'setWhiteKelvin', kelvin:4000})">4000K</button>
+          <button onclick="act({type:'setWhiteKelvin', kelvin:5000})">5000K</button>
+          <button onclick="act({type:'setWhiteKelvin', kelvin:6500})">6500K</button>
+          <button onclick="act({type:'setWhiteKelvin', kelvin:9300})">9300K</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Własne efekty C# i DIY Studio</h3>
+        <div class="chips" id="customBuiltins">
+          <button onclick="act({type:'setCustomEffect', builtin:0})">Kominek</button>
+          <button onclick="act({type:'setCustomEffect', builtin:1})">Zorza polarna</button>
+          <button onclick="act({type:'setCustomEffect', builtin:2})">Fala</button>
+          <button onclick="act({type:'setCustomEffect', builtin:3})">Temp / CPU</button>
+        </div>
+        <div id="diyPresetsPanel" class="chips"></div>
+      </div>
+
+      <div class="card">
+        <h3>Efekty WLED</h3>
+        <select id="selWledEffect" onchange="act({type:'setWledEffect', effectId:+this.value})"></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="active" onclick="switchTab('pilot', this)">Pilot</button>
+    <button onclick="switchTab('image', this)">Obraz</button>
+    <button onclick="switchTab('audio', this)">Audio</button>
+    <button onclick="switchTab('effects', this)">Efekty</button>
+  </div>
+
+  <div id="toast" class="toast">Zapisano</div>
+
+  <script>
+    const AUDIO_MODES = [
+      'VU Meter','Spectrum Bar','Beat Pulse','Energy','Wave','Bass Strobe',
+      'Multi Color Spectrum','Bar','Scroll','Fade','Blocks','Wavelength',
+      'Center Pulse','VU Rainbow','Fire Beats','Audio Sparkle','EQ Bands',
+      'Audio Meteor','Dual Clash','Audio Plasma','Classic VU (Ziel→Żół→Czerw)'
+    ];
+    let state = null;
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg || 'Zaktualizowano';
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 1400);
+    }
+    async function loadState() {
+      const r = await fetch('/api/state');
+      state = await r.json();
+      renderState();
+    }
+    async function act(payload) {
+      const r = await fetch('/api/action', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      state = await r.json();
+      renderState();
+      toast('Zastosowano');
+    }
+    function setImg(patch) { act(Object.assign({ type: 'setImageSettings' }, patch)); }
+    function setNight() {
+      act({
+        type: 'setNightSchedule',
+        enabled: document.getElementById('chkNight').checked,
+        startHour: +document.getElementById('slNightStart').value,
+        endHour: +document.getElementById('slNightEnd').value,
+        brightness: +document.getElementById('slNightBright').value
+      });
+    }
+    function sendMacro() {
+      act({
+        type: 'setAudioMacro',
+        reaction: +document.getElementById('slMacroReact').value,
+        punch: +document.getElementById('slMacroPunch').value,
+        bassFocus: +document.getElementById('slMacroBass').value
+      });
+    }
+    function renderLeds(leds) {
+      const strip = document.getElementById('ledStrip');
+      if (!leds || !leds.length) return;
+      if (strip.children.length !== leds.length) {
+        strip.innerHTML = leds.map(() => '<div class="led-dot"></div>').join('');
+      }
+      for (let i = 0; i < leds.length; i++) {
+        strip.children[i].style.background = leds[i];
+      }
+    }
+    function renderState() {
+      if (!state) return;
+      const pill = document.getElementById('statusPill');
+      pill.textContent = state.isBlackout ? 'Blackout' : (state.isRunning ? 'Działa' : 'Zatrzymany');
+      pill.className = 'pill ' + (state.isBlackout ? 'blackout' : (state.isRunning ? 'on' : ''));
+      document.getElementById('fpsPill').textContent = Math.round(state.fps || 0) + ' FPS';
+      document.getElementById('btnPower').textContent = state.isRunning ? 'Stop' : 'Start';
+      document.getElementById('btnPower').className = state.isRunning ? 'danger' : 'primary';
+      document.getElementById('btnBlackout').className = state.isBlackout ? 'active' : '';
+
+      document.querySelectorAll('#modeButtons button').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === state.activeMode);
+      });
+      document.getElementById('slMasterBright').value = state.masterBrightness;
+      document.getElementById('valMasterBright').textContent = state.masterBrightness + '%';
+
+      const sp = document.getElementById('scenesPanel');
+      sp.innerHTML = (state.scenes || []).length
+        ? state.scenes.map(s => `<button onclick="act({type:'applyScene', id:'${s.id}'})">${s.name}</button>`).join('')
+        : '<span style="color:#94a3b8;font-size:12px">Brak zapisanych scen</span>';
+
+      // Obraz
+      const selMon = document.getElementById('selMonitor');
+      selMon.innerHTML = '<option value="">Domyślny monitor główny</option>' +
+        (state.monitors || []).map(m => `<option value="${m.id}">${m.label}</option>`).join('');
+      selMon.value = state.image.selectedMonitorDeviceId || '';
+      document.getElementById('selHdrMode').value = state.image.hdrToneMappingMode;
+      document.getElementById('selHdrAlgo').value = state.image.hdrToneMappingAlgorithm;
+      document.getElementById('slHdrExp').value = state.image.hdrExposure;
+      document.getElementById('valHdrExp').textContent = Number(state.image.hdrExposure).toFixed(2);
+      document.getElementById('chkBlackBars').checked = state.image.enableBlackBarDetection;
+      document.getElementById('slDepth').value = state.image.samplingDepth;
+      document.getElementById('valDepth').textContent = state.image.samplingDepth;
+      document.getElementById('slSkip').value = state.image.pixelSkipStep;
+      document.getElementById('valSkip').textContent = state.image.pixelSkipStep;
+      document.getElementById('slSmooth').value = state.image.smoothingFactor;
+      document.getElementById('valSmooth').textContent = Number(state.image.smoothingFactor).toFixed(2);
+      document.getElementById('slAttack').value = state.image.motionAttackSpeed;
+      document.getElementById('valAttack').textContent = Number(state.image.motionAttackSpeed).toFixed(2);
+      document.getElementById('slDecay').value = state.image.motionDecaySpeed;
+      document.getElementById('valDecay').textContent = Number(state.image.motionDecaySpeed).toFixed(2);
+      document.getElementById('slColorSens').value = state.image.colorSensitivity;
+      document.getElementById('valColorSens').textContent = Number(state.image.colorSensitivity).toFixed(2);
+      document.getElementById('slMinFloor').value = state.image.minimumBrightnessFloor;
+      document.getElementById('valMinFloor').textContent = state.image.minimumBrightnessFloor;
+      document.getElementById('colWall').value = state.image.wallColorHex || '#ffffff';
+      document.getElementById('slWallStr').value = Math.round((state.image.wallColorStrength || 0) * 100);
+      document.getElementById('valWallStr').textContent = Math.round((state.image.wallColorStrength || 0) * 100) + '%';
+      document.getElementById('slWallDist').value = Math.round((state.image.wallDistanceBlend || 0) * 100);
+      document.getElementById('valWallDist').textContent = Math.round((state.image.wallDistanceBlend || 0) * 100) + '%';
+
+      document.getElementById('chkNight').checked = state.night.enabled;
+      document.getElementById('slNightStart').value = state.night.startHour;
+      document.getElementById('valNightStart').textContent = String(state.night.startHour).padStart(2,'0') + ':00';
+      document.getElementById('slNightEnd').value = state.night.endHour;
+      document.getElementById('valNightEnd').textContent = String(state.night.endHour).padStart(2,'0') + ':00';
+      document.getElementById('slNightBright').value = state.night.brightness;
+      document.getElementById('valNightBright').textContent = state.night.brightness + '%';
+
+      // Audio
+      const sam = document.getElementById('selAudioMode');
+      if (sam.options.length === 0) {
+        sam.innerHTML = AUDIO_MODES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+      }
+      sam.value = state.audio.mode;
+      document.getElementById('selAudioDir').value = state.audio.direction;
+      document.getElementById('slAudioOff').value = state.audio.offset;
+      document.getElementById('valAudioOff').textContent = state.audio.offset + '%';
+      document.getElementById('slMacroReact').value = state.audio.macroReaction;
+      document.getElementById('valMacroReact').textContent = state.audio.macroReaction + '%';
+      document.getElementById('slMacroPunch').value = state.audio.macroPunch;
+      document.getElementById('valMacroPunch').textContent = state.audio.macroPunch + '%';
+      document.getElementById('slMacroBass').value = state.audio.macroBass;
+      document.getElementById('valMacroBass').textContent = state.audio.macroBass + '%';
+      document.getElementById('audioScenarios').innerHTML = (state.audioScenarios || [])
+        .map(sc => `<button onclick="act({type:'applyAudioScenario', id:'${sc.id}'})">${sc.title}</button>`).join('');
+
+      // Efekty
+      document.getElementById('colStatic').value = state.staticColorHex || '#ffffff';
+      document.getElementById('diyPresetsPanel').innerHTML = (state.diyPresets || [])
+        .map(p => `<button onclick="act({type:'setDiyPreset', name:${JSON.stringify(p)}})">DIY: ${p}</button>`).join('');
+      const swe = document.getElementById('selWledEffect');
+      if (swe.options.length !== (state.wledEffects || []).length) {
+        swe.innerHTML = (state.wledEffects || []).map((n, i) => `<option value="${i}">${n}</option>`).join('');
+      }
+      swe.value = state.wledEffectId || 0;
+      renderLeds(state.leds);
+    }
+
+    setInterval(async () => {
+      try {
+        const r = await fetch('/api/live');
+        const live = await r.json();
+        document.getElementById('fpsPill').textContent = Math.round(live.fps || 0) + ' FPS';
+        renderLeds(live.leds);
+      } catch {}
+    }, 150);
+
+    loadState();
+  </script>
+</body>
+</html>
+""";
+    }
+}
