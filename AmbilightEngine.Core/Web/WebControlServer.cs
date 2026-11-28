@@ -195,6 +195,23 @@ namespace AmbilightEngine.Core.Web
                         return;
                     }
 
+                    if (method == "GET" && cleanPath == "/app.apk")
+                    {
+                        string? apkPath = TryResolveApkPath();
+                        if (apkPath is not null)
+                        {
+                            byte[] apkBytes = await File.ReadAllBytesAsync(apkPath, ct).ConfigureAwait(false);
+                            await WriteResponseAsync(
+                                stream,
+                                200,
+                                "application/vnd.android.package-archive",
+                                apkBytes,
+                                ct,
+                                "Content-Disposition: attachment; filename=\"AmbilightEngine.apk\"\r\n").ConfigureAwait(false);
+                            return;
+                        }
+                    }
+
                     if (method == "GET" && cleanPath == "/api/live")
                     {
                         string json = await getLiveJsonAsync(ct).ConfigureAwait(false);
@@ -300,7 +317,35 @@ namespace AmbilightEngine.Core.Web
             return -1;
         }
 
-        private static async Task WriteResponseAsync(NetworkStream stream, int statusCode, string contentType, byte[] body, CancellationToken ct)
+        private static string? TryResolveApkPath()
+        {
+            string localCopy = Path.Combine(AppContext.BaseDirectory, "AmbilightEngine.apk");
+            if (File.Exists(localCopy)) return localCopy;
+
+            string[] relativeCandidates =
+            [
+                Path.Combine("AmbilightEngine.Android", "bin", "Release", "net10.0-android", "publish", "com.siema13.ambilightengine-Signed.apk"),
+                Path.Combine("AmbilightEngine.Android", "bin", "Release", "net10.0-android", "com.siema13.ambilightengine-Signed.apk")
+            ];
+
+            foreach (string startDir in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+            {
+                var dir = new DirectoryInfo(startDir);
+                for (int i = 0; i < 8 && dir is not null; i++)
+                {
+                    foreach (string rel in relativeCandidates)
+                    {
+                        string candidate = Path.Combine(dir.FullName, rel);
+                        if (File.Exists(candidate)) return candidate;
+                    }
+                    dir = dir.Parent;
+                }
+            }
+
+            return null;
+        }
+
+        private static async Task WriteResponseAsync(NetworkStream stream, int statusCode, string contentType, byte[] body, CancellationToken ct, string? extraHeaders = null)
         {
             string statusText = statusCode switch
             {
@@ -314,6 +359,7 @@ namespace AmbilightEngine.Core.Web
                 $"HTTP/1.1 {statusCode} {statusText}\r\n" +
                 $"Content-Type: {contentType}\r\n" +
                 $"Content-Length: {body.Length}\r\n" +
+                (extraHeaders ?? string.Empty) +
                 "Cache-Control: no-store\r\n" +
                 "Access-Control-Allow-Origin: *\r\n" +
                 "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n" +

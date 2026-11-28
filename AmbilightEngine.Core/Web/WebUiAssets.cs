@@ -220,6 +220,12 @@ self.addEventListener('fetch', e => {
         <h3>Zapisane Sceny (1 klik)</h3>
         <div id="scenesPanel" class="chips"></div>
       </div>
+
+      <div class="card">
+        <h3>Aplikacja Android (.apk)</h3>
+        <div class="hint" style="margin-bottom:10px">Zainstaluj natywny pilot bezpośrednio na telefonie, bez flag Chrome.</div>
+        <button onclick="window.location.href='/app.apk'" style="width:100%">Pobierz aplikację Android (.apk)</button>
+      </div>
     </div>
 
     <!-- TAB 2: OBRAZ I PRZECHWYTYWANIE -->
