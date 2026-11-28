@@ -212,6 +212,32 @@ namespace AmbilightEngine.Core.Web
           <span>Wykrywanie czarnych pasów kinowych</span>
           <input id="chkBlackBars" type="checkbox" onchange="setImg({enableBlackBarDetection:this.checked})" />
         </label>
+        <div class="grid2">
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Próg czerni pasów</span><b id="valBbThr">18</b></div>
+            <input id="slBbThr" type="range" min="5" max="50" step="1" oninput="valBbThr.textContent=this.value" onchange="setImg({blackBarThreshold:+this.value})" />
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Limit FPS przechwytywania</span></div>
+            <select id="selMaxFps" onchange="setImg({captureMaxFps:+this.value})">
+              <option value="0">Bez limitu</option>
+              <option value="30">30 FPS</option>
+              <option value="60">60 FPS</option>
+              <option value="90">90 FPS</option>
+              <option value="120">120 FPS</option>
+              <option value="144">144 FPS</option>
+            </select>
+          </div>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>GPU Downscaling (wydajność)</span></div>
+          <select id="selGpuQuality" onchange="setImg({gpuDownscaleQuality:+this.value})">
+            <option value="0">Wyłączony (pełna rozdzielczość)</option>
+            <option value="1">Ultra Light (320×180)</option>
+            <option value="2">Balanced (640×360)</option>
+            <option value="3">High (960×540)</option>
+          </select>
+        </div>
         <div class="slider-wrap">
           <div class="slider-head"><span>Głębokość próbkowania (px)</span><b id="valDepth">80</b></div>
           <input id="slDepth" type="range" min="20" max="260" step="5" oninput="valDepth.textContent=this.value" onchange="setImg({samplingDepth:+this.value})" />
@@ -223,7 +249,73 @@ namespace AmbilightEngine.Core.Web
       </div>
 
       <div class="card">
-        <h3>Dynamika i wygładzanie</h3>
+        <h3>Barwy i profil obrazu</h3>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Nasycenie kolorów</span><b id="valSat">1.00</b></div>
+          <input id="slSat" type="range" min="0.2" max="2.5" step="0.05" oninput="valSat.textContent=Number(this.value).toFixed(2)" onchange="setImg({saturationBoost:+this.value})" />
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Gamma</span><b id="valGamma">2.20</b></div>
+          <input id="slGamma" type="range" min="1.0" max="3.5" step="0.05" oninput="valGamma.textContent=Number(this.value).toFixed(2)" onchange="setImg({gammaValue:+this.value})" />
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Temperatura bieli (K)</span><b id="valTempK">6500K</b></div>
+          <input id="slTempK" type="range" min="2700" max="9300" step="100" oninput="valTempK.textContent=this.value+'K'" onchange="setImg({colorTemperatureKelvin:+this.value})" />
+        </div>
+        <div class="grid2">
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Szczyt strefy (Peak)</span><b id="valPeakW">0.30</b></div>
+            <input id="slPeakW" type="range" min="0" max="1" step="0.05" oninput="valPeakW.textContent=Number(this.value).toFixed(2)" onchange="setImg({zonePeakWeight:+this.value})" />
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Podbicie cieni</span><b id="valShadow">1.00</b></div>
+            <input id="slShadow" type="range" min="1.0" max="4.0" step="0.1" oninput="valShadow.textContent=Number(this.value).toFixed(2)" onchange="setImg({shadowBoostStrength:+this.value})" />
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Odcięcie czerni</span><b id="valBlackCut">8</b></div>
+            <input id="slBlackCut" type="range" min="0" max="40" step="1" oninput="valBlackCut.textContent=this.value" onchange="setImg({blackCutoffThreshold:+this.value})" />
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Bramka szumu</span><b id="valNoise">4</b></div>
+            <input id="slNoise" type="range" min="0" max="30" step="1" oninput="valNoise.textContent=this.value" onchange="setImg({noiseFloor:+this.value})" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Dynamika, wygładzanie i zachowanie przy czerni</h3>
+        <div class="grid2">
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Algorytm wygładzania</span></div>
+            <select id="selSmoothAlgo" onchange="setImg({smoothingAlgorithm:+this.value})">
+              <option value="0">Wykładniczy (EMA)</option>
+              <option value="1">Liniowy</option>
+            </select>
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Przy pełnej czerni</span></div>
+            <select id="selBlackBeh" onchange="setImg({blackBehavior:+this.value})">
+              <option value="0">Wygaś diody</option>
+              <option value="1">Delikatna łuna (Glow)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Kolor łuny czerni</span></div>
+            <input id="colBlackGlow" type="color" onchange="setImg({blackGlowHex:this.value})" />
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-head"><span>Jasność łuny</span><b id="valBlackGlowBr">5%</b></div>
+            <input id="slBlackGlowBr" type="range" min="1" max="30" step="1" oninput="valBlackGlowBr.textContent=this.value+'%'" onchange="setImg({blackGlowBrightnessPercent:+this.value})" />
+          </div>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Czas wygładzania profilu (ms)</span><b id="valSmoothMs">120 ms</b></div>
+          <input id="slSmoothMs" type="range" min="0" max="500" step="10" oninput="valSmoothMs.textContent=this.value+' ms'" onchange="setImg({smoothingSpeedMs:+this.value})" />
+        </div>
         <div class="slider-wrap">
           <div class="slider-head"><span>Wygładzanie ruchu</span><b id="valSmooth">0.30</b></div>
           <input id="slSmooth" type="range" min="0" max="0.95" step="0.02" oninput="valSmooth.textContent=Number(this.value).toFixed(2)" onchange="setImg({smoothingFactor:+this.value})" />
@@ -472,10 +564,35 @@ namespace AmbilightEngine.Core.Web
       document.getElementById('slHdrExp').value = state.image.hdrExposure;
       document.getElementById('valHdrExp').textContent = Number(state.image.hdrExposure).toFixed(2);
       document.getElementById('chkBlackBars').checked = state.image.enableBlackBarDetection;
+      document.getElementById('slBbThr').value = state.image.blackBarThreshold;
+      document.getElementById('valBbThr').textContent = state.image.blackBarThreshold;
+      document.getElementById('selMaxFps').value = state.image.captureMaxFps;
+      document.getElementById('selGpuQuality').value = state.image.gpuDownscaleQuality;
       document.getElementById('slDepth').value = state.image.samplingDepth;
       document.getElementById('valDepth').textContent = state.image.samplingDepth;
       document.getElementById('slSkip').value = state.image.pixelSkipStep;
       document.getElementById('valSkip').textContent = state.image.pixelSkipStep;
+      document.getElementById('slSat').value = state.image.saturationBoost;
+      document.getElementById('valSat').textContent = Number(state.image.saturationBoost).toFixed(2);
+      document.getElementById('slGamma').value = state.image.gammaValue;
+      document.getElementById('valGamma').textContent = Number(state.image.gammaValue).toFixed(2);
+      document.getElementById('slTempK').value = state.image.colorTemperatureKelvin;
+      document.getElementById('valTempK').textContent = state.image.colorTemperatureKelvin + 'K';
+      document.getElementById('slPeakW').value = state.image.zonePeakWeight;
+      document.getElementById('valPeakW').textContent = Number(state.image.zonePeakWeight).toFixed(2);
+      document.getElementById('slShadow').value = state.image.shadowBoostStrength;
+      document.getElementById('valShadow').textContent = Number(state.image.shadowBoostStrength).toFixed(2);
+      document.getElementById('slBlackCut').value = state.image.blackCutoffThreshold;
+      document.getElementById('valBlackCut').textContent = state.image.blackCutoffThreshold;
+      document.getElementById('slNoise').value = state.image.noiseFloor;
+      document.getElementById('valNoise').textContent = state.image.noiseFloor;
+      document.getElementById('selSmoothAlgo').value = state.image.smoothingAlgorithm;
+      document.getElementById('selBlackBeh').value = state.image.blackBehavior;
+      document.getElementById('colBlackGlow').value = state.image.blackGlowHex || '#ffffff';
+      document.getElementById('slBlackGlowBr').value = state.image.blackGlowBrightnessPercent;
+      document.getElementById('valBlackGlowBr').textContent = state.image.blackGlowBrightnessPercent + '%';
+      document.getElementById('slSmoothMs').value = state.image.smoothingSpeedMs;
+      document.getElementById('valSmoothMs').textContent = state.image.smoothingSpeedMs + ' ms';
       document.getElementById('slSmooth').value = state.image.smoothingFactor;
       document.getElementById('valSmooth').textContent = Number(state.image.smoothingFactor).toFixed(2);
       document.getElementById('slAttack').value = state.image.motionAttackSpeed;
