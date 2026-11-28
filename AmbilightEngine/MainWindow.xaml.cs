@@ -948,8 +948,8 @@ namespace AmbilightEngine
 
             try
             {
-                using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMilliseconds(1200));
-                EngineHost.ApplyShutdownWledBehaviorAsync(cts.Token).GetAwaiter().GetResult();
+                using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMilliseconds(1600));
+                System.Threading.Tasks.Task.Run(() => EngineHost.ApplyShutdownWledBehaviorAsync(cts.Token)).Wait(1600);
             }
             catch
             {

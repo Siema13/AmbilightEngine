@@ -1372,35 +1372,34 @@ namespace AmbilightEngine
         public async Task ApplyShutdownWledBehaviorAsync(CancellationToken cancellationToken = default)
         {
             ShutdownWledBehavior behavior = settings.ShutdownWledBehavior;
-            if (behavior == ShutdownWledBehavior.None)
-            {
-                Stop();
-                return;
-            }
+            string ip = settings.EspIpAddress;
+            int ledCount = Math.Max(1, settings.LedCount);
 
             Stop();
 
-            if (ledSender is null)
+            if (behavior == ShutdownWledBehavior.None || string.IsNullOrWhiteSpace(ip))
             {
                 return;
             }
 
             try
             {
+                using var shutdownSender = new WledDdpNetworkSender(ip, ledCount);
                 switch (behavior)
                 {
                     case ShutdownWledBehavior.RestoreLastWledEffect:
-                        await ledSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
+                        await shutdownSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
                         break;
 
                     case ShutdownWledBehavior.ActivatePreset:
-                        await ledSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
-                        await ActivateWledPresetAsync(Math.Max(1, settings.ShutdownWledPresetId), setDisplayMode: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        await shutdownSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
+                        var presetService = new WledPresetService();
+                        await presetService.ActivatePresetAsync(ip, Math.Max(1, settings.ShutdownWledPresetId), cancellationToken).ConfigureAwait(false);
                         break;
 
                     case ShutdownWledBehavior.ActivateEffect:
-                        await ledSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
-                        await ledSender.SetEffectAsync(
+                        await shutdownSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
+                        await shutdownSender.SetEffectAsync(
                             fxId: Math.Max(0, settings.ShutdownWledEffectId),
                             speed: settings.LastWledSpeed,
                             intensity: settings.LastWledIntensity,
@@ -1412,7 +1411,7 @@ namespace AmbilightEngine
                         break;
 
                     case ShutdownWledBehavior.TurnOffLeds:
-                        await ledSender.SetPowerAsync(false, cancellationToken).ConfigureAwait(false);
+                        await shutdownSender.SetPowerAsync(false, cancellationToken).ConfigureAwait(false);
                         break;
                 }
             }

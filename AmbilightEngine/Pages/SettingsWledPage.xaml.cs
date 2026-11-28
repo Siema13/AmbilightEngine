@@ -67,14 +67,14 @@ namespace AmbilightEngine.Pages
             {
                 IpAddressBox.Text = mainWindow.Settings.EspIpAddress ?? string.Empty;
                 ShutdownWledBehaviorComboBox.SelectedIndex = Math.Clamp((int)mainWindow.Settings.ShutdownWledBehavior, 0, 4);
-                ShutdownPresetIdBox.Value = Math.Clamp(mainWindow.Settings.ShutdownWledPresetId, 1, 250);
-                ShutdownEffectIdBox.Value = Math.Clamp(mainWindow.Settings.ShutdownWledEffectId, 0, 255);
                 UpdateShutdownWledVisibility();
             }
             finally
             {
                 isLoading = false;
             }
+
+            _ = LoadShutdownWledListsAsync();
         }
 
         private void UpdateShutdownWledVisibility()
@@ -86,6 +86,47 @@ namespace AmbilightEngine.Pages
                 ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        private async Task LoadShutdownWledListsAsync()
+        {
+            if (mainWindow is null || string.IsNullOrWhiteSpace(mainWindow.Settings.EspIpAddress)) return;
+
+            try
+            {
+                var presetService = new WledPresetService();
+                List<Core.Models.WledPresetInfo> presets = await presetService.GetPresetsAsync(mainWindow.Settings.EspIpAddress);
+                List<string> effects = await mainWindow.EngineHost.GetAvailableWledEffectsAsync();
+
+                isLoading = true;
+                try
+                {
+                    ShutdownPresetComboBox.ItemsSource = presets;
+                    ShutdownPresetComboBox.SelectedItem = presets.Find(p => p.PresetId == mainWindow.Settings.ShutdownWledPresetId);
+
+                    ShutdownEffectComboBox.Items.Clear();
+                    for (int i = 0; i < effects.Count; i++)
+                    {
+                        string name = effects[i]?.Trim() ?? string.Empty;
+                        if (string.IsNullOrEmpty(name) || string.Equals(name, "RSVD", StringComparison.OrdinalIgnoreCase) || name == "-")
+                            continue;
+
+                        var item = new ComboBoxItem { Content = $"{i}: {name}", Tag = i };
+                        ShutdownEffectComboBox.Items.Add(item);
+                        if (i == mainWindow.Settings.ShutdownWledEffectId)
+                        {
+                            ShutdownEffectComboBox.SelectedItem = item;
+                        }
+                    }
+                }
+                finally
+                {
+                    isLoading = false;
+                }
+            }
+            catch
+            {
+            }
+        }
+
         private void ShutdownWledBehaviorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (isLoading || mainWindow is null) return;
@@ -94,12 +135,29 @@ namespace AmbilightEngine.Pages
             mainWindow.SettingsApplyService.SaveOnly(mainWindow.Settings);
         }
 
-        private void ShutdownWledTargetBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        private void ShutdownPresetComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (isLoading || mainWindow is null || double.IsNaN(args.NewValue)) return;
-            mainWindow.Settings.ShutdownWledPresetId = Math.Clamp((int)Math.Round(ShutdownPresetIdBox.Value), 1, 250);
-            mainWindow.Settings.ShutdownWledEffectId = Math.Clamp((int)Math.Round(ShutdownEffectIdBox.Value), 0, 255);
-            mainWindow.SettingsApplyService.SaveOnly(mainWindow.Settings);
+            if (isLoading || mainWindow is null) return;
+            if (ShutdownPresetComboBox.SelectedItem is Core.Models.WledPresetInfo preset)
+            {
+                mainWindow.Settings.ShutdownWledPresetId = preset.PresetId;
+                mainWindow.SettingsApplyService.SaveOnly(mainWindow.Settings);
+            }
+        }
+
+        private void ShutdownEffectComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (isLoading || mainWindow is null) return;
+            if (ShutdownEffectComboBox.SelectedItem is ComboBoxItem item && item.Tag is int fxId)
+            {
+                mainWindow.Settings.ShutdownWledEffectId = fxId;
+                mainWindow.SettingsApplyService.SaveOnly(mainWindow.Settings);
+            }
+        }
+
+        private async void RefreshShutdownWledListsButton_Click(object sender, RoutedEventArgs e)
+        {
+            await LoadShutdownWledListsAsync();
         }
 
         private void SettingsWledPage_Unloaded(object sender, RoutedEventArgs e)
