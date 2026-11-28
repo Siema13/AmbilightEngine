@@ -56,6 +56,7 @@ namespace AmbilightEngine.Pages
                 (nameof(ThemePresetCard), ThemePresetCard),
                 (nameof(CustomThemeCard), CustomThemeCard),
                 (nameof(OsdCard), OsdCard),
+                (nameof(WebControlCard), WebControlCard),
                 (nameof(AboutCard), AboutCard),
                 ("BackupCard", BuildBackupCard()));
         }
