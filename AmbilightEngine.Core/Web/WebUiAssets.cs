@@ -71,6 +71,7 @@ self.addEventListener('fetch', e => {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1017" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -138,6 +139,7 @@ self.addEventListener('fetch', e => {
     .slider-head b { color: var(--text); font-weight: 700; font-size: 14px; }
     input[type="range"] {
       -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+      touch-action: pan-y;
       border-radius: 999px; background: rgba(255,255,255,0.14); outline: none; margin: 12px 0;
     }
     input[type="range"]::-webkit-slider-thumb {
@@ -734,6 +736,45 @@ self.addEventListener('fetch', e => {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
+
+    // Ochrona suwaków na ekranach dotykowych: pionowy scroll (góra-dół) cofa przypadkową
+    // zmianę suwaka i nie wysyła żądania do serwera.
+    document.querySelectorAll('input[type="range"]').forEach(sl => {
+      let startVal = sl.value;
+      let startX = 0, startY = 0;
+      let verticalScroll = false;
+
+      sl.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) return;
+        startVal = sl.value;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        verticalScroll = false;
+      }, { passive: true });
+
+      sl.addEventListener('touchmove', e => {
+        if (e.touches.length !== 1) return;
+        const dx = Math.abs(e.touches[0].clientX - startX);
+        const dy = Math.abs(e.touches[0].clientY - startY);
+        if (dy > 8 && dy > dx * 1.1) {
+          verticalScroll = true;
+          sl.value = startVal;
+          sl.dispatchEvent(new Event('input'));
+        }
+      }, { passive: true });
+
+      const origOnChange = sl.onchange;
+      sl.onchange = function(ev) {
+        if (verticalScroll) {
+          sl.value = startVal;
+          sl.dispatchEvent(new Event('input'));
+          verticalScroll = false;
+          return;
+        }
+        if (origOnChange) origOnChange.call(this, ev);
+      };
+    });
+
     loadState();
   </script>
 </body>
