@@ -12,7 +12,7 @@
 	<Identity
 	  Name="578939f9-58a2-460c-bd99-0e7b022c43da"
 	  Publisher="CN=siema"
-	  Version="1.21.37.0" />
+	  Version="2.21.37.0" />
 
 	<mp:PhoneIdentity PhoneProductId="578939f9-58a2-460c-bd99-0e7b022c43da" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Inno Setup installer output (>100 MB binaries)
+AmbilightEngine/installer_output/

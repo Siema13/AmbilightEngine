@@ -12,7 +12,7 @@
 ; co powoduje błąd NETSDK1032 albo cichą niekompatybilność binarki z procesorem.
 
 #define MyAppName "Ambilight Engine"
-#define MyAppVersion "1.21.37"
+#define MyAppVersion "2.21.37"
 #define MyAppPublisher "Siema13"
 #define MyAppExeName "AmbilightEngine.exe"
 
