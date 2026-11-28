@@ -41,6 +41,14 @@ public sealed class WebControlServerTests
         manResp.EnsureSuccessStatusCode();
         string man = await manResp.Content.ReadAsStringAsync();
         Assert.Contains("standalone", man);
+        Assert.Contains("/icon-192.png", man);
+
+        HttpResponseMessage swResp = await http.GetAsync("/sw.js");
+        swResp.EnsureSuccessStatusCode();
+        Assert.Contains("fetch", await swResp.Content.ReadAsStringAsync());
+
+        byte[] iconBytes = await http.GetByteArrayAsync("/icon-192.png");
+        Assert.True(iconBytes.Length > 100 && iconBytes[0] == 137 && iconBytes[1] == 80 && iconBytes[2] == 78 && iconBytes[3] == 71);
 
         string state = await http.GetStringAsync("/api/state");
         Assert.Contains("\"fps\":60", state);

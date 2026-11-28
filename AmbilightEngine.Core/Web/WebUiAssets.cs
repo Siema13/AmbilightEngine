@@ -1,19 +1,45 @@
 namespace AmbilightEngine.Core.Web
 {
     /// <summary>
-    /// Osadzone zasoby aplikacji Web SPA + PWA (HTML/CSS/JS, manifest, ikona SVG).
+    /// Osadzone zasoby aplikacji Web SPA + PWA (HTML/CSS/JS, manifest, ikony PNG/SVG, Service Worker).
     /// </summary>
     public static class WebUiAssets
     {
+        public static readonly byte[] Icon192Png = CreateGradientIconPng(192);
+        public static readonly byte[] Icon512Png = CreateGradientIconPng(512);
+
+        public const string ServiceWorkerJs = """
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(fetch(e.request));
+});
+""";
+
         public const string ManifestJson = """
 {
+  "id": "/",
   "name": "Ambilight Engine",
   "short_name": "Ambilight",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0d1017",
   "theme_color": "#0d1017",
   "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "/icon.svg",
       "sizes": "any",
@@ -48,7 +74,8 @@ namespace AmbilightEngine.Core.Web
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <title>Ambilight Engine — Web</title>
   <style>
     :root {
@@ -692,10 +719,108 @@ namespace AmbilightEngine.Core.Web
       } catch {}
     }, 150);
 
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
     loadState();
   </script>
 </body>
 </html>
 """;
+
+        private static byte[] CreateGradientIconPng(int size)
+        {
+            byte[] raw = new byte[size * (1 + size * 4)];
+            int pad = size / 6;
+            int stroke = Math.Max(6, size / 14);
+            for (int y = 0; y < size; y++)
+            {
+                int rowStart = y * (1 + size * 4);
+                raw[rowStart] = 0;
+                for (int x = 0; x < size; x++)
+                {
+                    bool inFrame = x >= pad && x < size - pad && y >= pad && y < size - pad;
+                    bool onBorder = inFrame && (x < pad + stroke || x >= size - pad - stroke || y < pad + stroke || y >= size - pad - stroke);
+
+                    byte r = 13, g = 16, b = 23, a = 255;
+                    if (onBorder)
+                    {
+                        double t = (x + y) / (double)(2 * size);
+                        r = (byte)(59 + t * (236 - 59));
+                        g = (byte)(130 + t * (72 - 130));
+                        b = (byte)(246 + t * (153 - 246));
+                    }
+
+                    int px = rowStart + 1 + x * 4;
+                    raw[px] = r;
+                    raw[px + 1] = g;
+                    raw[px + 2] = b;
+                    raw[px + 3] = a;
+                }
+            }
+
+            using var ms = new System.IO.MemoryStream();
+            ms.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
+
+            byte[] ihdr = new byte[13];
+            WriteBigEndianInt(ihdr, 0, size);
+            WriteBigEndianInt(ihdr, 4, size);
+            ihdr[8] = 8; // bit depth
+            ihdr[9] = 6; // RGBA
+            WritePngChunk(ms, "IHDR", ihdr);
+
+            using (var idatStream = new System.IO.MemoryStream())
+            {
+                using (var zlib = new System.IO.Compression.ZLibStream(idatStream, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
+                {
+                    zlib.Write(raw, 0, raw.Length);
+                }
+                WritePngChunk(ms, "IDAT", idatStream.ToArray());
+            }
+
+            WritePngChunk(ms, "IEND", System.Array.Empty<byte>());
+            return ms.ToArray();
+        }
+
+        private static void WriteBigEndianInt(byte[] buf, int offset, int val)
+        {
+            buf[offset] = (byte)((val >> 24) & 0xFF);
+            buf[offset + 1] = (byte)((val >> 16) & 0xFF);
+            buf[offset + 2] = (byte)((val >> 8) & 0xFF);
+            buf[offset + 3] = (byte)(val & 0xFF);
+        }
+
+        private static void WritePngChunk(System.IO.Stream s, string type, byte[] data)
+        {
+            byte[] len = new byte[4];
+            WriteBigEndianInt(len, 0, data.Length);
+            s.Write(len, 0, 4);
+
+            byte[] typeBytes = System.Text.Encoding.ASCII.GetBytes(type);
+            s.Write(typeBytes, 0, 4);
+            if (data.Length > 0) s.Write(data, 0, data.Length);
+
+            uint crc = 0xFFFFFFFFu;
+            crc = UpdateCrc32(crc, typeBytes);
+            crc = UpdateCrc32(crc, data);
+            crc ^= 0xFFFFFFFFu;
+
+            byte[] crcBytes = new byte[4];
+            WriteBigEndianInt(crcBytes, 0, (int)crc);
+            s.Write(crcBytes, 0, 4);
+        }
+
+        private static uint UpdateCrc32(uint crc, byte[] data)
+        {
+            foreach (byte b in data)
+            {
+                crc ^= b;
+                for (int k = 0; k < 8; k++)
+                {
+                    crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+                }
+            }
+            return crc;
+        }
     }
 }

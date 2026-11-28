@@ -171,6 +171,24 @@ namespace AmbilightEngine.Core.Web
                         return;
                     }
 
+                    if (method == "GET" && cleanPath == "/sw.js")
+                    {
+                        await WriteResponseAsync(stream, 200, "application/javascript; charset=utf-8", Encoding.UTF8.GetBytes(WebUiAssets.ServiceWorkerJs), ct).ConfigureAwait(false);
+                        return;
+                    }
+
+                    if (method == "GET" && cleanPath == "/icon-192.png")
+                    {
+                        await WriteResponseAsync(stream, 200, "image/png", WebUiAssets.Icon192Png, ct).ConfigureAwait(false);
+                        return;
+                    }
+
+                    if (method == "GET" && cleanPath == "/icon-512.png")
+                    {
+                        await WriteResponseAsync(stream, 200, "image/png", WebUiAssets.Icon512Png, ct).ConfigureAwait(false);
+                        return;
+                    }
+
                     if (method == "GET" && cleanPath == "/icon.svg")
                     {
                         await WriteResponseAsync(stream, 200, "image/svg+xml; charset=utf-8", Encoding.UTF8.GetBytes(WebUiAssets.IconSvg), ct).ConfigureAwait(false);
