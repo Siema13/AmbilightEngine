@@ -512,10 +512,22 @@ self.addEventListener('fetch', e => {
   </div>
 
   <div class="nav">
-    <button class="active" onclick="switchTab('pilot', this)">Pilot</button>
-    <button onclick="switchTab('image', this)">Obraz</button>
-    <button onclick="switchTab('audio', this)">Audio</button>
-    <button onclick="switchTab('effects', this)">Efekty</button>
+    <button class="active" onclick="switchTab('pilot', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+      <span>Pilot</span>
+    </button>
+    <button onclick="switchTab('image', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Obraz</span>
+    </button>
+    <button onclick="switchTab('audio', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>Audio</span>
+    </button>
+    <button onclick="switchTab('effects', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+      <span>Efekty</span>
+    </button>
   </div>
 
   <div id="toast" class="toast">Zapisano</div>
@@ -732,15 +744,17 @@ self.addEventListener('fetch', e => {
         {
             byte[] raw = new byte[size * (1 + size * 4)];
             int pad = size / 6;
-            int stroke = Math.Max(6, size / 14);
+            int stroke = Math.Max(8, size / 12);
+            int innerPad = pad + stroke;
             for (int y = 0; y < size; y++)
             {
                 int rowStart = y * (1 + size * 4);
                 raw[rowStart] = 0;
                 for (int x = 0; x < size; x++)
                 {
-                    bool inFrame = x >= pad && x < size - pad && y >= pad && y < size - pad;
-                    bool onBorder = inFrame && (x < pad + stroke || x >= size - pad - stroke || y < pad + stroke || y >= size - pad - stroke);
+                    bool inOuter = x >= pad && x < size - pad && y >= pad && y < size - pad;
+                    bool inInner = x >= innerPad && x < size - innerPad && y >= innerPad && y < size - innerPad;
+                    bool onBorder = inOuter && !inInner;
 
                     byte r = 13, g = 16, b = 23, a = 255;
                     if (onBorder)
@@ -749,6 +763,10 @@ self.addEventListener('fetch', e => {
                         r = (byte)(59 + t * (236 - 59));
                         g = (byte)(130 + t * (72 - 130));
                         b = (byte)(246 + t * (153 - 246));
+                    }
+                    else if (inInner)
+                    {
+                        r = 22; g = 27; b = 38;
                     }
 
                     int px = rowStart + 1 + x * 4;
@@ -769,14 +787,16 @@ self.addEventListener('fetch', e => {
             ihdr[9] = 6; // RGBA
             WritePngChunk(ms, "IHDR", ihdr);
 
+            byte[] compressed;
             using (var idatStream = new System.IO.MemoryStream())
             {
                 using (var zlib = new System.IO.Compression.ZLibStream(idatStream, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
                 {
                     zlib.Write(raw, 0, raw.Length);
                 }
-                WritePngChunk(ms, "IDAT", idatStream.ToArray());
+                compressed = idatStream.ToArray();
             }
+            WritePngChunk(ms, "IDAT", compressed);
 
             WritePngChunk(ms, "IEND", System.Array.Empty<byte>());
             return ms.ToArray();

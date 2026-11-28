@@ -48,7 +48,8 @@ public sealed class WebControlServerTests
         Assert.Contains("fetch", await swResp.Content.ReadAsStringAsync());
 
         byte[] iconBytes = await http.GetByteArrayAsync("/icon-192.png");
-        Assert.True(iconBytes.Length > 100 && iconBytes[0] == 137 && iconBytes[1] == 80 && iconBytes[2] == 78 && iconBytes[3] == 71);
+        Assert.True(iconBytes.Length > 500 && iconBytes[0] == 137 && iconBytes[1] == 80 && iconBytes[2] == 78 && iconBytes[3] == 71);
+        Assert.Contains("IEND", System.Text.Encoding.ASCII.GetString(iconBytes[^12..]));
 
         string state = await http.GetStringAsync("/api/state");
         Assert.Contains("\"fps\":60", state);
