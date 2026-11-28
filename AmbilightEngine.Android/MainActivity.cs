@@ -42,6 +42,7 @@ public sealed class MainActivity : Activity
                 ViewGroup.LayoutParams.MatchParent)
         };
         root.SetBackgroundColor(Color.ParseColor("#0d1017"));
+        root.SetOnApplyWindowInsetsListener(new SystemBarsInsetsListener());
 
         webView = new WebView(this)
         {
@@ -191,6 +192,32 @@ public sealed class MainActivity : Activity
         base.OnBackPressed();
     }
 #pragma warning restore CS0809, CA1422
+
+    private sealed class SystemBarsInsetsListener : Java.Lang.Object, View.IOnApplyWindowInsetsListener
+    {
+        public WindowInsets OnApplyWindowInsets(View? v, WindowInsets? insets)
+        {
+            if (v is not null && insets is not null)
+            {
+                if (OperatingSystem.IsAndroidVersionAtLeast(30))
+                {
+                    var sysBars = insets.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout());
+                    v.SetPadding(sysBars.Left, sysBars.Top, sysBars.Right, sysBars.Bottom);
+                }
+                else
+                {
+#pragma warning disable CA1422
+                    v.SetPadding(
+                        insets.SystemWindowInsetLeft,
+                        insets.SystemWindowInsetTop,
+                        insets.SystemWindowInsetRight,
+                        insets.SystemWindowInsetBottom);
+#pragma warning restore CA1422
+                }
+            }
+            return insets!;
+        }
+    }
 
     private sealed class AmbilightWebViewClient : WebViewClient
     {

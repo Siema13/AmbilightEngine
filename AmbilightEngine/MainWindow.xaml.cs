@@ -139,6 +139,12 @@ namespace AmbilightEngine
                 WindowId windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
                 AppWindow appWindow = AppWindow.GetFromWindowId(windowId);
 
+                string iconPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+                if (System.IO.File.Exists(iconPath))
+                {
+                    appWindow.SetIcon(iconPath);
+                }
+
                 appWindow.Resize(new SizeInt32(1040, 700));
 
                 if (appWindow.Presenter is OverlappedPresenter presenter)

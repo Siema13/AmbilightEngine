@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using AmbilightEngine.Core.Audio;
 using AmbilightEngine.Core.Capture;
 using AmbilightEngine.Core.Effects;
+using AmbilightEngine.Core.Hardware;
 using AmbilightEngine.Core.Models;
 using AmbilightEngine.Core.Processing;
 using AmbilightEngine.Core.SystemState;
@@ -30,6 +31,8 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
     private readonly DispatcherQueue dispatcherQueue;
     private WebControlServer? server;
     private List<string>? cachedWledEffects;
+    private List<WledPresetInfo>? cachedWledPresets;
+    private List<WledDiscoveredDevice>? cachedMdnsDevices;
 
     public bool IsRunning => server?.IsRunning ?? false;
 
@@ -98,6 +101,21 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
             }
         }
 
+        if (cachedWledPresets is null)
+        {
+            try
+            {
+                string ip = mainWindow.Settings.EspIpAddress;
+                cachedWledPresets = string.IsNullOrWhiteSpace(ip)
+                    ? new List<WledPresetInfo>()
+                    : await new WledPresetService().GetPresetsAsync(ip).ConfigureAwait(false);
+            }
+            catch
+            {
+                cachedWledPresets = new List<WledPresetInfo>();
+            }
+        }
+
         return await RunOnUiAsync(() => BuildStateJson()).ConfigureAwait(false);
     }
 
@@ -125,6 +143,17 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
             staticColorHex = $"#{s.StaticColorR:X2}{s.StaticColorG:X2}{s.StaticColorB:X2}",
             wledEffectId = s.LastWledEffectId,
             wledEffects = cachedWledEffects ?? new List<string>(),
+            wledPresets = (cachedWledPresets ?? new List<WledPresetInfo>())
+                .Select(p => new { id = p.PresetId, name = p.DisplayLabel }).ToList(),
+            wledDevices = (cachedMdnsDevices ?? new List<WledDiscoveredDevice>())
+                .Select(d => new { name = d.DisplayTitle, ip = d.IpAddress }).ToList(),
+            wledParams = new
+            {
+                speed = s.LastWledSpeed,
+                intensity = s.LastWledIntensity,
+                brightness = s.LastWledBrightness,
+                activePresetId = s.ActiveWledPresetId
+            },
             diyPresets = s.CustomEffectPresets.Select(p => p.Name).ToList(),
             scenes = s.Scenes.Select(sc => new { id = sc.SceneId, name = sc.Name }).ToList(),
             monitors = monitors.Select(m => new { id = m.DeviceName, label = m.DisplayLabel }).ToList(),
@@ -137,13 +166,18 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
                 hdrExposure = s.HdrExposure,
                 enableBlackBarDetection = s.EnableBlackBarDetection,
                 blackBarThreshold = s.BlackBarThreshold,
+                blackBarMinRatio = s.BlackBarMinRatio,
                 captureMaxFps = s.CaptureMaxFps,
                 gpuDownscaleQuality = s.EnableGpuDownscaling ? (int)s.GpuDownscaleQuality : 0,
                 samplingDepth = s.SamplingDepth,
+                edgeFeatherPixels = s.EdgeFeatherPixels,
                 pixelSkipStep = s.PixelSkipStep,
                 saturationBoost = s.DefaultProfile.SaturationBoost,
                 gammaValue = s.DefaultProfile.GammaValue,
                 colorTemperatureKelvin = s.DefaultProfile.ColorTemperatureKelvin,
+                channelGainR = s.ChannelGainR,
+                channelGainG = s.ChannelGainG,
+                channelGainB = s.ChannelGainB,
                 zonePeakWeight = s.ZonePeakWeight,
                 shadowBoostStrength = s.ShadowBoostStrength,
                 blackCutoffThreshold = s.DefaultProfile.BlackCutoffThreshold,
@@ -154,13 +188,18 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
                 blackGlowBrightnessPercent = s.BlackGlowBrightnessPercent,
                 smoothingSpeedMs = s.DefaultProfile.SmoothingSpeedMs,
                 smoothingFactor = s.SmoothingFactor,
+                phaseSmoothingStrength = s.PhaseSmoothingStrength,
                 motionAttackSpeed = s.MotionAttackSpeed,
                 motionDecaySpeed = s.MotionDecaySpeed,
                 colorSensitivity = s.ColorSensitivity,
                 minimumBrightnessFloor = s.MinimumBrightnessFloor,
+                wallColorEnabled = !string.IsNullOrWhiteSpace(s.WallColorHex),
                 wallColorHex = string.IsNullOrWhiteSpace(s.WallColorHex) ? "#FFFFFF" : s.WallColorHex,
                 wallColorStrength = s.WallColorStrength,
-                wallDistanceBlend = s.WallDistanceBlend
+                wallDistanceBlend = s.WallDistanceBlend,
+                enableLowFpsWatchdog = s.EnableLowFpsWatchdog,
+                lowFpsWatchdogAction = (int)s.LowFpsWatchdogAction,
+                lowFpsWatchdogThresholdMs = s.LowFpsWatchdogThresholdMs
             },
             night = new
             {
@@ -176,7 +215,41 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
                 offset = a.StripOffsetPercent,
                 macroReaction = (int)Math.Round(reaction),
                 macroPunch = (int)Math.Round(punch),
-                macroBass = (int)Math.Round(bassFocus)
+                macroBass = (int)Math.Round(bassFocus),
+                sensitivity = a.Sensitivity,
+                decay = a.Decay,
+                beatThreshold = a.BeatThreshold,
+                bassGain = a.BassGain,
+                midGain = a.MidGain,
+                trebleGain = a.TrebleGain
+            },
+            wled = new
+            {
+                ip = s.EspIpAddress,
+                shutdownBehavior = (int)s.ShutdownWledBehavior,
+                shutdownPresetId = s.ShutdownWledPresetId,
+                shutdownEffectId = s.ShutdownWledEffectId,
+                idleMode = (int)s.IdleMode,
+                idleTimeoutMinutes = s.IdleTimeoutMinutes
+            },
+            mqtt = new
+            {
+                enabled = s.MqttEnabled,
+                host = s.MqttHost,
+                port = s.MqttPort,
+                username = s.MqttUsername,
+                topicPrefix = s.MqttTopicPrefix,
+                discoveryEnabled = s.MqttDiscoveryEnabled,
+                discoveryPrefix = s.MqttDiscoveryPrefix,
+                isConnected = mainWindow.MqttService?.IsConnected ?? false
+            },
+            general = new
+            {
+                startWithWindows = s.StartWithWindows,
+                startMinimizedToTray = s.StartMinimizedToTray,
+                closeToTray = s.CloseToTray,
+                osdEnabled = s.OsdEnabled,
+                autoStartAmbilight = s.AutoStartAmbilight
             },
             audioScenarios = AudioStudioHelpers.GetBuiltInScenarios()
                 .Select(sc => new { id = sc.Id, title = sc.Title })
@@ -438,6 +511,167 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
                             brightness: s.LastWledBrightness);
                     }
                     break;
+
+                case "setWledParams":
+                    if (root.TryGetProperty("speed", out JsonElement wsp)) s.LastWledSpeed = Math.Clamp(ReadInt(wsp), 0, 255);
+                    if (root.TryGetProperty("intensity", out JsonElement win)) s.LastWledIntensity = Math.Clamp(ReadInt(win), 0, 255);
+                    if (root.TryGetProperty("brightness", out JsonElement wbr)) s.LastWledBrightness = Math.Clamp(ReadInt(wbr), 1, 255);
+                    await host.ActivateWledEffectAsync(
+                        fxId: s.LastWledEffectId,
+                        speed: s.LastWledSpeed,
+                        intensity: s.LastWledIntensity,
+                        paletteId: s.LastWledPaletteId,
+                        primaryColor: (s.LastWledPrimaryColorR, s.LastWledPrimaryColorG, s.LastWledPrimaryColorB),
+                        secondaryColor: (s.LastWledSecondaryColorR, s.LastWledSecondaryColorG, s.LastWledSecondaryColorB),
+                        brightness: s.LastWledBrightness);
+                    break;
+
+                case "setWledPreset":
+                    if (root.TryGetProperty("presetId", out JsonElement wpr))
+                    {
+                        int presetId = Math.Max(1, ReadInt(wpr));
+                        s.ActiveWledPresetId = presetId;
+                        await host.ActivateWledPresetAsync(presetId);
+                    }
+                    break;
+
+                case "setAudioParams":
+                    if (root.TryGetProperty("sensitivity", out JsonElement asens)) s.AudioReactiveSettings.Sensitivity = (float)Math.Clamp(asens.GetDouble(), 0.2, 4.0);
+                    if (root.TryGetProperty("decay", out JsonElement adec)) s.AudioReactiveSettings.Decay = (float)Math.Clamp(adec.GetDouble(), 0.5, 0.99);
+                    if (root.TryGetProperty("beatThreshold", out JsonElement abeat)) s.AudioReactiveSettings.BeatThreshold = (float)Math.Clamp(abeat.GetDouble(), 0.05, 0.8);
+                    if (root.TryGetProperty("bassGain", out JsonElement abass)) s.AudioReactiveSettings.BassGain = (float)Math.Clamp(abass.GetDouble(), 0.2, 3.0);
+                    if (root.TryGetProperty("midGain", out JsonElement amid)) s.AudioReactiveSettings.MidGain = (float)Math.Clamp(amid.GetDouble(), 0.2, 3.0);
+                    if (root.TryGetProperty("trebleGain", out JsonElement atreb)) s.AudioReactiveSettings.TrebleGain = (float)Math.Clamp(atreb.GetDouble(), 0.2, 3.0);
+                    await ApplyOrUpdateAudioAsync(host, s, hwnd);
+                    break;
+
+                case "resetImageDefaults":
+                    s.DefaultProfile.BrightnessPercent = 100;
+                    s.DefaultProfile.SaturationBoost = 1.0;
+                    s.DefaultProfile.ColorTemperatureKelvin = 6500;
+                    s.DefaultProfile.BlackCutoffThreshold = 8;
+                    s.DefaultProfile.GammaValue = 2.2;
+                    s.EdgeFeatherPixels = 2;
+                    s.ChannelGainR = 1.0;
+                    s.ChannelGainG = 1.0;
+                    s.ChannelGainB = 1.0;
+                    s.PhaseSmoothingStrength = 0.25;
+                    s.WallColorHex = null;
+                    s.WallColorStrength = 0f;
+                    s.WallDistanceBlend = 0.0;
+                    s.EnableLowFpsWatchdog = true;
+                    s.LowFpsWatchdogAction = 0;
+                    s.LowFpsWatchdogThresholdMs = 2000;
+                    host.ApplyLiveSettings();
+                    host.ApplyGeometrySettings();
+                    host.ApplyLiveColorCalibration();
+                    break;
+
+                case "saveDefaultProfile":
+                    s.DefaultProfile ??= new AppProfile();
+                    s.DefaultProfile.DisplayName = "Domyślny";
+                    s.DefaultProfile.IsBuiltInDefault = true;
+                    s.DefaultProfile.ActionType = ProfileActionType.ImageDsp;
+                    s.DefaultProfile.BrightnessPercent = Math.Clamp(s.MasterBrightnessPercent, 5, 100);
+                    host.ApplyLiveSettings();
+                    break;
+
+                case "saveScene":
+                    {
+                        string sceneName = root.TryGetProperty("name", out JsonElement sn) ? (sn.GetString() ?? string.Empty).Trim() : string.Empty;
+                        string? sceneId = root.TryGetProperty("id", out JsonElement sid) ? sid.GetString() : null;
+                        if (!string.IsNullOrWhiteSpace(sceneName))
+                        {
+                            SceneProfile? existing = !string.IsNullOrWhiteSpace(sceneId)
+                                ? s.Scenes.FirstOrDefault(x => x.SceneId == sceneId)
+                                : s.Scenes.FirstOrDefault(x => string.Equals(x.Name, sceneName, StringComparison.OrdinalIgnoreCase));
+                            SceneProfile target = existing ?? new SceneProfile { Name = sceneName };
+                            target.Name = sceneName;
+                            target.Mode = s.ActiveDisplayMode;
+                            target.MasterBrightnessPercent = s.MasterBrightnessPercent;
+                            target.StaticColorR = s.StaticColorR;
+                            target.StaticColorG = s.StaticColorG;
+                            target.StaticColorB = s.StaticColorB;
+                            target.AudioReactiveMode = s.AudioReactiveMode;
+                            target.WledEffectId = s.LastWledEffectId;
+                            target.WledPaletteId = s.LastWledPaletteId;
+                            target.WledSpeed = s.LastWledSpeed;
+                            target.WledIntensity = s.LastWledIntensity;
+                            target.WledBrightness = s.LastWledBrightness;
+                            if (existing is null) s.Scenes.Add(target);
+                        }
+                    }
+                    break;
+
+                case "deleteScene":
+                    if (root.TryGetProperty("id", out JsonElement delSid))
+                    {
+                        string? idToRemove = delSid.GetString();
+                        SceneProfile? toRemove = s.Scenes.FirstOrDefault(x => x.SceneId == idToRemove);
+                        if (toRemove is not null && s.Scenes.Count > 1)
+                        {
+                            s.Scenes.Remove(toRemove);
+                        }
+                    }
+                    break;
+
+                case "setWledSettings":
+                    if (root.TryGetProperty("ip", out JsonElement wip))
+                    {
+                        string nextIp = (wip.GetString() ?? string.Empty).Trim();
+                        if (!string.IsNullOrWhiteSpace(nextIp))
+                        {
+                            s.EspIpAddress = nextIp;
+                            cachedWledEffects = null;
+                            cachedWledPresets = null;
+                        }
+                    }
+                    if (root.TryGetProperty("shutdownBehavior", out JsonElement shBeh)) s.ShutdownWledBehavior = (ShutdownWledBehavior)Math.Clamp(ReadInt(shBeh), 0, 3);
+                    if (root.TryGetProperty("shutdownPresetId", out JsonElement shPr)) s.ShutdownWledPresetId = Math.Max(1, ReadInt(shPr));
+                    if (root.TryGetProperty("shutdownEffectId", out JsonElement shEff)) s.ShutdownWledEffectId = Math.Max(0, ReadInt(shEff));
+                    if (root.TryGetProperty("idleMode", out JsonElement im)) s.IdleMode = (AmbientLightMode)Math.Clamp(ReadInt(im), 0, 10);
+                    if (root.TryGetProperty("idleTimeoutMinutes", out JsonElement it)) s.IdleTimeoutMinutes = Math.Clamp(ReadInt(it), 1, 180);
+                    host.ApplyLiveSettings();
+                    break;
+
+                case "scanWledMdns":
+                    try
+                    {
+                        using var discovery = new WledMdnsDiscoveryService();
+                        IReadOnlyList<WledDiscoveredDevice> found = await discovery.DiscoverAsync(TimeSpan.FromSeconds(2.5), cancellationToken: ct);
+                        cachedMdnsDevices = found.ToList();
+                    }
+                    catch
+                    {
+                        cachedMdnsDevices = new List<WledDiscoveredDevice>();
+                    }
+                    break;
+
+                case "refreshWledLists":
+                    cachedWledEffects = null;
+                    cachedWledPresets = null;
+                    break;
+
+                case "setMqttSettings":
+                    if (root.TryGetProperty("enabled", out JsonElement mqe)) s.MqttEnabled = mqe.GetBoolean();
+                    if (root.TryGetProperty("host", out JsonElement mqh)) s.MqttHost = (mqh.GetString() ?? "127.0.0.1").Trim();
+                    if (root.TryGetProperty("port", out JsonElement mqp)) s.MqttPort = Math.Clamp(ReadInt(mqp), 1, 65535);
+                    if (root.TryGetProperty("username", out JsonElement mqu)) s.MqttUsername = (mqu.GetString() ?? string.Empty).Trim();
+                    if (root.TryGetProperty("password", out JsonElement mqpw) && !string.IsNullOrEmpty(mqpw.GetString())) s.MqttPassword = mqpw.GetString()!;
+                    if (root.TryGetProperty("topicPrefix", out JsonElement mqt)) s.MqttTopicPrefix = (mqt.GetString() ?? "ambilight").Trim();
+                    if (root.TryGetProperty("discoveryEnabled", out JsonElement mqde)) s.MqttDiscoveryEnabled = mqde.GetBoolean();
+                    if (root.TryGetProperty("discoveryPrefix", out JsonElement mqdp)) s.MqttDiscoveryPrefix = (mqdp.GetString() ?? "homeassistant").Trim();
+                    mainWindow.SettingsService.Save(s);
+                    await mainWindow.ReloadMqttServiceAsync();
+                    break;
+
+                case "setGeneralSettings":
+                    if (root.TryGetProperty("startWithWindows", out JsonElement gsw)) s.StartWithWindows = gsw.GetBoolean();
+                    if (root.TryGetProperty("startMinimizedToTray", out JsonElement gsm)) s.StartMinimizedToTray = gsm.GetBoolean();
+                    if (root.TryGetProperty("closeToTray", out JsonElement gct)) s.CloseToTray = gct.GetBoolean();
+                    if (root.TryGetProperty("osdEnabled", out JsonElement gop)) s.OsdEnabled = gop.GetBoolean();
+                    if (root.TryGetProperty("autoStartAmbilight", out JsonElement gas)) s.AutoStartAmbilight = gas.GetBoolean();
+                    break;
             }
 
             mainWindow.SettingsService.Save(s);
@@ -493,6 +727,11 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
             s.BlackBarThreshold = (byte)Math.Clamp(ReadInt(bbt), 5, 60);
             host.SetBlackBarDetectionParameters(s.BlackBarThreshold, s.BlackBarMinRatio);
         }
+        if (root.TryGetProperty("blackBarMinRatio", out JsonElement bbr))
+        {
+            s.BlackBarMinRatio = Math.Clamp(bbr.GetDouble(), 0.5, 0.99);
+            host.SetBlackBarDetectionParameters(s.BlackBarThreshold, s.BlackBarMinRatio);
+        }
         if (root.TryGetProperty("captureMaxFps", out JsonElement fps))
             s.CaptureMaxFps = Math.Clamp(ReadInt(fps), 0, 240);
         if (root.TryGetProperty("gpuDownscaleQuality", out JsonElement gq))
@@ -534,11 +773,30 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
             s.SamplingDepth = Math.Clamp(ReadInt(sd), 16, 300);
             geometryChanged = true;
         }
+        if (root.TryGetProperty("edgeFeatherPixels", out JsonElement efp))
+        {
+            s.EdgeFeatherPixels = Math.Clamp(ReadInt(efp), 0, 40);
+            geometryChanged = true;
+        }
         if (root.TryGetProperty("pixelSkipStep", out JsonElement ps))
         {
             s.PixelSkipStep = Math.Clamp(ReadInt(ps), 1, 16);
             geometryChanged = true;
         }
+        if (root.TryGetProperty("channelGainR", out JsonElement cgr))
+            s.ChannelGainR = Math.Clamp(cgr.GetDouble(), 0.2, 2.0);
+        if (root.TryGetProperty("channelGainG", out JsonElement cgg))
+            s.ChannelGainG = Math.Clamp(cgg.GetDouble(), 0.2, 2.0);
+        if (root.TryGetProperty("channelGainB", out JsonElement cgb))
+            s.ChannelGainB = Math.Clamp(cgb.GetDouble(), 0.2, 2.0);
+        if (root.TryGetProperty("phaseSmoothingStrength", out JsonElement pss))
+            s.PhaseSmoothingStrength = Math.Clamp(pss.GetDouble(), 0.0, 1.0);
+        if (root.TryGetProperty("enableLowFpsWatchdog", out JsonElement lfw))
+            s.EnableLowFpsWatchdog = lfw.GetBoolean();
+        if (root.TryGetProperty("lowFpsWatchdogAction", out JsonElement lfwa))
+            s.LowFpsWatchdogAction = (LowFpsWatchdogAction)Math.Clamp(ReadInt(lfwa), 0, 1);
+        if (root.TryGetProperty("lowFpsWatchdogThresholdMs", out JsonElement lfwt))
+            s.LowFpsWatchdogThresholdMs = Math.Clamp(ReadInt(lfwt), 500, 10000);
         if (root.TryGetProperty("smoothingFactor", out JsonElement sf))
             s.SmoothingFactor = (float)Math.Clamp(sf.GetDouble(), 0.0, 0.98);
         if (root.TryGetProperty("motionAttackSpeed", out JsonElement ma))
@@ -549,6 +807,19 @@ public sealed class WebControlBridge : IAsyncDisposable, IDisposable
             s.ColorSensitivity = Math.Clamp(cs.GetDouble(), 0.2, 3.0);
         if (root.TryGetProperty("minimumBrightnessFloor", out JsonElement mf))
             s.MinimumBrightnessFloor = (byte)Math.Clamp(ReadInt(mf), 0, 100);
+        if (root.TryGetProperty("wallColorEnabled", out JsonElement wce))
+        {
+            if (!wce.GetBoolean())
+            {
+                s.WallColorHex = null;
+                s.WallColorStrength = 0f;
+            }
+            else if (string.IsNullOrWhiteSpace(s.WallColorHex))
+            {
+                s.WallColorHex = "#FFFFFF";
+            }
+            colorCalibChanged = true;
+        }
         if (root.TryGetProperty("wallColorHex", out JsonElement wc))
         {
             s.WallColorHex = wc.GetString();
