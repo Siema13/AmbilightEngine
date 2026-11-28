@@ -48,7 +48,7 @@ Name: "startupicon"; Description: "Uruchamiaj Ambilight Engine razem z systemem 
 ; Ścieżka relatywna do zweryfikowanego folderu publish (x64, self-contained).
 ; Plik .iss leży w tym samym katalogu co AmbilightEngine.csproj, więc ścieżka
 ; zaczyna się bezpośrednio od "bin\", bez dodatkowych poziomów katalogów.
-Source: "bin\x64\Release\net8.0-windows10.0.22621.0\win-x64\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "bin\x64\Release\net8.0-windows10.0.22621.0\win-x64\*"; DestDir: "{app}"; Excludes: "publish,publish\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\Odinstaluj {#MyAppName}"; Filename: "{uninstallexe}"
