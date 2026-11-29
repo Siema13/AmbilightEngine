@@ -21,12 +21,13 @@ AppId={{8F3A2C1E-4B7D-4E9A-9C2F-1A6B5D8E3F70}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\{#MyAppName}
+DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
-; Instalacja bez uprawnień administratora - wystarczające dla aplikacji
-; użytkownika, która nie modyfikuje plików systemowych poza własnym katalogiem.
+; Instalacja bez uprawnień administratora - w katalogu użytkownika (%LocalAppData%\Programs).
 PrivilegesRequired=lowest
+SetupIconFile=Assets\AppIcon.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=installer_output
 OutputBaseFilename=AmbilightEngine-Setup-{#MyAppVersion}
 Compression=lzma2/max
