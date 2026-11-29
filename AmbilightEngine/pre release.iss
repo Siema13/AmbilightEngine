@@ -64,7 +64,4 @@ Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: st
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Uruchom {#MyAppName} teraz"; Flags: nowait postinstall skipifsilent
 
-[UninstallDelete]
-; Usuwa katalog ustawień użytkownika przy odinstalowaniu - opcjonalne,
-; usuń tę sekcję jeśli chcesz zachować settings.json po deinstalacji.
-Type: filesandordirs; Name: "{userappdata}\AmbilightEngine"
+; Zachowujemy ustawienia użytkownika ({userappdata}\AmbilightEngine) przy odinstalowaniu i aktualizacji.
