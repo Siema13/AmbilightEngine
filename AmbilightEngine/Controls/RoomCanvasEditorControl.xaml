@@ -51,33 +51,54 @@
             <!-- Płótno 2D -->
             <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="14">
                 <StackPanel Spacing="10">
-                    <Grid>
-                        <TextBlock Text="Płótno pokoju (widok od frontu — przeciągaj monitory, kształty i wierzchołki)"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center" />
-                        <TextBlock x:Name="CanvasStatusText"
-                                   HorizontalAlignment="Right"
-                                   Style="{StaticResource SectionSubTextStyle}"
-                                   Text="Gotowe" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Płótno pokoju (widok od frontu — przeciągaj monitory, kształty i wierzchołki)"
+                                       FontWeight="SemiBold" />
+                            <TextBlock x:Name="CanvasStatusText"
+                                       Style="{StaticResource SectionSubTextStyle}"
+                                       Text="Gotowe" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Content="−" Width="36" ToolTipService.ToolTip="Oddal (Zoom Out)" Click="ZoomOutButton_Click" />
+                            <TextBlock x:Name="ZoomPercentText" Text="100%" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" FontWeight="SemiBold" />
+                            <Button Content="+" Width="36" ToolTipService.ToolTip="Przybliż (Zoom In)" Click="ZoomInButton_Click" />
+                            <Button Content="100%" ToolTipService.ToolTip="Resetuj powiększenie" Click="ZoomResetButton_Click" />
+                        </StackPanel>
                     </Grid>
 
                     <Border Background="#0B0E14"
                             BorderBrush="#2A3347"
                             BorderThickness="1"
                             CornerRadius="12"
-                            HorizontalAlignment="Stretch">
-                        <Viewbox Stretch="Uniform" MaxHeight="520">
+                            HorizontalAlignment="Stretch"
+                            Height="520">
+                        <ScrollViewer x:Name="CanvasScrollViewer"
+                                      ZoomMode="Enabled"
+                                      MinZoomFactor="0.4"
+                                      MaxZoomFactor="3.0"
+                                      HorizontalScrollMode="Auto"
+                                      VerticalScrollMode="Auto"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto"
+                                      ViewChanged="CanvasScrollViewer_ViewChanged">
                             <Canvas x:Name="RoomCanvas"
                                     Width="880"
                                     Height="495"
                                     Background="#0B0E14"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
                                     PointerPressed="RoomCanvas_PointerPressed"
                                     PointerMoved="RoomCanvas_PointerMoved"
                                     PointerReleased="RoomCanvas_PointerReleased" />
-                        </Viewbox>
+                        </ScrollViewer>
                     </Border>
 
-                    <TextBlock Text="Wskazówka: Kliknij element, aby edytować go w panelu po prawej. Białe kwadraciki w rogach zmieniają rozmiar, a kółeczka na linii/łamanej przesuwają wierzchołki."
+                    <TextBlock Text="Wskazówka: Użyj przycisków − / + lub Ctrl + kółko myszy, aby przybliżać i oddalać płótno. Białe kwadraciki w rogach zmieniają rozmiar, a kółeczka na linii/łamanej przesuwają wierzchołki."
                                Style="{StaticResource SectionSubTextStyle}"
                                TextWrapping="Wrap" />
                 </StackPanel>

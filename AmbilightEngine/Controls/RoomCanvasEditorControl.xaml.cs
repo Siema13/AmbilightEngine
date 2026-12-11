@@ -123,6 +123,29 @@ namespace AmbilightEngine.Controls
             RenderCanvas();
         }
 
+        private void CanvasScrollViewer_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
+        {
+            int pct = (int)Math.Round(CanvasScrollViewer.ZoomFactor * 100f);
+            ZoomPercentText.Text = $"{pct}%";
+        }
+
+        private void ZoomInButton_Click(object sender, RoutedEventArgs e)
+        {
+            float next = Math.Clamp(CanvasScrollViewer.ZoomFactor + 0.2f, 0.4f, 3.0f);
+            CanvasScrollViewer.ChangeView(null, null, next);
+        }
+
+        private void ZoomOutButton_Click(object sender, RoutedEventArgs e)
+        {
+            float next = Math.Clamp(CanvasScrollViewer.ZoomFactor - 0.2f, 0.4f, 3.0f);
+            CanvasScrollViewer.ChangeView(null, null, next);
+        }
+
+        private void ZoomResetButton_Click(object sender, RoutedEventArgs e)
+        {
+            CanvasScrollViewer.ChangeView(0, 0, 1.0f);
+        }
+
         private void ImportLegacyButton_Click(object sender, RoutedEventArgs e)
         {
             if (mainWindow is null) return;
