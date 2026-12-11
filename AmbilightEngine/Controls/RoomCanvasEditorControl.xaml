@@ -1,0 +1,204 @@
+<UserControl
+    x:Class="AmbilightEngine.Controls.RoomCanvasEditorControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls">
+
+    <StackPanel Spacing="16">
+        <!-- Pasek aktywacji i narzędzi -->
+        <Border Style="{StaticResource CardStyle}">
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Mapa Pokoju 2D (Multi-Monitor + Multi-WLED)"
+                                   Style="{StaticResource SectionHeaderTextStyle}" />
+                        <TextBlock Text="Układaj monitory w realnych proporcjach (widok od frontu) i rysuj dowolne taśmy lub lampy LED przypisane do wielu kontrolerów WLED."
+                                   Style="{StaticResource SectionSubTextStyle}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="EnableRoomCanvasToggle"
+                                  Grid.Column="1"
+                                  OnContent="Aktywna"
+                                  OffContent="Wyłączona"
+                                  VerticalAlignment="Center"
+                                  Toggled="EnableRoomCanvasToggle_Toggled" />
+                </Grid>
+
+                <!-- Przyciski dodawania obiektów na płótno -->
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="+ Monitor" Click="AddMonitorButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
+                    <Button Content="+ Ramka / Prostokąt" Click="AddRectShapeButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
+                    <Button Content="+ Linia" Click="AddLineShapeButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
+                    <Button Content="+ Linia łamana" Click="AddPolylineShapeButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
+                    <Button Content="+ Koło" Click="AddCircleShapeButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
+                    <Button Content="+ Punkt" Click="AddPointShapeButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
+                    <Button Content="Importuj obecny układ" Click="ImportLegacyButton_Click" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Główny obszar: Płótno 2D po lewej + Inspektor po prawej -->
+        <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="340" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Płótno 2D -->
+            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="14">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <TextBlock Text="Płótno pokoju (widok od frontu — przeciągaj monitory, kształty i wierzchołki)"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="CanvasStatusText"
+                                   HorizontalAlignment="Right"
+                                   Style="{StaticResource SectionSubTextStyle}"
+                                   Text="Gotowe" />
+                    </Grid>
+
+                    <Border Background="#0B0E14"
+                            BorderBrush="#2A3347"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            HorizontalAlignment="Stretch">
+                        <Viewbox Stretch="Uniform" MaxHeight="520">
+                            <Canvas x:Name="RoomCanvas"
+                                    Width="880"
+                                    Height="495"
+                                    Background="#0B0E14"
+                                    PointerPressed="RoomCanvas_PointerPressed"
+                                    PointerMoved="RoomCanvas_PointerMoved"
+                                    PointerReleased="RoomCanvas_PointerReleased" />
+                        </Viewbox>
+                    </Border>
+
+                    <TextBlock Text="Wskazówka: Kliknij element, aby edytować go w panelu po prawej. Białe kwadraciki w rogach zmieniają rozmiar, a kółeczka na linii/łamanej przesuwają wierzchołki."
+                               Style="{StaticResource SectionSubTextStyle}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- Panel prawy: Kontrolery WLED + Inspektor zaznaczonego elementu -->
+            <StackPanel Grid.Column="1" Spacing="14">
+                <!-- Kontrolery WLED -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Kontrolery WLED / ESP"
+                                   Style="{StaticResource SectionHeaderTextStyle}" />
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="ControllerSelectComboBox"
+                                      HorizontalAlignment="Stretch"
+                                      SelectionChanged="ControllerSelectComboBox_SelectionChanged" />
+                            <Button Grid.Column="1" Content="+" Width="40" ToolTipService.ToolTip="Dodaj kontroler WLED" Click="AddControllerButton_Click" />
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="ScanMdnsButton" Content="Szukaj mDNS" Click="ScanMdnsButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
+                            <Button Content="Usuń kontroler" Click="DeleteControllerButton_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="MdnsStatusText" Style="{StaticResource SectionSubTextStyle}" Visibility="Collapsed" TextWrapping="Wrap" />
+
+                        <StackPanel x:Name="ControllerEditorPanel" Spacing="8">
+                            <TextBox x:Name="CtrlNameBox" Header="Nazwa kontrolera" TextChanged="CtrlField_Changed" />
+                            <TextBox x:Name="CtrlIpBox" Header="Adres IP WLED" PlaceholderText="np. 192.168.1.39" TextChanged="CtrlField_Changed" />
+                            <controls:NumberBox x:Name="CtrlLedCountBox" Header="Liczba diod LED" Minimum="1" Maximum="1500" SpinButtonPlacementMode="Inline" ValueChanged="CtrlLedCountBox_ValueChanged" />
+                            <ToggleSwitch x:Name="CtrlEnabledToggle" Header="Aktywny (odznacz, aby wyciszyć)" OnContent="Włączony" OffContent="Wyciszony" Toggled="CtrlEnabledToggle_Toggled" />
+                            <StackPanel Spacing="2">
+                                <Grid>
+                                    <TextBlock Text="Jasność kontrolera" FontSize="12" />
+                                    <TextBlock x:Name="CtrlBrightnessValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="100%" />
+                                </Grid>
+                                <Slider x:Name="CtrlBrightnessSlider" Minimum="0" Maximum="100" ValueChanged="CtrlBrightnessSlider_ValueChanged" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Inspektor zaznaczonego Monitora -->
+                <Border x:Name="MonitorInspectorCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Wybrany Monitor" Style="{StaticResource SectionHeaderTextStyle}" />
+                        <TextBox x:Name="MonLabelBox" Header="Etykieta na mapie" TextChanged="MonField_Changed" />
+                        <ComboBox x:Name="MonDeviceComboBox" Header="Ekran systemu Windows" HorizontalAlignment="Stretch" SelectionChanged="MonDeviceComboBox_SelectionChanged" />
+                        <ComboBox x:Name="MonAspectComboBox" Header="Proporcje ekranu" HorizontalAlignment="Stretch" SelectionChanged="MonAspectComboBox_SelectionChanged">
+                            <ComboBoxItem Content="16:9 (Standard)" Tag="16:9" />
+                            <ComboBoxItem Content="21:9 (Ultrawide)" Tag="21:9" />
+                            <ComboBoxItem Content="32:9 (Super Ultrawide)" Tag="32:9" />
+                            <ComboBoxItem Content="16:10" Tag="16:10" />
+                            <ComboBoxItem Content="4:3" Tag="4:3" />
+                            <ComboBoxItem Content="9:16 (Pionowy)" Tag="9:16" />
+                            <ComboBoxItem Content="Własne (dowolne)" Tag="Custom" />
+                        </ComboBox>
+                        <ToggleSwitch x:Name="MonEnabledToggle" Header="Przechwytuj ten monitor" OnContent="Tak" OffContent="Nie" Toggled="MonEnabledToggle_Toggled" />
+                        <Button Content="Usuń monitor z mapy" Click="DeleteSelectedItemButton_Click" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Inspektor zaznaczonego Kształtu LED -->
+                <Border x:Name="ShapeInspectorCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Wybrany kształt LED" Style="{StaticResource SectionHeaderTextStyle}" />
+                        <TextBox x:Name="ShapeNameBox" Header="Nazwa taśmy / lampy" TextChanged="ShapeField_Changed" />
+                        <ComboBox x:Name="ShapeControllerComboBox" Header="Przypisany kontroler WLED" HorizontalAlignment="Stretch" SelectionChanged="ShapeControllerComboBox_SelectionChanged" />
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <controls:NumberBox x:Name="ShapeLedCountBox" Grid.Column="0" Header="Liczba diod" Minimum="1" Maximum="1000" SpinButtonPlacementMode="Compact" ValueChanged="ShapeNumber_Changed" />
+                            <controls:NumberBox x:Name="ShapeStartIndexBox" Grid.Column="1" Header="Start indeks" Minimum="0" Maximum="1499" SpinButtonPlacementMode="Compact" ValueChanged="ShapeNumber_Changed" />
+                        </Grid>
+
+                        <ComboBox x:Name="ShapePinnedMonitorComboBox" Header="Źródło koloru (Monitor)" HorizontalAlignment="Stretch" SelectionChanged="ShapePinnedMonitorComboBox_SelectionChanged" />
+
+                        <StackPanel Spacing="2">
+                            <Grid>
+                                <TextBlock Text="Głębokość / Rozmycie (odległość)" FontSize="12" />
+                                <TextBlock x:Name="ShapeDepthValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="15%" />
+                            </Grid>
+                            <Slider x:Name="ShapeDepthSlider" Minimum="0" Maximum="100" ValueChanged="ShapeDepthSlider_ValueChanged" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="2">
+                            <Grid>
+                                <TextBlock Text="Obrót kształtu" FontSize="12" />
+                                <TextBlock x:Name="ShapeRotationValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="0°" />
+                            </Grid>
+                            <Slider x:Name="ShapeRotationSlider" Minimum="-180" Maximum="180" StepFrequency="5" ValueChanged="ShapeRotationSlider_ValueChanged" />
+                        </StackPanel>
+
+                        <CheckBox x:Name="ShapeReverseCheckBox" Content="Odwróć kierunek diod" Checked="ShapeReverse_Changed" Unchecked="ShapeReverse_Changed" />
+
+                        <!-- Opcje specyficzne dla Prostokąta -->
+                        <StackPanel x:Name="RectOptionsPanel" Spacing="8" Visibility="Collapsed">
+                            <ComboBox x:Name="RectStartCornerComboBox" Header="Narożnik startowy" HorizontalAlignment="Stretch" SelectionChanged="RectOptions_Changed">
+                                <ComboBoxItem Content="Lewy-górny" Tag="0" />
+                                <ComboBoxItem Content="Prawy-górny" Tag="1" />
+                                <ComboBoxItem Content="Prawy-dolny" Tag="2" />
+                                <ComboBoxItem Content="Lewy-dolny" Tag="3" />
+                            </ComboBox>
+                            <CheckBox x:Name="RectClockwiseCheckBox" Content="Zgodnie z ruchem zegara" Checked="RectOptions_Changed" Unchecked="RectOptions_Changed" />
+                        </StackPanel>
+
+                        <!-- Opcje specyficzne dla Linii łamanej -->
+                        <StackPanel x:Name="PolylineOptionsPanel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                            <Button Content="+ Dodaj punkt" Click="AddPolylinePointButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
+                            <Button Content="Usuń ostatni" Click="RemovePolylinePointButton_Click" />
+                        </StackPanel>
+
+                        <Button Content="Usuń kształt" Click="DeleteSelectedItemButton_Click" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

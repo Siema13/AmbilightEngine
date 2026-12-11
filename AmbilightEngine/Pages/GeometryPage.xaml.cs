@@ -88,8 +88,35 @@ namespace AmbilightEngine.Pages
 
             UpdateTotalLabel();
             RenderPreview();
+            SetGeometryEditorView(settings.RoomCanvas?.Enabled == true);
 
             isLoadingUi = false;
+        }
+
+        private void SimpleGeometryModeButton_Click(object sender, RoutedEventArgs e)
+        {
+            SetGeometryEditorView(showRoomCanvas: false);
+        }
+
+        private void RoomCanvasModeButton_Click(object sender, RoutedEventArgs e)
+        {
+            SetGeometryEditorView(showRoomCanvas: true);
+        }
+
+        private void SetGeometryEditorView(bool showRoomCanvas)
+        {
+            RoomCanvasEditor.Visibility = showRoomCanvas ? Visibility.Visible : Visibility.Collapsed;
+            CardHost.Visibility = showRoomCanvas ? Visibility.Collapsed : Visibility.Visible;
+
+            if (Resources.TryGetValue("AccentButtonStyle", out object accentObj) ||
+                Application.Current.Resources.TryGetValue("AccentButtonStyle", out accentObj))
+            {
+                if (Application.Current.Resources.TryGetValue("MaterialTonalButtonStyle", out object tonalObj))
+                {
+                    SimpleGeometryModeButton.Style = (Style)(showRoomCanvas ? tonalObj : accentObj);
+                    RoomCanvasModeButton.Style = (Style)(showRoomCanvas ? accentObj : tonalObj);
+                }
+            }
         }
 
         private void SetCustomPanelEnabled(bool enabled)

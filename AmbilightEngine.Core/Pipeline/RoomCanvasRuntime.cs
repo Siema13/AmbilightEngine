@@ -1,0 +1,295 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using AmbilightEngine.Core.Capture;
+using AmbilightEngine.Core.Hardware;
+using AmbilightEngine.Core.Models;
+using AmbilightEngine.Core.Processing;
+using AmbilightEngine.Core.SystemState;
+using Windows.Graphics.Capture;
+
+namespace AmbilightEngine.Core.Pipeline
+{
+    /// <summary>
+    /// Silnik uruchomieniowy dla Mapy Pokoju 2D (Multi-Monitor + Multi-WLED).
+    /// Przechwytuje równolegle wszystkie aktywne monitory na mapie i wysyła zmapowane ramki DDP
+    /// do wszystkich aktywnych kontrolerów WLED (z obsługą Video Sync, Audio Reactive, C# FX i Static Color).
+    /// </summary>
+    public sealed class RoomCanvasRuntime : IDisposable
+    {
+        private readonly AmbilightSettings settings;
+        private readonly Func<RgbColor[]> getPrimaryStripSnapshot;
+        private readonly Func<bool> getIsBlackout;
+        private readonly MultiWledDdpManager ddpManager = new();
+
+        private readonly object stateLock = new();
+        private readonly Dictionary<string, WgcCaptureEngine> monitorCaptures = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, MonitorFrameGrid> monitorGrids = new(StringComparer.Ordinal);
+
+        private List<ResolvedLedPoint> cachedPoints = new();
+        private Dictionary<string, RgbColor[]> latestSnapshot = new(StringComparer.Ordinal);
+        private CancellationTokenSource? loopCts;
+        private Task? loopTask;
+        private bool disposed;
+
+        public bool IsRunning => loopCts is not null && !loopCts.IsCancellationRequested;
+
+        public RoomCanvasRuntime(
+            AmbilightSettings settings,
+            Func<RgbColor[]> getPrimaryStripSnapshot,
+            Func<bool> getIsBlackout)
+        {
+            this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            this.getPrimaryStripSnapshot = getPrimaryStripSnapshot ?? throw new ArgumentNullException(nameof(getPrimaryStripSnapshot));
+            this.getIsBlackout = getIsBlackout ?? throw new ArgumentNullException(nameof(getIsBlackout));
+        }
+
+        public void StartOrRefresh(bool canDisableCaptureBorder)
+        {
+            lock (stateLock)
+            {
+                if (disposed) return;
+
+                RoomCanvasConfig cfg = settings.RoomCanvas ?? new RoomCanvasConfig();
+                if (!cfg.Enabled)
+                {
+                    StopInternal();
+                    return;
+                }
+
+                cachedPoints = RoomLedLayoutGenerator.GeneratePoints(cfg);
+                ddpManager.SyncControllers(cfg.Controllers);
+                SyncMonitorCapturesInternal(cfg.Monitors, canDisableCaptureBorder);
+
+                if (loopCts is null || loopCts.IsCancellationRequested)
+                {
+                    loopCts = new CancellationTokenSource();
+                    CancellationToken ct = loopCts.Token;
+                    loopTask = Task.Run(() => RenderLoopAsync(ct), ct);
+                }
+            }
+        }
+
+        public void Stop()
+        {
+            lock (stateLock)
+            {
+                StopInternal();
+            }
+        }
+
+        public IReadOnlyDictionary<string, RgbColor[]> GetLatestColorsSnapshot()
+        {
+            lock (stateLock)
+            {
+                var copy = new Dictionary<string, RgbColor[]>(latestSnapshot.Count, StringComparer.Ordinal);
+                foreach (var kv in latestSnapshot)
+                {
+                    var arr = new RgbColor[kv.Value.Length];
+                    Array.Copy(kv.Value, arr, kv.Value.Length);
+                    copy[kv.Key] = arr;
+                }
+                return copy;
+            }
+        }
+
+        private void SyncMonitorCapturesInternal(IReadOnlyList<RoomMonitorItem> monitors, bool canDisableCaptureBorder)
+        {
+            var wantedIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (RoomMonitorItem mon in monitors)
+            {
+                if (!mon.IsEnabled || string.IsNullOrWhiteSpace(mon.DeviceName)) continue;
+                wantedIds.Add(mon.Id);
+
+                if (monitorCaptures.ContainsKey(mon.Id))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    IntPtr hmon = MonitorCaptureHelper.FindMonitorHandleByDeviceName(mon.DeviceName);
+                    if (hmon == IntPtr.Zero) continue;
+
+                    GraphicsCaptureItem item = MonitorCaptureHelper.CreateItemForMonitor(hmon);
+                    var grid = new MonitorFrameGrid(24, 14);
+                    monitorGrids[mon.Id] = grid;
+
+                    bool enableHdr = settings.HdrToneMappingMode switch
+                    {
+                        HdrToneMappingMode.ForceHdr => true,
+                        HdrToneMappingMode.Off => false,
+                        _ => HdrDisplayDetector.IsMonitorHdr(hmon)
+                    };
+
+                    var engine = new WgcCaptureEngine
+                    {
+                        IsBorderRequired = !canDisableCaptureBorder,
+                        EnableGpuDownscaling = true,
+                        DownscaleMaxWidth = 320,
+                        DownscaleMaxHeight = 180,
+                        MaxCaptureFps = settings.CaptureMaxFps > 0 ? Math.Min(settings.CaptureMaxFps, 60) : 60,
+                        EnableHdrCapture = enableHdr,
+                        HdrAlgorithm = settings.HdrToneMappingAlgorithm,
+                        HdrExposure = (float)Math.Clamp(settings.HdrExposure, 0.2, 4.0)
+                    };
+
+                    string monitorKey = mon.Id;
+                    engine.OnFrameCaptured += (rawPixels, width, height, stride) =>
+                    {
+                        if (monitorGrids.TryGetValue(monitorKey, out MonitorFrameGrid? targetGrid))
+                        {
+                            targetGrid.ExtractFromBgra32(rawPixels, width, height, stride);
+                        }
+                    };
+
+                    engine.Start(item);
+                    monitorCaptures[mon.Id] = engine;
+                }
+                catch
+                {
+                    // Ignoruj odłączony lub niedostępny monitor — pozostałe pracują dalej
+                }
+            }
+
+            // Zatrzymaj i usuń monitory, które zostały wyłączone lub usunięte
+            var toRemove = monitorCaptures.Keys.Where(id => !wantedIds.Contains(id)).ToList();
+            foreach (string id in toRemove)
+            {
+                monitorCaptures[id].Dispose();
+                monitorCaptures.Remove(id);
+                monitorGrids.TryRemove(id, out _);
+            }
+        }
+
+        private async Task RenderLoopAsync(CancellationToken ct)
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(20)); // ~50 FPS
+            try
+            {
+                while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
+                {
+                    StepFrame();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        private void StepFrame()
+        {
+            RoomCanvasConfig cfg;
+            List<ResolvedLedPoint> points;
+
+            lock (stateLock)
+            {
+                if (disposed) return;
+                cfg = settings.RoomCanvas ?? new RoomCanvasConfig();
+                if (!cfg.Enabled) return;
+                points = cachedPoints;
+            }
+
+            if (getIsBlackout())
+            {
+                ddpManager.SendBlackoutAll();
+                lock (stateLock)
+                {
+                    latestSnapshot = RoomColorMapper.AllocateControllerBuffers(cfg);
+                }
+                return;
+            }
+
+            Dictionary<string, RgbColor[]> frames;
+            DisplayMode mode = settings.ActiveDisplayMode;
+
+            if (mode == DisplayMode.StaticColor)
+            {
+                double bScale = Math.Clamp(settings.MasterBrightnessPercent, 0, 100) / 100.0;
+                var col = new RgbColor(
+                    (byte)Math.Round(settings.StaticColorR * bScale),
+                    (byte)Math.Round(settings.StaticColorG * bScale),
+                    (byte)Math.Round(settings.StaticColorB * bScale));
+                frames = RoomColorMapper.MapStaticColor(cfg, col);
+            }
+            else if (mode == DisplayMode.AudioReactive || mode == DisplayMode.CustomEffects)
+            {
+                RgbColor[] strip = getPrimaryStripSnapshot();
+                frames = RoomColorMapper.MapSpatial2DEffectColors(cfg, points, strip);
+            }
+            else
+            {
+                // VideoSync — mapowanie 2D z wielu monitorów
+                frames = RoomColorMapper.MapVideoSyncFrames(
+                    cfg,
+                    points,
+                    monitorGrids,
+                    saturationBoost: settings.DefaultProfile?.SaturationBoost ?? 1.0,
+                    masterBrightnessPercent: settings.MasterBrightnessPercent);
+            }
+
+            // Wysyłaj do dodatkowych kontrolerów (oraz głównego, jeśli jego IP różni się lub gdy chcemy pełne sterowanie Multi-WLED)
+            string primaryIp = (settings.EspIpAddress ?? string.Empty).Trim();
+            var toSend = new Dictionary<string, RgbColor[]>(StringComparer.Ordinal);
+            foreach (WledControllerItem ctrl in cfg.Controllers)
+            {
+                if (!ctrl.IsEnabled) continue;
+                if (!frames.TryGetValue(ctrl.Id, out RgbColor[]? buf)) continue;
+
+                // W trybie VideoSync unikamy kolizji dwóch strumieni DDP na to samo IP co główny PipelineManager:
+                // jeśli użytkownik ma osobny kontroler (inne IP) LUB gdy to dodatkowy kontroler, wysyłamy z MultiWledDdpManager.
+                // Jeśli kontroler ma to samo IP co główny WLED, wysyłamy go tylko gdy nie ma aktywnego głównego strumienia albo w trybie Multi-WLED.
+                bool isSameAsPrimaryIp = !string.IsNullOrEmpty(primaryIp) &&
+                    string.Equals((ctrl.IpAddress ?? string.Empty).Trim(), primaryIp, StringComparison.OrdinalIgnoreCase);
+
+                if (!isSameAsPrimaryIp)
+                {
+                    toSend[ctrl.Id] = buf;
+                }
+            }
+
+            if (toSend.Count > 0)
+            {
+                ddpManager.SendAllFrames(toSend);
+            }
+
+            lock (stateLock)
+            {
+                latestSnapshot = frames;
+            }
+        }
+
+        private void StopInternal()
+        {
+            try
+            {
+                loopCts?.Cancel();
+            }
+            catch { }
+            loopCts?.Dispose();
+            loopCts = null;
+            loopTask = null;
+
+            foreach (WgcCaptureEngine eng in monitorCaptures.Values)
+            {
+                try { eng.Dispose(); } catch { }
+            }
+            monitorCaptures.Clear();
+            monitorGrids.Clear();
+        }
+
+        public void Dispose()
+        {
+            lock (stateLock)
+            {
+                if (disposed) return;
+                disposed = true;
+                StopInternal();
+                ddpManager.Dispose();
+            }
+        }
+    }
+}

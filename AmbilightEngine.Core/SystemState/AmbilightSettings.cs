@@ -371,6 +371,9 @@ namespace AmbilightEngine.Core.SystemState
         // przez ProcessProfileWatcher na podstawie aktywnego procesu.
         public List<SceneProfile> Scenes { get; set; } = new();
 
+        // --- Mapa Pokoju 2D (Multi-Monitor + Multi-WLED) ---
+        public RoomCanvasConfig RoomCanvas { get; set; } = new();
+
         public AppProfile DefaultProfile { get; set; } = new()
         {
             DisplayName = "Domyślny",

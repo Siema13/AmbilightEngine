@@ -16,8 +16,21 @@
                     HorizontalAlignment="Stretch">
             <preview:PageHeaderWithLayout
                 Title="Geometria LED"
-                Subtitle="Konfiguracja układu stref LED, kolejności mapowania oraz podglądu rozmieszczenia diod."
+                Subtitle="Konfiguracja układu stref LED, kolejności mapowania oraz Mapy Pokoju 2D (Multi-Monitor + Multi-WLED)."
                 CardHost="{x:Bind CardHost}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="SimpleGeometryModeButton"
+                        Content="Tryb prosty (1 monitor)"
+                        Click="SimpleGeometryModeButton_Click"
+                        Style="{StaticResource AccentButtonStyle}" />
+                <Button x:Name="RoomCanvasModeButton"
+                        Content="Mapa Pokoju 2D (Multi-Monitor + Multi-WLED)"
+                        Click="RoomCanvasModeButton_Click"
+                        Style="{StaticResource MaterialTonalButtonStyle}" />
+            </StackPanel>
+
+            <preview:RoomCanvasEditorControl x:Name="RoomCanvasEditor" Visibility="Collapsed" />
             <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="PodgladRozkladuDiodCard" Style="{StaticResource CardStyle}">

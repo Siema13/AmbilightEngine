@@ -65,6 +65,8 @@ namespace AmbilightEngine
         private ImageProcessor? imageProcessor;
         private WledDdpNetworkSender? ledSender;
         private PipelineManager? pipelineManager;
+        private RoomCanvasRuntime? roomCanvasRuntime;
+        private bool lastCanDisableCaptureBorder = true;
         private SystemStateWatcher? stateWatcher;
         private ProcessProfileWatcher? profileWatcher;
         private volatile bool isProfilePreviewActive;
@@ -410,6 +412,8 @@ namespace AmbilightEngine
                 captureEngine.Start(item);
 
                 IsCapturing = true;
+                lastCanDisableCaptureBorder = canDisableCaptureBorder;
+                RefreshRoomCanvasRuntime();
 
                 profileWatcher?.ResetActiveProfile();
 
@@ -430,6 +434,8 @@ namespace AmbilightEngine
 
             try
             {
+                roomCanvasRuntime?.Stop();
+
                 pipelineManager?.Dispose();
                 pipelineManager = null;
 
@@ -2545,8 +2551,36 @@ namespace AmbilightEngine
             }
         }
 
+        public void RefreshRoomCanvasRuntime()
+        {
+            if (settings.RoomCanvas is null || !settings.RoomCanvas.Enabled || !IsCapturing)
+            {
+                roomCanvasRuntime?.Stop();
+                return;
+            }
+
+            roomCanvasRuntime ??= new RoomCanvasRuntime(
+                settings,
+                GetLatestLedColorsSnapshot,
+                () => IsBlackoutActive);
+
+            roomCanvasRuntime.StartOrRefresh(lastCanDisableCaptureBorder);
+        }
+
+        public IReadOnlyDictionary<string, RgbColor[]> GetRoomCanvasLedColorsSnapshot()
+        {
+            if (roomCanvasRuntime is not null && roomCanvasRuntime.IsRunning)
+            {
+                return roomCanvasRuntime.GetLatestColorsSnapshot();
+            }
+
+            return new Dictionary<string, RgbColor[]>();
+        }
+
         public void Dispose()
         {
+            roomCanvasRuntime?.Dispose();
+            roomCanvasRuntime = null;
             Stop();
         }
 

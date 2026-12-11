@@ -1,0 +1,169 @@
+using System;
+using System.Collections.Generic;
+using AmbilightEngine.Core.Capture;
+using AmbilightEngine.Core.Models;
+using AmbilightEngine.Core.Processing;
+using AmbilightEngine.Core.SystemState;
+using Xunit;
+
+namespace AmbilightEngine.Core.Tests
+{
+    public sealed class RoomCanvasTests
+    {
+        [Fact]
+        public void GeneratePoints_RectangleLinePolylineCirclePoint_ProducesExactLedCounts()
+        {
+            var rect = new LedShapeItem
+            {
+                ControllerId = "c1",
+                ShapeType = LedShapeType.Rectangle,
+                LedCount = 20,
+                X = 0.2, Y = 0.2, Width = 0.6, Height = 0.5
+            };
+            var line = new LedShapeItem
+            {
+                ControllerId = "c1",
+                ShapeType = LedShapeType.Line,
+                LedCount = 10,
+                Points = new List<CanvasPoint2D> { new(0.1, 0.1), new(0.1, 0.9) }
+            };
+            var poly = new LedShapeItem
+            {
+                ControllerId = "c1",
+                ShapeType = LedShapeType.Polyline,
+                LedCount = 15,
+                Points = new List<CanvasPoint2D> { new(0.1, 0.8), new(0.5, 0.9), new(0.9, 0.8) }
+            };
+            var circle = new LedShapeItem
+            {
+                ControllerId = "c1",
+                ShapeType = LedShapeType.Circle,
+                LedCount = 12,
+                X = 0.4, Y = 0.1, Width = 0.2, Height = 0.2
+            };
+            var point = new LedShapeItem
+            {
+                ControllerId = "c1",
+                ShapeType = LedShapeType.Point,
+                LedCount = 3,
+                X = 0.8, Y = 0.5, Width = 0.04, Height = 0.04
+            };
+
+            Assert.Equal(20, RoomLedLayoutGenerator.GeneratePointsForShape(rect).Count);
+            Assert.Equal(10, RoomLedLayoutGenerator.GeneratePointsForShape(line).Count);
+            Assert.Equal(15, RoomLedLayoutGenerator.GeneratePointsForShape(poly).Count);
+            Assert.Equal(12, RoomLedLayoutGenerator.GeneratePointsForShape(circle).Count);
+            Assert.Equal(3, RoomLedLayoutGenerator.GeneratePointsForShape(point).Count);
+        }
+
+        [Fact]
+        public void GeneratePoints_ReverseDirection_ReversesOrder()
+        {
+            var shape = new LedShapeItem
+            {
+                ControllerId = "c1",
+                ShapeType = LedShapeType.Line,
+                LedCount = 5,
+                Points = new List<CanvasPoint2D> { new(0.0, 0.5), new(1.0, 0.5) },
+                ReverseDirection = false
+            };
+
+            var forward = RoomLedLayoutGenerator.GeneratePointsForShape(shape);
+            shape.ReverseDirection = true;
+            var reversed = RoomLedLayoutGenerator.GeneratePointsForShape(shape);
+
+            Assert.True(forward[0].X < forward[^1].X);
+            Assert.True(reversed[0].X > reversed[^1].X);
+        }
+
+        [Fact]
+        public void MapVideoSyncFrames_MultiMonitor_SamplesNearestOrPinnedMonitor()
+        {
+            var leftMon = new RoomMonitorItem { Id = "mLeft", X = 0.05, Y = 0.2, Width = 0.4, Height = 0.5, IsEnabled = true };
+            var rightMon = new RoomMonitorItem { Id = "mRight", X = 0.55, Y = 0.2, Width = 0.4, Height = 0.5, IsEnabled = true };
+            var ctrl = new WledControllerItem { Id = "c1", LedCount = 3, IsEnabled = true };
+
+            var cfg = new RoomCanvasConfig
+            {
+                Enabled = true,
+                Monitors = new List<RoomMonitorItem> { leftMon, rightMon },
+                Controllers = new List<WledControllerItem> { ctrl }
+            };
+
+            var leftGrid = new MonitorFrameGrid(4, 4);
+            Array.Fill(leftGrid.Cells, new RgbColor(255, 0, 0));
+
+            var rightGrid = new MonitorFrameGrid(4, 4);
+            Array.Fill(rightGrid.Cells, new RgbColor(0, 0, 255));
+
+            var grids = new Dictionary<string, MonitorFrameGrid>
+            {
+                ["mLeft"] = leftGrid,
+                ["mRight"] = rightGrid
+            };
+
+            var points = new List<ResolvedLedPoint>
+            {
+                // Punkt 0 po lewej (Auto -> mLeft -> czerwony)
+                new("c1", "s1", 0, 0.02, 0.5, string.Empty, 0.1),
+                // Punkt 1 po prawej (Auto -> mRight -> niebieski)
+                new("c1", "s1", 1, 0.98, 0.5, string.Empty, 0.1),
+                // Punkt 2 po lewej, ale przypięty do mRight -> niebieski
+                new("c1", "s1", 2, 0.02, 0.5, "mRight", 0.1)
+            };
+
+            var mapped = RoomColorMapper.MapVideoSyncFrames(cfg, points, grids, 1.0, 100);
+            RgbColor[] frame = mapped["c1"];
+
+            Assert.True(frame[0].R > 240 && frame[0].B < 10);
+            Assert.True(frame[1].B > 240 && frame[1].R < 10);
+            Assert.True(frame[2].B > 240 && frame[2].R < 10);
+        }
+
+        [Fact]
+        public void MapSpatial2DEffectColors_SpansAcrossRoomXAxis()
+        {
+            var ctrl = new WledControllerItem { Id = "c1", LedCount = 2, IsEnabled = true };
+            var cfg = new RoomCanvasConfig
+            {
+                Enabled = true,
+                Controllers = new List<WledControllerItem> { ctrl }
+            };
+
+            var points = new List<ResolvedLedPoint>
+            {
+                new("c1", "s1", 0, 0.0, 0.5, string.Empty, 0.0),
+                new("c1", "s1", 1, 1.0, 0.5, string.Empty, 0.0)
+            };
+
+            RgbColor[] strip = { new(255, 0, 0), new(0, 255, 0) };
+            var mapped = RoomColorMapper.MapSpatial2DEffectColors(cfg, points, strip);
+
+            Assert.Equal((byte)255, mapped["c1"][0].R);
+            Assert.Equal((byte)255, mapped["c1"][1].G);
+        }
+
+        [Fact]
+        public void CreateDefaultFromLegacySettings_ImportsPrimaryControllerAndSides()
+        {
+            var settings = new AmbilightSettings
+            {
+                EspIpAddress = "192.168.1.99",
+                LedCount = 98,
+                UseCustomZoneLayout = true,
+                TopLedCount = 31,
+                BottomLedCount = 31,
+                LeftLedCount = 18,
+                RightLedCount = 18
+            };
+
+            var cfg = RoomLedLayoutGenerator.CreateDefaultFromLegacySettings(settings, Array.Empty<MonitorDescriptor>());
+
+            Assert.Single(cfg.Controllers);
+            Assert.Equal("192.168.1.99", cfg.Controllers[0].IpAddress);
+            Assert.Single(cfg.Shapes);
+            Assert.Equal(98, cfg.Shapes[0].LedCount);
+            Assert.Equal(98, RoomLedLayoutGenerator.GeneratePoints(cfg).Count);
+        }
+    }
+}
