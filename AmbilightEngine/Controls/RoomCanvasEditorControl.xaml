@@ -110,7 +110,52 @@
                         <StackPanel x:Name="ControllerEditorPanel" Spacing="8">
                             <TextBox x:Name="CtrlNameBox" Header="Nazwa kontrolera" TextChanged="CtrlField_Changed" />
                             <TextBox x:Name="CtrlIpBox" Header="Adres IP WLED" PlaceholderText="np. 192.168.1.39" TextChanged="CtrlField_Changed" />
-                            <controls:NumberBox x:Name="CtrlLedCountBox" Header="Liczba diod LED" Minimum="1" Maximum="1500" SpinButtonPlacementMode="Inline" ValueChanged="CtrlLedCountBox_ValueChanged" />
+                            <controls:NumberBox x:Name="CtrlLedCountBox" Header="Liczba pikseli IC (LED)" Minimum="1" Maximum="1500" SpinButtonPlacementMode="Inline" ValueChanged="CtrlLedCountBox_ValueChanged" />
+
+                            <ComboBox x:Name="CtrlChipTypeComboBox" Header="Rodzaj taśmy (chip WS / SK)" HorizontalAlignment="Stretch" SelectionChanged="CtrlStripOption_Changed">
+                                <ComboBoxItem Content="WS2812B / WS2813 (5V RGB)" Tag="0" />
+                                <ComboBoxItem Content="WS2815 (12V RGB)" Tag="1" />
+                                <ComboBoxItem Content="WS2811 (12V / 24V RGB)" Tag="2" />
+                                <ComboBoxItem Content="WS2814 RGBW — Ciepła biel 3000K (24V)" Tag="3" />
+                                <ComboBoxItem Content="WS2814 RGBW — Neutralna biel 4000K (24V)" Tag="4" />
+                                <ComboBoxItem Content="WS2814 RGBW — Zimna biel 6500K (24V)" Tag="5" />
+                                <ComboBoxItem Content="SK6812 RGBW — Ciepła biel 3000K (5V)" Tag="6" />
+                                <ComboBoxItem Content="SK6812 RGBW — Neutralna biel 4000K (5V)" Tag="7" />
+                                <ComboBoxItem Content="SK6812 RGBW — Zimna biel 6500K (5V)" Tag="8" />
+                                <ComboBoxItem Content="APA102 / SK9822 / HD107S (RGB)" Tag="9" />
+                            </ComboBox>
+
+                            <ComboBox x:Name="CtrlProtocolComboBox" Header="Tryb DDP (RGB / RGBW)" HorizontalAlignment="Stretch" SelectionChanged="CtrlStripOption_Changed">
+                                <ComboBoxItem Content="Auto (wg rodzaju taśmy)" Tag="0" />
+                                <ComboBoxItem Content="DDP RGB (WLED sam liczy kanał W)" Tag="1" />
+                                <ComboBoxItem Content="DDP RGBW (natywny 4-kanałowy RGBW)" Tag="2" />
+                            </ComboBox>
+
+                            <ComboBox x:Name="CtrlColorOrderComboBox" Header="Kolejność kanałów RGB" HorizontalAlignment="Stretch" SelectionChanged="CtrlStripOption_Changed">
+                                <ComboBoxItem Content="Domyślna z ustawień WLED" Tag="0" />
+                                <ComboBoxItem Content="RGB" Tag="1" />
+                                <ComboBoxItem Content="GRB" Tag="2" />
+                                <ComboBoxItem Content="BRG" Tag="3" />
+                                <ComboBoxItem Content="RBG" Tag="4" />
+                                <ComboBoxItem Content="BGR" Tag="5" />
+                            </ComboBox>
+
+                            <StackPanel x:Name="CtrlWhiteStrengthPanel" Spacing="2" Visibility="Collapsed">
+                                <Grid>
+                                    <TextBlock Text="Siła kanału białego (W)" FontSize="12" />
+                                    <TextBlock x:Name="CtrlWhiteStrengthValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="85%" />
+                                </Grid>
+                                <Slider x:Name="CtrlWhiteStrengthSlider" Minimum="0" Maximum="100" ValueChanged="CtrlWhiteStrengthSlider_ValueChanged" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="2">
+                                <Grid>
+                                    <TextBlock Text="Korekta gammy taśmy" FontSize="12" />
+                                    <TextBlock x:Name="CtrlGammaValueText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="1.00" />
+                                </Grid>
+                                <Slider x:Name="CtrlGammaSlider" Minimum="0.50" Maximum="2.20" StepFrequency="0.05" ValueChanged="CtrlGammaSlider_ValueChanged" />
+                            </StackPanel>
+
                             <ToggleSwitch x:Name="CtrlEnabledToggle" Header="Aktywny (odznacz, aby wyciszyć)" OnContent="Włączony" OffContent="Wyciszony" Toggled="CtrlEnabledToggle_Toggled" />
                             <StackPanel Spacing="2">
                                 <Grid>

@@ -165,5 +165,58 @@ namespace AmbilightEngine.Core.Tests
             Assert.Equal(98, cfg.Shapes[0].LedCount);
             Assert.Equal(98, RoomLedLayoutGenerator.GeneratePoints(cfg).Count);
         }
+
+        [Fact]
+        public void LedStripColorConverter_Ws2814WarmWhite_ExtractsWhiteAndCompensatesWarmTint()
+        {
+            Assert.True(LedStripColorConverter.ShouldSendNativeRgbw(LedChipType.Ws2814RgbwWarm, RgbwProtocolMode.AutoFromChip));
+            Assert.False(LedStripColorConverter.ShouldSendNativeRgbw(LedChipType.Ws2812bRgb, RgbwProtocolMode.AutoFromChip));
+
+            // Czysta biel na WS2814 Warm White 3000K: wyjmuje W, zostawiając więcej B do zbalansowania ciepłej diody W
+            RgbwColor white = LedStripColorConverter.ConvertToRgbw(
+                new RgbColor(255, 255, 255),
+                LedChipType.Ws2814RgbwWarm,
+                brightnessScale: 1.0,
+                gammaCorrection: 1.0,
+                whiteStrengthPercent: 100,
+                colorOrder: LedColorOrderOverride.WledDefault);
+
+            Assert.True(white.W > 200);
+            Assert.True(white.B > white.R); // kompensacja ciepłej diody W niebieskim kanałem
+
+            // Czysta czerwień nie powinna aktywować kanału W
+            RgbwColor pureRed = LedStripColorConverter.ConvertToRgbw(
+                new RgbColor(255, 0, 0),
+                LedChipType.Ws2814RgbwWarm,
+                brightnessScale: 1.0,
+                gammaCorrection: 1.0,
+                whiteStrengthPercent: 100,
+                colorOrder: LedColorOrderOverride.WledDefault);
+
+            Assert.Equal((byte)255, pureRed.R);
+            Assert.Equal((byte)0, pureRed.W);
+        }
+
+        [Fact]
+        public void LedStripColorConverter_ColorOrderAndGamma_AppliesCorrectly()
+        {
+            RgbColor brg = LedStripColorConverter.ConvertToRgb(
+                new RgbColor(200, 100, 50),
+                brightnessScale: 1.0,
+                gammaCorrection: 1.0,
+                colorOrder: LedColorOrderOverride.Brg);
+
+            Assert.Equal((byte)50, brg.R);
+            Assert.Equal((byte)200, brg.G);
+            Assert.Equal((byte)100, brg.B);
+
+            RgbColor darker = LedStripColorConverter.ConvertToRgb(
+                new RgbColor(128, 128, 128),
+                brightnessScale: 1.0,
+                gammaCorrection: 2.0,
+                colorOrder: LedColorOrderOverride.WledDefault);
+
+            Assert.True(darker.R < 80);
+        }
     }
 }

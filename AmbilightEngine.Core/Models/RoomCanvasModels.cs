@@ -43,6 +43,37 @@ namespace AmbilightEngine.Core.Models
         public bool IsEnabled { get; set; } = true;
     }
 
+    public enum LedChipType
+    {
+        Ws2812bRgb = 0,
+        Ws2815Rgb = 1,
+        Ws2811Rgb = 2,
+        Ws2814RgbwWarm = 3,
+        Ws2814RgbwNeutral = 4,
+        Ws2814RgbwCool = 5,
+        Sk6812RgbwWarm = 6,
+        Sk6812RgbwNeutral = 7,
+        Sk6812RgbwCool = 8,
+        Apa102Rgb = 9
+    }
+
+    public enum RgbwProtocolMode
+    {
+        AutoFromChip = 0,
+        DdpRgbLetWledCalcWhite = 1,
+        DdpRgbwNative = 2
+    }
+
+    public enum LedColorOrderOverride
+    {
+        WledDefault = 0,
+        Rgb = 1,
+        Grb = 2,
+        Brg = 3,
+        Rbg = 4,
+        Bgr = 5
+    }
+
     /// <summary>
     /// Pojedynczy kontroler WLED / ESP na mapie pokoju.
     /// </summary>
@@ -55,6 +86,13 @@ namespace AmbilightEngine.Core.Models
         public bool IsEnabled { get; set; } = true;
         public int BrightnessPercent { get; set; } = 100;
         public bool IsPrimary { get; set; }
+
+        // Rodzaj taśmy adresowalnej (WS2812B, WS2814 RGBW 24V, SK6812 RGBW, WS2811, WS2815, APA102)
+        public LedChipType ChipType { get; set; } = LedChipType.Ws2812bRgb;
+        public RgbwProtocolMode ProtocolMode { get; set; } = RgbwProtocolMode.AutoFromChip;
+        public LedColorOrderOverride ColorOrder { get; set; } = LedColorOrderOverride.WledDefault;
+        public int WhiteChannelStrengthPercent { get; set; } = 85;
+        public double GammaCorrection { get; set; } = 1.0;
     }
 
     /// <summary>

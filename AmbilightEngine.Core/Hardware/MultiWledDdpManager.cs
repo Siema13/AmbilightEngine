@@ -8,7 +8,8 @@ namespace AmbilightEngine.Core.Hardware
 {
     /// <summary>
     /// Zarządza pulą nadajników DDP dla wielu kontrolerów WLED / ESP w pokoju.
-    /// Skaluje jasność niezależnie per kontroler i obsługuje wyciszenie (IsEnabled = false).
+    /// Obsługuje różne rodzaje taśm (WS2812B, WS2814 RGBW 24V, SK6812 RGBW, WS2811, WS2815, APA102),
+    /// natywne DDP RGBW, kolejność kanałów, korektę gammy oraz niezależną jasność per kontroler.
     /// </summary>
     public sealed class MultiWledDdpManager : IDisposable
     {
@@ -18,8 +19,15 @@ namespace AmbilightEngine.Core.Hardware
             public int LedCount { get; set; }
             public int BrightnessPercent { get; set; } = 100;
             public bool IsEnabled { get; set; } = true;
+            public LedChipType ChipType { get; set; } = LedChipType.Ws2812bRgb;
+            public RgbwProtocolMode ProtocolMode { get; set; } = RgbwProtocolMode.AutoFromChip;
+            public LedColorOrderOverride ColorOrder { get; set; } = LedColorOrderOverride.WledDefault;
+            public int WhiteChannelStrengthPercent { get; set; } = 85;
+            public double GammaCorrection { get; set; } = 1.0;
+
             public WledDdpNetworkSender? Sender { get; set; }
-            public RgbColor[] ScaledBuffer { get; set; } = Array.Empty<RgbColor>();
+            public RgbColor[] RgbBuffer { get; set; } = Array.Empty<RgbColor>();
+            public RgbwColor[] RgbwBuffer { get; set; } = Array.Empty<RgbwColor>();
         }
 
         private readonly object syncLock = new();
@@ -53,10 +61,16 @@ namespace AmbilightEngine.Core.Hardware
                     entry.LedCount = ledCount;
                     entry.BrightnessPercent = Math.Clamp(ctrl.BrightnessPercent, 0, 100);
                     entry.IsEnabled = ctrl.IsEnabled;
+                    entry.ChipType = ctrl.ChipType;
+                    entry.ProtocolMode = ctrl.ProtocolMode;
+                    entry.ColorOrder = ctrl.ColorOrder;
+                    entry.WhiteChannelStrengthPercent = Math.Clamp(ctrl.WhiteChannelStrengthPercent, 0, 100);
+                    entry.GammaCorrection = Math.Clamp(ctrl.GammaCorrection, 0.4, 3.0);
 
-                    if (entry.ScaledBuffer.Length != ledCount)
+                    if (entry.RgbBuffer.Length != ledCount)
                     {
-                        entry.ScaledBuffer = new RgbColor[ledCount];
+                        entry.RgbBuffer = new RgbColor[ledCount];
+                        entry.RgbwBuffer = new RgbwColor[ledCount];
                     }
 
                     if (!ctrl.IsEnabled || !validIp)
@@ -86,7 +100,6 @@ namespace AmbilightEngine.Core.Hardware
                     }
                 }
 
-                // Usuń kontrolery, których już nie ma na liście
                 var toRemove = new List<string>();
                 foreach (string existingId in entries.Keys)
                 {
@@ -116,22 +129,34 @@ namespace AmbilightEngine.Core.Hardware
                     if (!entry.IsEnabled || entry.Sender is null) continue;
                     if (!controllerFrames.TryGetValue(kv.Key, out RgbColor[]? raw) || raw.Length == 0) continue;
 
-                    int len = Math.Min(raw.Length, entry.ScaledBuffer.Length);
-                    if (entry.BrightnessPercent >= 100)
+                    int len = Math.Min(raw.Length, entry.RgbBuffer.Length);
+                    double bScale = entry.BrightnessPercent / 100.0;
+
+                    if (LedStripColorConverter.ShouldSendNativeRgbw(entry.ChipType, entry.ProtocolMode))
                     {
-                        entry.Sender.SendFrame(raw.AsSpan(0, len));
+                        for (int i = 0; i < len; i++)
+                        {
+                            entry.RgbwBuffer[i] = LedStripColorConverter.ConvertToRgbw(
+                                raw[i],
+                                entry.ChipType,
+                                bScale,
+                                entry.GammaCorrection,
+                                entry.WhiteChannelStrengthPercent,
+                                entry.ColorOrder);
+                        }
+                        entry.Sender.SendFrameRgbw(entry.RgbwBuffer.AsSpan(0, len));
                     }
                     else
                     {
-                        double scale = entry.BrightnessPercent / 100.0;
                         for (int i = 0; i < len; i++)
                         {
-                            entry.ScaledBuffer[i] = new RgbColor(
-                                (byte)Math.Round(raw[i].R * scale),
-                                (byte)Math.Round(raw[i].G * scale),
-                                (byte)Math.Round(raw[i].B * scale));
+                            entry.RgbBuffer[i] = LedStripColorConverter.ConvertToRgb(
+                                raw[i],
+                                bScale,
+                                entry.GammaCorrection,
+                                entry.ColorOrder);
                         }
-                        entry.Sender.SendFrame(entry.ScaledBuffer.AsSpan(0, len));
+                        entry.Sender.SendFrame(entry.RgbBuffer.AsSpan(0, len));
                     }
                 }
             }
@@ -146,8 +171,16 @@ namespace AmbilightEngine.Core.Hardware
                 foreach (ControllerEntry entry in entries.Values)
                 {
                     if (!entry.IsEnabled || entry.Sender is null) continue;
-                    Array.Clear(entry.ScaledBuffer);
-                    entry.Sender.SendFrame(entry.ScaledBuffer);
+                    if (LedStripColorConverter.ShouldSendNativeRgbw(entry.ChipType, entry.ProtocolMode))
+                    {
+                        Array.Clear(entry.RgbwBuffer);
+                        entry.Sender.SendFrameRgbw(entry.RgbwBuffer);
+                    }
+                    else
+                    {
+                        Array.Clear(entry.RgbBuffer);
+                        entry.Sender.SendFrame(entry.RgbBuffer);
+                    }
                 }
             }
         }

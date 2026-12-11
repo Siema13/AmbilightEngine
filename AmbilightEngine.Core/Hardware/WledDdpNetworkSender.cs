@@ -142,6 +142,7 @@ namespace AmbilightEngine.Core.Hardware
 
                     // Flaga PUSH (0x01) tylko w ostatnim pakiecie klatki -> atomowe odświeżenie >480 LED bez tearingu.
                     packetBuffer[0] = isLastChunk ? (byte)0x41 : (byte)0x40;
+                    packetBuffer[2] = 0x01; // DDP RGB 8-bit
                     packetBuffer[4] = (byte)((byteOffset >> 24) & 0xFF);
                     packetBuffer[5] = (byte)((byteOffset >> 16) & 0xFF);
                     packetBuffer[6] = (byte)((byteOffset >> 8) & 0xFF);
@@ -157,6 +158,64 @@ namespace AmbilightEngine.Core.Hardware
                         packetBuffer[bufferIndex++] = c.R;
                         packetBuffer[bufferIndex++] = c.G;
                         packetBuffer[bufferIndex++] = c.B;
+                    }
+
+                    try
+                    {
+                        udpClient.Send(packetBuffer, 10 + dataLengthInBytes, endPoint);
+                    }
+                    catch (SocketException)
+                    {
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        break;
+                    }
+
+                    ledsProcessed += ledsInThisChunk;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Wysyła klatkę w natywnym formacie DDP RGBW (4 bajty/piksel, dataType 0x1B) dla taśm
+        /// adresowalnych 4-kanałowych takich jak WS2814 24V RGBW czy SK6812 RGBW.
+        /// </summary>
+        public void SendFrameRgbw(ReadOnlySpan<RgbwColor> colors)
+        {
+            const int MaxRgbwLedsPerPacket = 360; // 360 * 4 = 1440 B (mieści się w 1450 B buforze MTU)
+            lock (sendLock)
+            {
+                if (udpClient is null) return;
+
+                int totalLedsToSend = Math.Min(colors.Length, currentLedCount);
+                int ledsProcessed = 0;
+
+                while (ledsProcessed < totalLedsToSend)
+                {
+                    int ledsInThisChunk = Math.Min(MaxRgbwLedsPerPacket, totalLedsToSend - ledsProcessed);
+                    bool isLastChunk = ledsProcessed + ledsInThisChunk >= totalLedsToSend;
+                    int dataLengthInBytes = ledsInThisChunk * 4;
+                    int byteOffset = ledsProcessed * 4;
+
+                    packetBuffer[0] = isLastChunk ? (byte)0x41 : (byte)0x40;
+                    packetBuffer[2] = 0x1B; // DDP RGBW (4 kanały x 8-bit)
+                    packetBuffer[4] = (byte)((byteOffset >> 24) & 0xFF);
+                    packetBuffer[5] = (byte)((byteOffset >> 16) & 0xFF);
+                    packetBuffer[6] = (byte)((byteOffset >> 8) & 0xFF);
+                    packetBuffer[7] = (byte)(byteOffset & 0xFF);
+
+                    packetBuffer[8] = (byte)((dataLengthInBytes >> 8) & 0xFF);
+                    packetBuffer[9] = (byte)(dataLengthInBytes & 0xFF);
+
+                    int bufferIndex = 10;
+                    for (int i = 0; i < ledsInThisChunk; i++)
+                    {
+                        RgbwColor c = colors[ledsProcessed + i];
+                        packetBuffer[bufferIndex++] = c.R;
+                        packetBuffer[bufferIndex++] = c.G;
+                        packetBuffer[bufferIndex++] = c.B;
+                        packetBuffer[bufferIndex++] = c.W;
                     }
 
                     try

@@ -280,6 +280,17 @@ namespace AmbilightEngine.Controls
             CtrlNameBox.Text = ctrl.Name;
             CtrlIpBox.Text = ctrl.IpAddress;
             CtrlLedCountBox.Value = Math.Max(1, ctrl.LedCount);
+            SelectComboByTag(CtrlChipTypeComboBox, ((int)ctrl.ChipType).ToString());
+            SelectComboByTag(CtrlProtocolComboBox, ((int)ctrl.ProtocolMode).ToString());
+            SelectComboByTag(CtrlColorOrderComboBox, ((int)ctrl.ColorOrder).ToString());
+            CtrlWhiteStrengthSlider.Value = Math.Clamp(ctrl.WhiteChannelStrengthPercent, 0, 100);
+            CtrlWhiteStrengthValueText.Text = $"{ctrl.WhiteChannelStrengthPercent}%";
+            CtrlWhiteStrengthPanel.Visibility = LedStripColorConverter.ShouldSendNativeRgbw(ctrl.ChipType, ctrl.ProtocolMode)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            double gamma = Math.Clamp(ctrl.GammaCorrection, 0.5, 2.2);
+            CtrlGammaSlider.Value = gamma;
+            CtrlGammaValueText.Text = gamma.ToString("0.00");
             CtrlEnabledToggle.IsOn = ctrl.IsEnabled;
             CtrlBrightnessSlider.Value = Math.Clamp(ctrl.BrightnessPercent, 0, 100);
             CtrlBrightnessValueText.Text = $"{ctrl.BrightnessPercent}%";
@@ -415,6 +426,53 @@ namespace AmbilightEngine.Controls
             WledControllerItem? ctrl = Config.Controllers.FirstOrDefault(c => c.Id == selectedControllerId);
             if (ctrl is null) return;
             ctrl.BrightnessPercent = Math.Clamp(val, 0, 100);
+            SaveAndApply();
+        }
+
+        private void CtrlStripOption_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (isLoadingUi) return;
+            WledControllerItem? ctrl = Config.Controllers.FirstOrDefault(c => c.Id == selectedControllerId);
+            if (ctrl is null) return;
+
+            if (CtrlChipTypeComboBox.SelectedItem is ComboBoxItem chipItem && chipItem.Tag is string chipTag && int.TryParse(chipTag, out int chipVal))
+            {
+                ctrl.ChipType = (LedChipType)chipVal;
+            }
+            if (CtrlProtocolComboBox.SelectedItem is ComboBoxItem protoItem && protoItem.Tag is string protoTag && int.TryParse(protoTag, out int protoVal))
+            {
+                ctrl.ProtocolMode = (RgbwProtocolMode)protoVal;
+            }
+            if (CtrlColorOrderComboBox.SelectedItem is ComboBoxItem ordItem && ordItem.Tag is string ordTag && int.TryParse(ordTag, out int ordVal))
+            {
+                ctrl.ColorOrder = (LedColorOrderOverride)ordVal;
+            }
+
+            CtrlWhiteStrengthPanel.Visibility = LedStripColorConverter.ShouldSendNativeRgbw(ctrl.ChipType, ctrl.ProtocolMode)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            SaveAndApply();
+        }
+
+        private void CtrlWhiteStrengthSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+        {
+            int val = (int)Math.Round(e.NewValue);
+            CtrlWhiteStrengthValueText.Text = $"{val}%";
+            if (isLoadingUi) return;
+            WledControllerItem? ctrl = Config.Controllers.FirstOrDefault(c => c.Id == selectedControllerId);
+            if (ctrl is null) return;
+            ctrl.WhiteChannelStrengthPercent = Math.Clamp(val, 0, 100);
+            SaveAndApply();
+        }
+
+        private void CtrlGammaSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+        {
+            double val = Math.Round(e.NewValue, 2);
+            CtrlGammaValueText.Text = val.ToString("0.00");
+            if (isLoadingUi) return;
+            WledControllerItem? ctrl = Config.Controllers.FirstOrDefault(c => c.Id == selectedControllerId);
+            if (ctrl is null) return;
+            ctrl.GammaCorrection = Math.Clamp(val, 0.5, 2.2);
             SaveAndApply();
         }
 
