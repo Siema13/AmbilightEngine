@@ -132,6 +132,10 @@ namespace AmbilightEngine.Core.Models
         // Puste = Auto (najbliższy monitor na płótnie), inaczej Id konkretnego RoomMonitorItem
         public string PinnedMonitorId { get; set; } = string.Empty;
 
+        // Jeśli ustawione, ten kształt jest ramką LED fizycznie zamontowaną na tym monitorze
+        // (przesuwa się i skaluje automatycznie razem z monitorem).
+        public string AttachedMonitorId { get; set; } = string.Empty;
+
         // 0.0 = blisko ekranu (ostre próbkowanie krawędzi), 1.0 = daleko w pokoju (szeroka miękka poświata)
         public double DepthBlur { get; set; } = 0.15;
 

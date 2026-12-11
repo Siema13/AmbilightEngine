@@ -205,6 +205,35 @@
                             <ComboBoxItem Content="Własne (dowolne)" Tag="Custom" />
                         </ComboBox>
                         <ToggleSwitch x:Name="MonEnabledToggle" Header="Przechwytuj ten monitor" OnContent="Tak" OffContent="Nie" Toggled="MonEnabledToggle_Toggled" />
+
+                        <ToggleSwitch x:Name="MonHasLedFrameToggle" Header="Ten monitor ma taśmę LED (ramka)" OnContent="Ma LED-y" OffContent="Brak LED" Toggled="MonHasLedFrameToggle_Toggled" />
+
+                        <StackPanel x:Name="MonLedFramePanel" Spacing="8" Visibility="Collapsed">
+                            <ComboBox x:Name="MonLedControllerComboBox" Header="Kontroler WLED monitora" HorizontalAlignment="Stretch" SelectionChanged="MonLedFrame_Changed" />
+                            <Grid ColumnSpacing="8" RowSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <controls:NumberBox x:Name="MonLedTopBox" Grid.Row="0" Grid.Column="0" Header="Góra" Minimum="0" Maximum="300" SpinButtonPlacementMode="Compact" ValueChanged="MonLedNumber_Changed" />
+                                <controls:NumberBox x:Name="MonLedBottomBox" Grid.Row="0" Grid.Column="1" Header="Dół" Minimum="0" Maximum="300" SpinButtonPlacementMode="Compact" ValueChanged="MonLedNumber_Changed" />
+                                <controls:NumberBox x:Name="MonLedLeftBox" Grid.Row="1" Grid.Column="0" Header="Lewo" Minimum="0" Maximum="300" SpinButtonPlacementMode="Compact" ValueChanged="MonLedNumber_Changed" />
+                                <controls:NumberBox x:Name="MonLedRightBox" Grid.Row="1" Grid.Column="1" Header="Prawo" Minimum="0" Maximum="300" SpinButtonPlacementMode="Compact" ValueChanged="MonLedNumber_Changed" />
+                            </Grid>
+                            <controls:NumberBox x:Name="MonLedStartIndexBox" Header="Indeks startowy diody (offset)" Minimum="0" Maximum="1499" SpinButtonPlacementMode="Compact" ValueChanged="MonLedNumber_Changed" />
+                            <ComboBox x:Name="MonLedStartCornerComboBox" Header="Narożnik startowy" HorizontalAlignment="Stretch" SelectionChanged="MonLedFrame_Changed">
+                                <ComboBoxItem Content="Lewy-górny" Tag="0" />
+                                <ComboBoxItem Content="Prawy-górny" Tag="1" />
+                                <ComboBoxItem Content="Prawy-dolny" Tag="2" />
+                                <ComboBoxItem Content="Lewy-dolny" Tag="3" />
+                            </ComboBox>
+                            <CheckBox x:Name="MonLedClockwiseCheckBox" Content="Zgodnie z ruchem zegara" Checked="MonLedFrame_Changed" Unchecked="MonLedFrame_Changed" />
+                        </StackPanel>
+
                         <Button Content="Usuń monitor z mapy" Click="DeleteSelectedItemButton_Click" />
                     </StackPanel>
                 </Border>

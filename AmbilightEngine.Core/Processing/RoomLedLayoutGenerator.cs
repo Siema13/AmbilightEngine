@@ -400,6 +400,7 @@ namespace AmbilightEngine.Core.Processing
                 StartCorner = 3,
                 Clockwise = true,
                 PinnedMonitorId = targetMon.Id,
+                AttachedMonitorId = targetMon.Id,
                 DepthBlur = 0.08,
                 IsEnabled = true
             };

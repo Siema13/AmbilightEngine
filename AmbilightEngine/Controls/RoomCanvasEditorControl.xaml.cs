@@ -292,12 +292,14 @@ namespace AmbilightEngine.Controls
             isLoadingUi = true;
             ControllerSelectComboBox.Items.Clear();
             ShapeControllerComboBox.Items.Clear();
+            MonLedControllerComboBox.Items.Clear();
 
             foreach (WledControllerItem c in Config.Controllers)
             {
                 string label = $"{c.Name} ({c.IpAddress})";
                 ControllerSelectComboBox.Items.Add(new ComboBoxItem { Content = label, Tag = c.Id });
                 ShapeControllerComboBox.Items.Add(new ComboBoxItem { Content = label, Tag = c.Id });
+                MonLedControllerComboBox.Items.Add(new ComboBoxItem { Content = label, Tag = c.Id });
             }
 
             if (string.IsNullOrEmpty(selectedControllerId) || !Config.Controllers.Any(c => c.Id == selectedControllerId))
@@ -543,6 +545,22 @@ namespace AmbilightEngine.Controls
                 SelectComboByTag(MonDeviceComboBox, mon.DeviceName);
                 SelectComboByTag(MonAspectComboBox, mon.AspectRatioPreset);
                 MonEnabledToggle.IsOn = mon.IsEnabled;
+
+                LedShapeItem? attached = FindMonitorLedFrame(mon);
+                bool hasLeds = attached is not null && attached.IsEnabled;
+                MonHasLedFrameToggle.IsOn = hasLeds;
+                MonLedFramePanel.Visibility = hasLeds ? Visibility.Visible : Visibility.Collapsed;
+                if (attached is not null)
+                {
+                    SelectComboByTag(MonLedControllerComboBox, attached.ControllerId);
+                    MonLedTopBox.Value = attached.TopLeds > 0 ? attached.TopLeds : Math.Max(1, attached.LedCount / 3);
+                    MonLedBottomBox.Value = attached.BottomLeds > 0 ? attached.BottomLeds : Math.Max(1, attached.LedCount / 3);
+                    MonLedLeftBox.Value = attached.LeftLeds > 0 ? attached.LeftLeds : Math.Max(1, attached.LedCount / 6);
+                    MonLedRightBox.Value = attached.RightLeds > 0 ? attached.RightLeds : Math.Max(1, attached.LedCount / 6);
+                    MonLedStartIndexBox.Value = Math.Max(0, attached.StartLedIndex);
+                    SelectComboByTag(MonLedStartCornerComboBox, attached.StartCorner.ToString());
+                    MonLedClockwiseCheckBox.IsChecked = attached.Clockwise;
+                }
             }
 
             if (shape is not null)
@@ -613,6 +631,7 @@ namespace AmbilightEngine.Controls
             {
                 mon.AspectRatioPreset = preset;
                 ApplyAspectRatioToMonitor(mon);
+                SyncAttachedLedFrames(mon);
                 SaveAndApply();
                 RenderCanvas();
             }
@@ -643,6 +662,120 @@ namespace AmbilightEngine.Controls
             RoomMonitorItem? mon = Config.Monitors.FirstOrDefault(m => m.Id == selectedMonitorId);
             if (mon is null) return;
             mon.IsEnabled = MonEnabledToggle.IsOn;
+            SaveAndApply();
+            RenderCanvas();
+        }
+
+        private LedShapeItem? FindMonitorLedFrame(RoomMonitorItem mon)
+        {
+            return Config.Shapes.FirstOrDefault(s => string.Equals(s.AttachedMonitorId, mon.Id, StringComparison.Ordinal))
+                ?? Config.Shapes.FirstOrDefault(s => s.ShapeType == LedShapeType.Rectangle &&
+                    string.Equals(s.PinnedMonitorId, mon.Id, StringComparison.Ordinal));
+        }
+
+        private void SyncAttachedLedFrames(RoomMonitorItem mon)
+        {
+            foreach (LedShapeItem s in Config.Shapes)
+            {
+                if (string.Equals(s.AttachedMonitorId, mon.Id, StringComparison.Ordinal))
+                {
+                    s.X = Math.Max(0.005, mon.X - 0.008);
+                    s.Y = Math.Max(0.005, mon.Y - 0.010);
+                    s.Width = Math.Min(0.99 - s.X, mon.Width + 0.016);
+                    s.Height = Math.Min(0.99 - s.Y, mon.Height + 0.020);
+                }
+            }
+        }
+
+        private void MonHasLedFrameToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (isLoadingUi || mainWindow is null) return;
+            RoomMonitorItem? mon = Config.Monitors.FirstOrDefault(m => m.Id == selectedMonitorId);
+            if (mon is null) return;
+
+            bool enable = MonHasLedFrameToggle.IsOn;
+            LedShapeItem? existing = FindMonitorLedFrame(mon);
+
+            if (enable)
+            {
+                if (existing is null)
+                {
+                    int top = 30, bot = 30, left = 18, right = 18;
+                    existing = new LedShapeItem
+                    {
+                        Name = $"LED — {mon.Label}",
+                        ControllerId = selectedControllerId ?? Config.Controllers.FirstOrDefault()?.Id ?? string.Empty,
+                        ShapeType = LedShapeType.Rectangle,
+                        TopLeds = top,
+                        BottomLeds = bot,
+                        LeftLeds = left,
+                        RightLeds = right,
+                        LedCount = top + bot + left + right,
+                        StartLedIndex = 0,
+                        StartCorner = 3,
+                        Clockwise = true,
+                        PinnedMonitorId = mon.Id,
+                        AttachedMonitorId = mon.Id,
+                        DepthBlur = 0.08,
+                        IsEnabled = true
+                    };
+                    Config.Shapes.Add(existing);
+                }
+                else
+                {
+                    existing.AttachedMonitorId = mon.Id;
+                    existing.PinnedMonitorId = mon.Id;
+                    existing.IsEnabled = true;
+                }
+                SyncAttachedLedFrames(mon);
+            }
+            else if (existing is not null)
+            {
+                existing.IsEnabled = false;
+            }
+
+            RefreshInspector();
+            SaveAndApply();
+            RenderCanvas();
+        }
+
+        private void MonLedFrame_Changed(object sender, RoutedEventArgs e)
+        {
+            if (isLoadingUi) return;
+            RoomMonitorItem? mon = Config.Monitors.FirstOrDefault(m => m.Id == selectedMonitorId);
+            if (mon is null) return;
+            LedShapeItem? attached = FindMonitorLedFrame(mon);
+            if (attached is null) return;
+
+            attached.AttachedMonitorId = mon.Id;
+            if (MonLedControllerComboBox.SelectedItem is ComboBoxItem cItem && cItem.Tag is string cid)
+            {
+                attached.ControllerId = cid;
+            }
+            if (MonLedStartCornerComboBox.SelectedItem is ComboBoxItem scItem && scItem.Tag is string scTag && int.TryParse(scTag, out int corner))
+            {
+                attached.StartCorner = corner;
+            }
+            attached.Clockwise = MonLedClockwiseCheckBox.IsChecked == true;
+            SaveAndApply();
+            RenderCanvas();
+        }
+
+        private void MonLedNumber_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            if (isLoadingUi || double.IsNaN(args.NewValue)) return;
+            RoomMonitorItem? mon = Config.Monitors.FirstOrDefault(m => m.Id == selectedMonitorId);
+            if (mon is null) return;
+            LedShapeItem? attached = FindMonitorLedFrame(mon);
+            if (attached is null) return;
+
+            attached.AttachedMonitorId = mon.Id;
+            attached.TopLeds = Math.Clamp((int)Math.Round(MonLedTopBox.Value), 0, 300);
+            attached.BottomLeds = Math.Clamp((int)Math.Round(MonLedBottomBox.Value), 0, 300);
+            attached.LeftLeds = Math.Clamp((int)Math.Round(MonLedLeftBox.Value), 0, 300);
+            attached.RightLeds = Math.Clamp((int)Math.Round(MonLedRightBox.Value), 0, 300);
+            attached.LedCount = Math.Max(1, attached.TopLeds + attached.BottomLeds + attached.LeftLeds + attached.RightLeds);
+            attached.StartLedIndex = Math.Clamp((int)Math.Round(MonLedStartIndexBox.Value), 0, 1499);
             SaveAndApply();
             RenderCanvas();
         }
@@ -765,6 +898,7 @@ namespace AmbilightEngine.Controls
         {
             if (selectedMonitorId is not null)
             {
+                Config.Shapes.RemoveAll(s => string.Equals(s.AttachedMonitorId, selectedMonitorId, StringComparison.Ordinal));
                 Config.Monitors.RemoveAll(m => m.Id == selectedMonitorId);
                 selectedMonitorId = null;
             }
@@ -842,6 +976,7 @@ namespace AmbilightEngine.Controls
 
             foreach (LedShapeItem shape in Config.Shapes)
             {
+                if (!shape.IsEnabled) continue;
                 bool isSel = shape.Id == selectedShapeId;
                 List<ResolvedLedPoint> pts = RoomLedLayoutGenerator.GeneratePointsForShape(shape);
 
@@ -1072,6 +1207,7 @@ namespace AmbilightEngine.Controls
                 {
                     m.X = Math.Clamp(dragOrigX + dx, 0.0, 1.0 - m.Width);
                     m.Y = Math.Clamp(dragOrigY + dy, 0.0, 1.0 - m.Height);
+                    SyncAttachedLedFrames(m);
                     RenderCanvas();
                 }
             }
@@ -1089,6 +1225,7 @@ namespace AmbilightEngine.Controls
                     {
                         ApplyAspectRatioToMonitor(m);
                     }
+                    SyncAttachedLedFrames(m);
                     RenderCanvas();
                 }
             }
