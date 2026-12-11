@@ -19,8 +19,8 @@ namespace AmbilightEngine.Controls
 {
     public sealed partial class RoomCanvasEditorControl : UserControl
     {
-        private const double CanvasW = 880.0;
-        private const double CanvasH = 495.0;
+        private const double CanvasW = 1600.0;
+        private const double CanvasH = 900.0;
 
         private MainWindow? mainWindow;
         private List<MonitorDescriptor> availableMonitors = new();
@@ -88,6 +88,7 @@ namespace AmbilightEngine.Controls
 
             RefreshInspector();
             RenderCanvas();
+            DispatcherQueue.TryEnqueue(FitCanvasToViewport);
 
             livePreviewTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
             livePreviewTimer.Tick -= LivePreviewTimer_Tick;
@@ -131,19 +132,34 @@ namespace AmbilightEngine.Controls
 
         private void ZoomInButton_Click(object sender, RoutedEventArgs e)
         {
-            float next = Math.Clamp(CanvasScrollViewer.ZoomFactor + 0.2f, 0.4f, 3.0f);
+            float next = Math.Clamp(CanvasScrollViewer.ZoomFactor + 0.15f, 0.25f, 3.0f);
             CanvasScrollViewer.ChangeView(null, null, next);
         }
 
         private void ZoomOutButton_Click(object sender, RoutedEventArgs e)
         {
-            float next = Math.Clamp(CanvasScrollViewer.ZoomFactor - 0.2f, 0.4f, 3.0f);
+            float next = Math.Clamp(CanvasScrollViewer.ZoomFactor - 0.15f, 0.25f, 3.0f);
             CanvasScrollViewer.ChangeView(null, null, next);
         }
 
         private void ZoomResetButton_Click(object sender, RoutedEventArgs e)
         {
-            CanvasScrollViewer.ChangeView(0, 0, 1.0f);
+            FitCanvasToViewport();
+        }
+
+        private void FitCanvasToViewport()
+        {
+            double vw = CanvasScrollViewer.ViewportWidth;
+            double vh = CanvasScrollViewer.ViewportHeight;
+            if (vw > 50 && vh > 50)
+            {
+                float fit = (float)Math.Clamp(Math.Min(vw / CanvasW, vh / CanvasH) * 0.96, 0.25, 1.5);
+                CanvasScrollViewer.ChangeView(0, 0, fit);
+            }
+            else
+            {
+                CanvasScrollViewer.ChangeView(0, 0, 0.55f);
+            }
         }
 
         private void ImportLegacyButton_Click(object sender, RoutedEventArgs e)
@@ -178,10 +194,10 @@ namespace AmbilightEngine.Controls
             {
                 DeviceName = nextDesc?.DeviceName ?? string.Empty,
                 Label = nextDesc?.DisplayLabel ?? $"Monitor {Config.Monitors.Count + 1}",
-                X = Math.Clamp(0.08 + Config.Monitors.Count * 0.08, 0.04, 0.55),
-                Y = 0.24,
-                Width = 0.36,
-                Height = 0.36,
+                X = Math.Clamp(0.20 + Config.Monitors.Count * 0.06, 0.05, 0.70),
+                Y = 0.36,
+                Width = 0.24,
+                Height = 0.24,
                 AspectRatioPreset = "16:9",
                 IsEnabled = true
             };
@@ -1064,10 +1080,10 @@ namespace AmbilightEngine.Controls
                 RoomMonitorItem? m = Config.Monitors.FirstOrDefault(x => x.Id == selectedMonitorId);
                 if (m is not null)
                 {
-                    m.Width = Math.Clamp(dragOrigW + dx, 0.10, 1.0 - m.X);
+                    m.Width = Math.Clamp(dragOrigW + dx, 0.05, 1.0 - m.X);
                     if (m.AspectRatioPreset == "Custom")
                     {
-                        m.Height = Math.Clamp(dragOrigH + dy, 0.10, 1.0 - m.Y);
+                        m.Height = Math.Clamp(dragOrigH + dy, 0.05, 1.0 - m.Y);
                     }
                     else
                     {

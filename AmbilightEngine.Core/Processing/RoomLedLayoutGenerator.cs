@@ -340,25 +340,24 @@ namespace AmbilightEngine.Core.Processing
             };
             config.Controllers.Add(primaryCtrl);
 
-            // 2. Dodaj wykryte monitory w realnych proporcjach (lub domyślny 16:9)
+            // 2. Dodaj wykryte monitory w realnych proporcjach na przestronnej ścianie
             if (availableMonitors.Count > 0)
             {
-                double monW = availableMonitors.Count == 1 ? 0.48 : Math.Min(0.38, 0.80 / availableMonitors.Count);
-                double totalW = availableMonitors.Count * monW + (availableMonitors.Count - 1) * 0.03;
+                double monW = availableMonitors.Count == 1 ? 0.24 : Math.Min(0.22, 0.65 / availableMonitors.Count);
+                double totalW = availableMonitors.Count * monW + (availableMonitors.Count - 1) * 0.02;
                 double startX = Math.Max(0.05, (1.0 - totalW) * 0.5);
 
                 for (int i = 0; i < availableMonitors.Count; i++)
                 {
                     MonitorDescriptor m = availableMonitors[i];
                     double aspect = (m.Width > 0 && m.Height > 0) ? (double)m.Width / m.Height : (16.0 / 9.0);
-                    // Płótno ma proporcję ~16:9 (1.777), więc dla monitora 16:9 wysokość w znormalizowanych jednostkach = szerokość
-                    double monH = Math.Clamp(monW * (16.0 / 9.0) / aspect, 0.18, 0.65);
+                    double monH = Math.Clamp(monW * (16.0 / 9.0) / aspect, 0.12, 0.45);
 
                     config.Monitors.Add(new RoomMonitorItem
                     {
                         DeviceName = m.DeviceName,
                         Label = m.DisplayLabel,
-                        X = startX + i * (monW + 0.03),
+                        X = startX + i * (monW + 0.02),
                         Y = (1.0 - monH) * 0.5,
                         Width = monW,
                         Height = monH,
@@ -373,10 +372,10 @@ namespace AmbilightEngine.Core.Processing
                 {
                     DeviceName = settings.SelectedMonitorDeviceId ?? string.Empty,
                     Label = "Monitor główny",
-                    X = 0.26,
-                    Y = 0.26,
-                    Width = 0.48,
-                    Height = 0.48,
+                    X = 0.38,
+                    Y = 0.38,
+                    Width = 0.24,
+                    Height = 0.24,
                     AspectRatioPreset = "16:9",
                     IsEnabled = true
                 });

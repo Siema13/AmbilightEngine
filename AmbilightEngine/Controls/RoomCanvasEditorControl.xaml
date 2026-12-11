@@ -65,9 +65,9 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <Button Content="−" Width="36" ToolTipService.ToolTip="Oddal (Zoom Out)" Click="ZoomOutButton_Click" />
-                            <TextBlock x:Name="ZoomPercentText" Text="100%" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" FontWeight="SemiBold" />
+                            <TextBlock x:Name="ZoomPercentText" Text="60%" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" FontWeight="SemiBold" />
                             <Button Content="+" Width="36" ToolTipService.ToolTip="Przybliż (Zoom In)" Click="ZoomInButton_Click" />
-                            <Button Content="100%" ToolTipService.ToolTip="Resetuj powiększenie" Click="ZoomResetButton_Click" />
+                            <Button Content="Dopasuj" ToolTipService.ToolTip="Dopasuj całą ścianę do okna" Click="ZoomResetButton_Click" />
                         </StackPanel>
                     </Grid>
 
@@ -76,10 +76,10 @@
                             BorderThickness="1"
                             CornerRadius="12"
                             HorizontalAlignment="Stretch"
-                            Height="520">
+                            Height="560">
                         <ScrollViewer x:Name="CanvasScrollViewer"
                                       ZoomMode="Enabled"
-                                      MinZoomFactor="0.4"
+                                      MinZoomFactor="0.25"
                                       MaxZoomFactor="3.0"
                                       HorizontalScrollMode="Auto"
                                       VerticalScrollMode="Auto"
@@ -87,8 +87,8 @@
                                       VerticalScrollBarVisibility="Auto"
                                       ViewChanged="CanvasScrollViewer_ViewChanged">
                             <Canvas x:Name="RoomCanvas"
-                                    Width="880"
-                                    Height="495"
+                                    Width="1600"
+                                    Height="900"
                                     Background="#0B0E14"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
