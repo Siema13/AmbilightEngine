@@ -12,7 +12,7 @@
 ; co powoduje błąd NETSDK1032 albo cichą niekompatybilność binarki z procesorem.
 
 #define MyAppName "Ambilight Engine"
-#define MyAppVersion "2.21.37"
+#define MyAppVersion "2.22.0"
 #define MyAppPublisher "Siema13"
 #define MyAppExeName "AmbilightEngine.exe"
 
@@ -23,6 +23,10 @@ AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 DefaultDirName={localappdata}\Programs\{#MyAppName}
 UsePreviousAppDir=no
+DirExistsWarning=no
+UsePreviousTasks=yes
+CloseApplications=force
+RestartApplications=no
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 ; Instalacja bez uprawnień administratora - w katalogu użytkownika (%LocalAppData%\Programs).
@@ -65,3 +69,14 @@ Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: st
 Filename: "{app}\{#MyAppExeName}"; Description: "Uruchom {#MyAppName} teraz"; Flags: nowait postinstall skipifsilent
 
 ; Zachowujemy ustawienia użytkownika ({userappdata}\AmbilightEngine) przy odinstalowaniu i aktualizacji.
+
+[Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  // Zamykamy działający proces AmbilightEngine.exe (np. z traya), żeby aktualizacja przebiegła bez błędów dostępu.
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM {#MyAppExeName} /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(400);
+  Result := '';
+end;
