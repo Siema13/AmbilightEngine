@@ -87,6 +87,33 @@ public sealed partial class SettingsImagePage
         int wallBlendPct = (int)Math.Round(Math.Clamp(settings.WallDistanceBlend, 0.0, 1.0) * 100.0);
         WallDistanceBlendSlider.Value = wallBlendPct;
         WallDistanceBlendValueText.Text = $"{wallBlendPct}%";
+
+        double ema = Math.Clamp(settings.SmoothingFactor, 0.0, 0.95);
+        SmoothingFactorSlider.Value = ema;
+        SmoothingFactorValueText.Text = ema.ToString("0.00");
+
+        int speedMs = Math.Clamp(settings.DefaultProfile?.SmoothingSpeedMs ?? 120, 0, 500);
+        SmoothingSpeedMsSlider.Value = speedMs;
+        SmoothingSpeedMsValueText.Text = $"{speedMs} ms";
+    }
+
+    private void SmoothingFactorSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        double val = Math.Round(e.NewValue, 2);
+        SmoothingFactorValueText.Text = val.ToString("0.00");
+        if (isInitializing || settings is null) return;
+        settings.SmoothingFactor = (float)Math.Clamp(val, 0.0, 0.95);
+        SaveImageSettings();
+    }
+
+    private void SmoothingSpeedMsSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        int val = (int)Math.Round(e.NewValue);
+        SmoothingSpeedMsValueText.Text = $"{val} ms";
+        if (isInitializing || settings is null) return;
+        settings.DefaultProfile ??= new Core.Models.AppProfile();
+        settings.DefaultProfile.SmoothingSpeedMs = Math.Clamp(val, 0, 500);
+        SaveImageSettings();
     }
 
     private void WallDistanceBlendSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
