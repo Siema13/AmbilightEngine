@@ -31,6 +31,7 @@ namespace AmbilightEngine.Core.Pipeline
 
         private List<ResolvedLedPoint> cachedPoints = new();
         private Dictionary<string, RgbColor[]> latestSnapshot = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, (float[] R, float[] G, float[] B)> temporalSmoothState = new(StringComparer.Ordinal);
         private CancellationTokenSource? loopCts;
         private Task? loopTask;
         private bool disposed;
@@ -222,13 +223,16 @@ namespace AmbilightEngine.Core.Pipeline
             }
             else
             {
-                // VideoSync — mapowanie 2D z wielu monitorów
+                // VideoSync — mapowanie 2D z wielu monitorów + wygładzanie czasowe (EMA / Phase / Attack-Decay)
+                // i przestrzenne (WallDistanceBlend), żeby dodatkowe taśmy nie migotały na każdy piksel.
                 frames = RoomColorMapper.MapVideoSyncFrames(
                     cfg,
                     points,
                     monitorGrids,
                     saturationBoost: settings.DefaultProfile?.SaturationBoost ?? 1.0,
                     masterBrightnessPercent: settings.MasterBrightnessPercent);
+
+                ApplyRoomSmoothing(frames);
             }
 
             // Wysyłaj do dodatkowych kontrolerów (oraz głównego, jeśli jego IP różni się lub gdy chcemy pełne sterowanie Multi-WLED)
@@ -259,6 +263,73 @@ namespace AmbilightEngine.Core.Pipeline
             lock (stateLock)
             {
                 latestSnapshot = frames;
+            }
+        }
+
+        private void ApplyRoomSmoothing(Dictionary<string, RgbColor[]> frames)
+        {
+            float baseSmooth = Math.Clamp(settings.SmoothingFactor, 0f, 0.96f);
+            float phaseSmooth = (float)Math.Clamp(settings.PhaseSmoothingStrength, 0.0, 0.95);
+            float combinedHold = Math.Clamp(1.0f - (1.0f - baseSmooth) * (1.0f - phaseSmooth * 0.85f), 0f, 0.97f);
+            float attackBase = (float)Math.Clamp(settings.MotionAttackSpeed, 0.05, 1.0);
+            float decayBase = (float)Math.Clamp(settings.MotionDecaySpeed, 0.05, 1.0);
+            float alphaUp = Math.Clamp((1.0f - combinedHold) * attackBase, 0.03f, 1.0f);
+            float alphaDown = Math.Clamp((1.0f - combinedHold) * decayBase, 0.03f, 1.0f);
+            float spatialBlend = (float)Math.Clamp(settings.WallDistanceBlend, 0.0, 1.0) * 0.30f;
+
+            foreach (var kv in frames)
+            {
+                RgbColor[] buf = kv.Value;
+                int len = buf.Length;
+                if (len == 0) continue;
+
+                // 1. Wygładzanie przestrzenne sąsiednich diod (gdy włączony WallDistanceBlend)
+                if (spatialBlend > 0.01f && len >= 3)
+                {
+                    var tmp = new RgbColor[len];
+                    for (int i = 0; i < len; i++)
+                    {
+                        RgbColor prev = buf[Math.Max(0, i - 1)];
+                        RgbColor cur = buf[i];
+                        RgbColor next = buf[Math.Min(len - 1, i + 1)];
+                        float centerW = 1.0f - 2.0f * spatialBlend;
+                        tmp[i] = new RgbColor(
+                            (byte)Math.Clamp((int)MathF.Round(cur.R * centerW + (prev.R + next.R) * spatialBlend), 0, 255),
+                            (byte)Math.Clamp((int)MathF.Round(cur.G * centerW + (prev.G + next.G) * spatialBlend), 0, 255),
+                            (byte)Math.Clamp((int)MathF.Round(cur.B * centerW + (prev.B + next.B) * spatialBlend), 0, 255));
+                    }
+                    Array.Copy(tmp, buf, len);
+                }
+
+                // 2. Wygładzanie czasowe EMA + Attack/Decay
+                if (!temporalSmoothState.TryGetValue(kv.Key, out var st) || st.R.Length != len)
+                {
+                    st = (new float[len], new float[len], new float[len]);
+                    for (int i = 0; i < len; i++)
+                    {
+                        st.R[i] = buf[i].R;
+                        st.G[i] = buf[i].G;
+                        st.B[i] = buf[i].B;
+                    }
+                    temporalSmoothState[kv.Key] = st;
+                    continue;
+                }
+
+                for (int i = 0; i < len; i++)
+                {
+                    float curLum = 0.299f * st.R[i] + 0.587f * st.G[i] + 0.114f * st.B[i];
+                    float tgtLum = 0.299f * buf[i].R + 0.587f * buf[i].G + 0.114f * buf[i].B;
+                    float a = tgtLum >= curLum ? alphaUp : alphaDown;
+
+                    st.R[i] += (buf[i].R - st.R[i]) * a;
+                    st.G[i] += (buf[i].G - st.G[i]) * a;
+                    st.B[i] += (buf[i].B - st.B[i]) * a;
+
+                    buf[i] = new RgbColor(
+                        (byte)Math.Clamp((int)MathF.Round(st.R[i]), 0, 255),
+                        (byte)Math.Clamp((int)MathF.Round(st.G[i]), 0, 255),
+                        (byte)Math.Clamp((int)MathF.Round(st.B[i]), 0, 255));
+                }
             }
         }
 

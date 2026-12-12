@@ -550,8 +550,12 @@ namespace AmbilightEngine.Core.Processing
                                     : (imageWidth < zoneSpaceWidth || imageHeight < zoneSpaceHeight));
             float scaleX = needsScaling ? imageWidth / (float)zoneSpaceWidth : 1f;
             float scaleY = needsScaling ? imageHeight / (float)zoneSpaceHeight : 1f;
-            int featherX = needsScaling ? Math.Max(0, (int)MathF.Round(edgeFeatherPixels * scaleX)) : edgeFeatherPixels;
-            int featherY = needsScaling ? Math.Max(0, (int)MathF.Round(edgeFeatherPixels * scaleY)) : edgeFeatherPixels;
+            int featherX = needsScaling
+                ? (edgeFeatherPixels > 0 ? Math.Max(1, (int)MathF.Ceiling(edgeFeatherPixels * scaleX)) : 0)
+                : edgeFeatherPixels;
+            int featherY = needsScaling
+                ? (edgeFeatherPixels > 0 ? Math.Max(1, (int)MathF.Ceiling(edgeFeatherPixels * scaleY)) : 0)
+                : edgeFeatherPixels;
 
             // ── Pętla 1: kolor docelowy każdej strefy (próbkowanie, kalibracja, nasycenie) ──
             for (int i = 0; i < zones.Length; i++)
@@ -610,20 +614,28 @@ namespace AmbilightEngine.Core.Processing
                 float rawAvgG = sumG / weightSum;
                 float rawAvgB = sumB / weightSum;
 
+                // Najpierw łączymy średnią z pikiem (ZonePeakWeight), a DOPIERO POTEM nakładamy
+                // wygładzanie fazowe (PhaseSmoothing) — dzięki temu pojedynczy jasny piksel przesuwany
+                // przez granicę strefy nie powoduje nagłego błysku omijającego filtr fazowy.
+                float prePhaseR = rawAvgR + (peakR - rawAvgR) * zonePeakWeight;
+                float prePhaseG = rawAvgG + (peakG - rawAvgG) * zonePeakWeight;
+                float prePhaseB = rawAvgB + (peakB - rawAvgB) * zonePeakWeight;
+
                 if (phaseSmoothingStrength > 0f && hasPreviousRaw)
                 {
-                    rawAvgR = previousRawR[i] + (rawAvgR - previousRawR[i]) * (1.0f - phaseSmoothingStrength);
-                    rawAvgG = previousRawG[i] + (rawAvgG - previousRawG[i]) * (1.0f - phaseSmoothingStrength);
-                    rawAvgB = previousRawB[i] + (rawAvgB - previousRawB[i]) * (1.0f - phaseSmoothingStrength);
+                    float alpha = 1.0f - phaseSmoothingStrength;
+                    prePhaseR = previousRawR[i] + (prePhaseR - previousRawR[i]) * alpha;
+                    prePhaseG = previousRawG[i] + (prePhaseG - previousRawG[i]) * alpha;
+                    prePhaseB = previousRawB[i] + (prePhaseB - previousRawB[i]) * alpha;
                 }
 
-                previousRawR[i] = rawAvgR;
-                previousRawG[i] = rawAvgG;
-                previousRawB[i] = rawAvgB;
+                previousRawR[i] = prePhaseR;
+                previousRawG[i] = prePhaseG;
+                previousRawB[i] = prePhaseB;
 
-                float blendedR = rawAvgR + (peakR - rawAvgR) * zonePeakWeight;
-                float blendedG = rawAvgG + (peakG - rawAvgG) * zonePeakWeight;
-                float blendedB = rawAvgB + (peakB - rawAvgB) * zonePeakWeight;
+                float blendedR = prePhaseR;
+                float blendedG = prePhaseG;
+                float blendedB = prePhaseB;
 
                 if (calibrationSceneBypass)
                 {
