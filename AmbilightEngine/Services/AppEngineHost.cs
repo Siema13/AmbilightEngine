@@ -175,6 +175,7 @@ namespace AmbilightEngine
         {
             isCalibrationSceneBypassActive = active;
             imageProcessor?.SetCalibrationSceneBypass(active);
+            roomCanvasRuntime?.SetCalibrationSceneBypass(active);
         }
 
         public async Task<bool> EnsureWledConnectionAsync(IntPtr windowHandle)
@@ -2845,6 +2846,7 @@ namespace AmbilightEngine
                     ? pipelineManager.GetLatestAudioTelemetrySnapshot().Frame
                     : null);
 
+            roomCanvasRuntime.SetCalibrationSceneBypass(isCalibrationSceneBypassActive);
             roomCanvasRuntime.StartOrRefresh(lastCanDisableCaptureBorder);
         }
 

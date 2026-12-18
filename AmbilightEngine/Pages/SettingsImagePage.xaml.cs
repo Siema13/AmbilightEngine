@@ -1,16 +1,22 @@
 using System;
+using System.IO;
 using AmbilightEngine.Core.SystemState;
 using AmbilightEngine.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
+using Windows.Storage;
+using Windows.Storage.Pickers;
 using Windows.UI;
+using WinRT.Interop;
 using AmbilightEngine.Core.Models;
 namespace AmbilightEngine.Pages;
 
 public sealed partial class SettingsImagePage : Page
 {
+    private const string PreResetBackupFileName = "settings.before-image-reset.bak.json";
+
     private MainWindow? mainWindow;
     private AmbilightSettings? settings;
     private ISettingsApplyService? settingsApplyService;
@@ -132,8 +138,211 @@ public sealed partial class SettingsImagePage : Page
 
         LoadSmoothingAndBlackSettings();
         LoadWallColorSettings();
+        UpdateRestorePreResetButtonState();
 
         isInitializing = false;
+    }
+
+    private void UpdateRestorePreResetButtonState()
+    {
+        if (RestorePreResetImageButton is not null && mainWindow?.SettingsService is not null)
+        {
+            RestorePreResetImageButton.IsEnabled = mainWindow.SettingsService.BackupExists(PreResetBackupFileName);
+        }
+    }
+
+    private void SetImageProfileStatus(string message)
+    {
+        if (ImageProfileStatusText is not null)
+        {
+            ImageProfileStatusText.Text = message;
+        }
+    }
+
+    private void ApplySettingsToImageSliders()
+    {
+        if (settings is null) return;
+
+        isInitializing = true;
+
+        BrightnessSlider.Value = settings.DefaultProfile.BrightnessPercent;
+        BrightnessValueText.Text = settings.DefaultProfile.BrightnessPercent.ToString();
+
+        SaturationSlider.Value = settings.DefaultProfile.SaturationBoost * 100.0;
+        SaturationValueText.Text = ((int)Math.Round(settings.DefaultProfile.SaturationBoost * 100.0)).ToString();
+
+        KelvinSlider.Value = settings.DefaultProfile.ColorTemperatureKelvin;
+        KelvinValueText.Text = settings.DefaultProfile.ColorTemperatureKelvin.ToString();
+
+        BlackCutoffSlider.Value = settings.DefaultProfile.BlackCutoffThreshold;
+        BlackCutoffValueText.Text = settings.DefaultProfile.BlackCutoffThreshold.ToString();
+
+        GammaSlider.Value = settings.DefaultProfile.GammaValue * 10.0;
+        GammaValueText.Text = settings.DefaultProfile.GammaValue.ToString("0.0");
+
+        AttackSpeedSlider.Value = settings.MotionAttackSpeed;
+        AttackSpeedValueText.Text = settings.MotionAttackSpeed.ToString("0.0");
+
+        DecaySpeedSlider.Value = settings.MotionDecaySpeed;
+        DecaySpeedValueText.Text = settings.MotionDecaySpeed.ToString("0.0");
+
+        ColorSensitivitySlider.Value = settings.ColorSensitivity;
+        ColorSensitivityValueText.Text = settings.ColorSensitivity.ToString("0.0");
+
+        MinBrightnessSlider.Value = settings.MinimumBrightnessFloor;
+        MinBrightnessValueText.Text = settings.MinimumBrightnessFloor.ToString();
+
+        int peakWeightPercent = (int)Math.Round(settings.ZonePeakWeight * 100.0);
+        ZonePeakWeightSlider.Value = peakWeightPercent;
+        ZonePeakWeightValueText.Text = peakWeightPercent.ToString();
+
+        ShadowBoostSlider.Value = settings.ShadowBoostStrength * 10.0;
+        ShadowBoostValueText.Text = settings.ShadowBoostStrength.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+
+        NoiseFloorSlider.Value = settings.NoiseFloor;
+        NoiseFloorValueText.Text = settings.NoiseFloor.ToString();
+
+        EdgeFeatherSlider.Value = settings.EdgeFeatherPixels;
+        EdgeFeatherValueText.Text = settings.EdgeFeatherPixels.ToString();
+
+        int phaseSmoothingPercent = (int)Math.Round(settings.PhaseSmoothingStrength * 100.0);
+        PhaseSmoothingSlider.Value = phaseSmoothingPercent;
+        PhaseSmoothingValueText.Text = phaseSmoothingPercent.ToString();
+
+        int channelGainRPercent = (int)Math.Round(settings.ChannelGainR * 100.0);
+        ChannelGainRSlider.Value = channelGainRPercent;
+        ChannelGainRValueText.Text = channelGainRPercent.ToString();
+
+        int channelGainGPercent = (int)Math.Round(settings.ChannelGainG * 100.0);
+        ChannelGainGSlider.Value = channelGainGPercent;
+        ChannelGainGValueText.Text = channelGainGPercent.ToString();
+
+        int channelGainBPercent = (int)Math.Round(settings.ChannelGainB * 100.0);
+        ChannelGainBSlider.Value = channelGainBPercent;
+        ChannelGainBValueText.Text = channelGainBPercent.ToString();
+
+        isInitializing = false;
+    }
+
+    private void SaveCurrentImageSettingsAsDefaultButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (settings is null || mainWindow is null)
+        {
+            SetImageProfileStatus("Ustawienia nie są jeszcze gotowe. Otwórz stronę ponownie.");
+            return;
+        }
+
+        try
+        {
+            AppProfile defaultProfile = settings.DefaultProfile ?? new AppProfile();
+            defaultProfile.DisplayName = "Domyślny";
+            defaultProfile.ExecutableFileName = string.Empty;
+            defaultProfile.AllowBackgroundActivation = false;
+            defaultProfile.Priority = 0;
+            defaultProfile.IsBuiltInDefault = true;
+            defaultProfile.ActionType = ProfileActionType.ImageDsp;
+
+            defaultProfile.BrightnessPercent = (int)Math.Round(BrightnessSlider.Value);
+            defaultProfile.SaturationBoost = Math.Round(SaturationSlider.Value / 100.0, 2);
+            defaultProfile.ColorTemperatureKelvin = (int)Math.Round(KelvinSlider.Value);
+            defaultProfile.BlackCutoffThreshold = (int)Math.Round(BlackCutoffSlider.Value);
+            defaultProfile.GammaValue = Math.Round(GammaSlider.Value / 10.0, 1);
+
+            settings.DefaultProfile = defaultProfile;
+            settingsApplyService?.SaveAndApplyImage(settings);
+            mainWindow.EngineHost.RefreshProfileList();
+
+            SetImageProfileStatus($"Zapisano bieżące ustawienia obrazu jako profil domyślny ({DateTime.Now:HH:mm:ss}).");
+        }
+        catch (Exception ex)
+        {
+            SetImageProfileStatus($"Nie udało się zapisać profilu domyślnego: {ex.Message}");
+        }
+    }
+
+    private async void ExportImageBackupButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (settings is null || mainWindow is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var picker = new FileSavePicker
+            {
+                SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+                SuggestedFileName = $"AmbilightEngine-konfiguracja-{DateTime.Now:yyyyMMdd-HHmm}"
+            };
+            picker.FileTypeChoices.Add("Plik JSON", new System.Collections.Generic.List<string> { ".json" });
+
+            IntPtr hwnd = WindowNative.GetWindowHandle(mainWindow);
+            InitializeWithWindow.Initialize(picker, hwnd);
+
+            StorageFile? file = await picker.PickSaveFileAsync();
+            if (file is null)
+            {
+                return;
+            }
+
+            string json = ConfigurationBackupService.CreateBackupJson(settings, includeSecrets: false);
+            await File.WriteAllTextAsync(file.Path, json);
+            SetImageProfileStatus($"Zapisano kopię konfiguracji (bez hasła MQTT): {file.Name}");
+        }
+        catch (Exception ex)
+        {
+            SetImageProfileStatus($"Nie udało się zapisać kopii: {ex.Message}");
+        }
+    }
+
+    private void RestorePreResetImageButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (settings is null || mainWindow?.SettingsService is null)
+        {
+            return;
+        }
+
+        try
+        {
+            AmbilightSettings? backup = mainWindow.SettingsService.LoadNamedBackup(PreResetBackupFileName);
+            if (backup is null)
+            {
+                UpdateRestorePreResetButtonState();
+                SetImageProfileStatus("Brak zapisanej kopii sprzed resetu.");
+                return;
+            }
+
+            if (backup.DefaultProfile is not null)
+            {
+                settings.DefaultProfile.BrightnessPercent = backup.DefaultProfile.BrightnessPercent;
+                settings.DefaultProfile.SaturationBoost = backup.DefaultProfile.SaturationBoost;
+                settings.DefaultProfile.ColorTemperatureKelvin = backup.DefaultProfile.ColorTemperatureKelvin;
+                settings.DefaultProfile.BlackCutoffThreshold = backup.DefaultProfile.BlackCutoffThreshold;
+                settings.DefaultProfile.GammaValue = backup.DefaultProfile.GammaValue;
+            }
+
+            settings.MotionAttackSpeed = backup.MotionAttackSpeed;
+            settings.MotionDecaySpeed = backup.MotionDecaySpeed;
+            settings.ColorSensitivity = backup.ColorSensitivity;
+            settings.MinimumBrightnessFloor = backup.MinimumBrightnessFloor;
+            settings.ZonePeakWeight = backup.ZonePeakWeight;
+            settings.ShadowBoostStrength = backup.ShadowBoostStrength;
+            settings.NoiseFloor = backup.NoiseFloor;
+            settings.EdgeFeatherPixels = backup.EdgeFeatherPixels;
+            settings.PhaseSmoothingStrength = backup.PhaseSmoothingStrength;
+            settings.ChannelGainR = backup.ChannelGainR;
+            settings.ChannelGainG = backup.ChannelGainG;
+            settings.ChannelGainB = backup.ChannelGainB;
+
+            ApplySettingsToImageSliders();
+            SaveImageSettings();
+            ApplyLiveDynamics();
+            SetImageProfileStatus($"Przywrócono ustawienia obrazu sprzed ostatniego resetu ({DateTime.Now:HH:mm:ss}).");
+        }
+        catch (Exception ex)
+        {
+            SetImageProfileStatus($"Nie udało się przywrócić kopii: {ex.Message}");
+        }
     }
 
     private void LoadWallColorSettings()
@@ -609,14 +818,30 @@ public sealed partial class SettingsImagePage : Page
         SaveImageSettings();
     }
 
-    private void ResetImageDefaultsButton_Click(object sender, RoutedEventArgs e)
+    private async void ResetImageDefaultsButton_Click(object sender, RoutedEventArgs e)
     {
         if (settings is null)
         {
             return;
         }
 
-        isInitializing = true;
+        var confirmDialog = new ContentDialog
+        {
+            Title = "Przywrócić domyślne ustawienia obrazu?",
+            Content = "Przed resetem zostanie automatycznie utworzona kopia bezpieczeństwa — w każdej chwili cofniesz zmianę przyciskiem „Przywróć przed resetem”.",
+            PrimaryButtonText = "Resetuj",
+            CloseButtonText = "Anuluj",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot
+        };
+
+        if (await confirmDialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        mainWindow?.SettingsService?.SaveNamedBackup(settings, PreResetBackupFileName);
+        UpdateRestorePreResetButtonState();
 
         // Domyślne wartości – możesz je dostosować, jeśli chcesz inne „fabryczne” ustawienia
         settings.DefaultProfile.BrightnessPercent = 100;
@@ -635,73 +860,17 @@ public sealed partial class SettingsImagePage : Page
         settings.NoiseFloor = 4;
         settings.EdgeFeatherPixels = 2;
 
-        // NOWOŚĆ: przywracamy też domyślne wartości wygładzania fazowego i kalibracji RGB.
+        // Przywracamy też domyślne wartości wygładzania fazowego i kalibracji RGB.
         settings.PhaseSmoothingStrength = 0.0;
         settings.ChannelGainR = 1.0;
         settings.ChannelGainG = 1.0;
         settings.ChannelGainB = 1.0;
 
-        // Uaktualnij suwaki i wartości tekstowe
-        BrightnessSlider.Value = settings.DefaultProfile.BrightnessPercent;
-        BrightnessValueText.Text = settings.DefaultProfile.BrightnessPercent.ToString();
-
-        SaturationSlider.Value = settings.DefaultProfile.SaturationBoost * 100.0;
-        SaturationValueText.Text = ((int)Math.Round(settings.DefaultProfile.SaturationBoost * 100.0)).ToString();
-
-        KelvinSlider.Value = settings.DefaultProfile.ColorTemperatureKelvin;
-        KelvinValueText.Text = settings.DefaultProfile.ColorTemperatureKelvin.ToString();
-
-        BlackCutoffSlider.Value = settings.DefaultProfile.BlackCutoffThreshold;
-        BlackCutoffValueText.Text = settings.DefaultProfile.BlackCutoffThreshold.ToString();
-
-        GammaSlider.Value = settings.DefaultProfile.GammaValue * 10.0;
-        GammaValueText.Text = settings.DefaultProfile.GammaValue.ToString("0.0");
-
-        AttackSpeedSlider.Value = settings.MotionAttackSpeed;
-        AttackSpeedValueText.Text = settings.MotionAttackSpeed.ToString("0.0");
-
-        DecaySpeedSlider.Value = settings.MotionDecaySpeed;
-        DecaySpeedValueText.Text = settings.MotionDecaySpeed.ToString("0.0");
-
-        ColorSensitivitySlider.Value = settings.ColorSensitivity;
-        ColorSensitivityValueText.Text = settings.ColorSensitivity.ToString("0.0");
-
-        MinBrightnessSlider.Value = settings.MinimumBrightnessFloor;
-        MinBrightnessValueText.Text = settings.MinimumBrightnessFloor.ToString();
-
-        int peakWeightPercent = (int)Math.Round(settings.ZonePeakWeight * 100.0);
-        ZonePeakWeightSlider.Value = peakWeightPercent;
-        ZonePeakWeightValueText.Text = peakWeightPercent.ToString();
-
-        ShadowBoostSlider.Value = settings.ShadowBoostStrength * 10.0;
-        ShadowBoostValueText.Text = settings.ShadowBoostStrength.ToString("0.0");
-
-        NoiseFloorSlider.Value = settings.NoiseFloor;
-        NoiseFloorValueText.Text = settings.NoiseFloor.ToString();
-
-        EdgeFeatherSlider.Value = settings.EdgeFeatherPixels;
-        EdgeFeatherValueText.Text = settings.EdgeFeatherPixels.ToString();
-
-        int phaseSmoothingPercent = (int)Math.Round(settings.PhaseSmoothingStrength * 100.0);
-        PhaseSmoothingSlider.Value = phaseSmoothingPercent;
-        PhaseSmoothingValueText.Text = phaseSmoothingPercent.ToString();
-
-        int channelGainRPercent = (int)Math.Round(settings.ChannelGainR * 100.0);
-        ChannelGainRSlider.Value = channelGainRPercent;
-        ChannelGainRValueText.Text = channelGainRPercent.ToString();
-
-        int channelGainGPercent = (int)Math.Round(settings.ChannelGainG * 100.0);
-        ChannelGainGSlider.Value = channelGainGPercent;
-        ChannelGainGValueText.Text = channelGainGPercent.ToString();
-
-        int channelGainBPercent = (int)Math.Round(settings.ChannelGainB * 100.0);
-        ChannelGainBSlider.Value = channelGainBPercent;
-        ChannelGainBValueText.Text = channelGainBPercent.ToString();
-
-        isInitializing = false;
+        ApplySettingsToImageSliders();
 
         SaveImageSettings();
         ApplyLiveDynamics();
+        SetImageProfileStatus("Utworzono kopię przed resetem i przywrócono domyślne ustawienia obrazu.");
     }
 
     private void WallStrengthSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)

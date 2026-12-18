@@ -268,5 +268,75 @@ namespace AmbilightEngine.Core.Tests
             Assert.True(firstLum > 0);
             Assert.True(firstLum > lastLum);
         }
+
+        [Fact]
+        public void RoomCanvasRuntime_ApplyVideoSyncImagePipeline_AppliesProfileAndCalibrationSettings()
+        {
+            var settings = new AmbilightSettings
+            {
+                MasterBrightnessPercent = 100,
+                SmoothingFactor = 0f,
+                PhaseSmoothingStrength = 0.0,
+                MotionAttackSpeed = 1.0,
+                MotionDecaySpeed = 1.0,
+                WallDistanceBlend = 0.0,
+                ColorSensitivity = 1.0,
+                ShadowBoostStrength = 1.0,
+                NoiseFloor = 0,
+                MinimumBrightnessFloor = 0,
+                BlackBehavior = BlackBehavior.TurnOff,
+                ChannelGainR = 1.0,
+                ChannelGainG = 0.5,
+                ChannelGainB = 1.0,
+                DefaultProfile = new AppProfile
+                {
+                    BrightnessPercent = 80,
+                    SaturationBoost = 1.0,
+                    ColorTemperatureKelvin = 4000,
+                    BlackCutoffThreshold = 10,
+                    GammaValue = 2.2
+                }
+            };
+
+            using var runtime = new Core.Pipeline.RoomCanvasRuntime(settings, Array.Empty<RgbColor>, () => false);
+            var nightOff = new NightScheduleFactors(false, 1f, 1f, 1f, 1f);
+
+            // 1. Próg czerni gasi ciemne piksele, a jasna biel reaguje na temperaturę barwową (4000K = cieplejsza -> R > B) oraz ChannelGainG = 0.5.
+            var frames = new Dictionary<string, RgbColor[]>
+            {
+                ["side"] = new[] { new RgbColor(5, 5, 5), new RgbColor(200, 200, 200) }
+            };
+
+            runtime.ApplyVideoSyncImagePipeline(frames, nightOff);
+            RgbColor[] outFrame = frames["side"];
+
+            Assert.Equal(new RgbColor(0, 0, 0), outFrame[0]);
+            Assert.True(outFrame[1].R > outFrame[1].B, $"Oczekiwano R > B dla 4000K, otrzymano {outFrame[1].R}/{outFrame[1].B}");
+            Assert.True(outFrame[1].G < outFrame[1].R, $"Oczekiwano G < R dla ChannelGainG=0.5, otrzymano {outFrame[1].G}/{outFrame[1].R}");
+
+            // 2. Zmiana BrightnessPercent na 40% powinna wyraźnie przyciemnić wynik na tej samej ramce.
+            byte prevR = outFrame[1].R;
+            settings.DefaultProfile.BrightnessPercent = 40;
+            var darkerFrames = new Dictionary<string, RgbColor[]>
+            {
+                ["side"] = new[] { new RgbColor(5, 5, 5), new RgbColor(200, 200, 200) }
+            };
+            runtime.ApplyVideoSyncImagePipeline(darkerFrames, nightOff);
+            Assert.True(darkerFrames["side"][1].R < prevR);
+
+            // 3. Łuna czerni (BlackBehavior.Glow) działa, gdy cała ramka jest poniżej progu czerni.
+            settings.BlackBehavior = BlackBehavior.Glow;
+            settings.BlackGlowColorR = 255;
+            settings.BlackGlowColorG = 128;
+            settings.BlackGlowColorB = 0;
+            settings.BlackGlowBrightnessPercent = 20;
+            var blackFrames = new Dictionary<string, RgbColor[]>
+            {
+                ["glowCtrl"] = new[] { new RgbColor(0, 0, 0), new RgbColor(2, 2, 2) }
+            };
+            runtime.ApplyVideoSyncImagePipeline(blackFrames, nightOff);
+            Assert.True(blackFrames["glowCtrl"][0].R > 0);
+            Assert.Equal((byte)0, blackFrames["glowCtrl"][0].B);
+        }
     }
 }

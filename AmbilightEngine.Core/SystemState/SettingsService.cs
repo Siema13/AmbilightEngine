@@ -68,5 +68,36 @@ namespace AmbilightEngine.Core.SystemState
                     $"[DIAG] SettingsService: BŁĄD zapisu ustawień do '{filePath}': {ex}");
             }
         }
+
+        public string GetBackupFilePath(string fileName)
+        {
+            string safeName = Path.GetFileName(fileName);
+            return Path.Combine(Path.GetDirectoryName(filePath)!, safeName);
+        }
+
+        public bool BackupExists(string fileName)
+        {
+            return File.Exists(GetBackupFilePath(fileName));
+        }
+
+        public string SaveNamedBackup(AmbilightSettings settings, string fileName)
+        {
+            string targetPath = GetBackupFilePath(fileName);
+            string json = JsonSerializer.Serialize(settings, jsonOptions);
+            File.WriteAllText(targetPath, json);
+            return targetPath;
+        }
+
+        public AmbilightSettings? LoadNamedBackup(string fileName)
+        {
+            string targetPath = GetBackupFilePath(fileName);
+            if (!File.Exists(targetPath))
+            {
+                return null;
+            }
+
+            string json = File.ReadAllText(targetPath);
+            return JsonSerializer.Deserialize<AmbilightSettings>(json);
+        }
     }
 }

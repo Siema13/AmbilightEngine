@@ -400,7 +400,7 @@ namespace AmbilightEngine.Core.Processing
                 MathF.Abs(cmBR) > eps || MathF.Abs(cmBG) > eps || MathF.Abs(cmBB - 1f) > eps;
         }
 
-        private static float[] BuildGammaLut(float gamma)
+        internal static float[] BuildGammaLut(float gamma)
         {
             var lut = new float[256];
             for (int i = 0; i < 256; i++)
@@ -410,7 +410,7 @@ namespace AmbilightEngine.Core.Processing
             return lut;
         }
 
-        private static float[] BuildShadowBoostLut(float strength)
+        internal static float[] BuildShadowBoostLut(float strength)
         {
             var lut = new float[256];
             if (strength <= 1.0f)
@@ -432,7 +432,7 @@ namespace AmbilightEngine.Core.Processing
         // dotychczas w ApplyChannelCalibration), a następnie znajdujemy kod wejściowy,
         // który na ZMIERZONEJ krzywej WS2812 faktycznie produkuje tę jasność - to jest
         // różnica względem czystej funkcji gamma, która zakłada liniowy PWM.
-        private static byte[] BuildChannelLut(float gain, float gamma, float offset, bool useWs2812Curve = false)
+        internal static byte[] BuildChannelLut(float gain, float gamma, float offset, bool useWs2812Curve = false)
         {
             var lut = new byte[256];
 
@@ -961,7 +961,7 @@ namespace AmbilightEngine.Core.Processing
             temperatureFactorB = bNeutral <= 0f ? 1.0f : bTarget / bNeutral;
         }
 
-        private static (float r, float g, float b) KelvinToRgb(float kelvin)
+        internal static (float r, float g, float b) KelvinToRgb(float kelvin)
         {
             float temp = kelvin / 100f;
             float r, g, b;

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AmbilightEngine.Core.Audio;
 using AmbilightEngine.Core.Capture;
+using AmbilightEngine.Core.ColorCalibration;
 using AmbilightEngine.Core.Hardware;
 using AmbilightEngine.Core.Models;
 using AmbilightEngine.Core.Processing;
@@ -35,10 +36,33 @@ namespace AmbilightEngine.Core.Pipeline
         private Dictionary<string, RgbColor[]> latestSnapshot = new(StringComparer.Ordinal);
         private readonly Dictionary<string, (float[] R, float[] G, float[] B)> temporalSmoothState = new(StringComparer.Ordinal);
         private readonly Dictionary<string, (int LedCount, AudioReactiveEffectGenerator Generator)> audioShapeGenerators = new(StringComparer.Ordinal);
+        private readonly SixAxisColorCalibrator sixAxisCalibrator = new();
         private CancellationTokenSource? loopCts;
         private Task? loopTask;
         private volatile bool isPausedForAmbient;
+        private volatile bool calibrationSceneBypass;
         private bool disposed;
+
+        // Cache tablic LUT dla potoku VideoSync (przebudowywane wyłącznie po zmianie parametrów).
+        private double cachedGammaValue = double.NaN;
+        private float[] gammaLut = ImageProcessor.BuildGammaLut(2.2f);
+        private double cachedShadowBoost = double.NaN;
+        private float[] shadowBoostLut = ImageProcessor.BuildShadowBoostLut(1.0f);
+        private string cachedChannelKey = string.Empty;
+        private byte[] channelLutR = ImageProcessor.BuildChannelLut(1f, 1f, 0f, false);
+        private byte[] channelLutG = ImageProcessor.BuildChannelLut(1f, 1f, 0f, false);
+        private byte[] channelLutB = ImageProcessor.BuildChannelLut(1f, 1f, 0f, false);
+        private int cachedKelvin = int.MinValue;
+        private float tempFactorR = 1f, tempFactorG = 1f, tempFactorB = 1f;
+        private string cachedSixAxisKey = string.Empty;
+        private string cachedWallKey = string.Empty;
+        private bool wallCompEnabled;
+        private float wallCompR = 1f, wallCompG = 1f, wallCompB = 1f;
+
+        public void SetCalibrationSceneBypass(bool active)
+        {
+            calibrationSceneBypass = active;
+        }
 
         public bool IsRunning => loopCts is not null && !loopCts.IsCancellationRequested;
         public bool IsPausedForAmbient => isPausedForAmbient;
@@ -310,16 +334,20 @@ namespace AmbilightEngine.Core.Pipeline
             }
             else
             {
-                // VideoSync — mapowanie 2D z wielu monitorów + wygładzanie czasowe (EMA / Phase / Attack-Decay)
-                // i przestrzenne (WallDistanceBlend), żeby dodatkowe taśmy nie migotały na każdy piksel.
+                // VideoSync — próbkujemy surowe kolory 2D z monitorów, a następnie przepuszczamy
+                // przez pełny potok obrazu i kalibracji identyczny z ImageProcessor (jasność profilu,
+                // nasycenie, temperatura K, próg czerni, gamma, cienie, szum, czułość, łuna czerni,
+                // WallDistanceBlend, wygładzanie czasowe EMA/liniowe + fazowe, 6-osiowe HSV, LUT kanałów,
+                // macierz 3x3, kolor ściany, minimalna jasność, MasterBrightness oraz tryb nocny).
                 frames = RoomColorMapper.MapVideoSyncFrames(
                     cfg,
                     points,
                     monitorGrids,
-                    saturationBoost: settings.DefaultProfile?.SaturationBoost ?? 1.0,
-                    masterBrightnessPercent: settings.MasterBrightnessPercent);
+                    saturationBoost: 1.0,
+                    masterBrightnessPercent: 100);
 
-                ApplyRoomSmoothing(frames);
+                NightScheduleFactors night = NightScheduleEvaluator.Evaluate(settings, TimeOnly.FromDateTime(DateTime.Now));
+                ApplyVideoSyncImagePipeline(frames, night);
             }
 
             // Wysyłaj do dodatkowych kontrolerów (oraz głównego, jeśli jego IP różni się lub gdy chcemy pełne sterowanie Multi-WLED)
@@ -430,16 +458,148 @@ namespace AmbilightEngine.Core.Pipeline
             return copy;
         }
 
-        private void ApplyRoomSmoothing(Dictionary<string, RgbColor[]> frames)
+        private void RefreshColorPipelineCaches(AppProfile profile)
         {
+            double gamma = Math.Clamp(profile.GammaValue, 1.0, 4.0);
+            if (Math.Abs(gamma - cachedGammaValue) > 0.0001)
+            {
+                gammaLut = ImageProcessor.BuildGammaLut((float)gamma);
+                cachedGammaValue = gamma;
+            }
+
+            double shadow = Math.Clamp(settings.ShadowBoostStrength, 1.0, 4.0);
+            if (Math.Abs(shadow - cachedShadowBoost) > 0.0001)
+            {
+                shadowBoostLut = ImageProcessor.BuildShadowBoostLut((float)shadow);
+                cachedShadowBoost = shadow;
+            }
+
+            int kelvin = Math.Clamp(profile.ColorTemperatureKelvin, 1000, 12000);
+            if (kelvin != cachedKelvin)
+            {
+                (float rn, float gn, float bn) = ImageProcessor.KelvinToRgb(6500f);
+                (float rt, float gt, float bt) = ImageProcessor.KelvinToRgb(kelvin);
+                tempFactorR = rn <= 0f ? 1f : rt / rn;
+                tempFactorG = gn <= 0f ? 1f : gt / gn;
+                tempFactorB = bn <= 0f ? 1f : bt / bn;
+                cachedKelvin = kelvin;
+            }
+
+            bool ws2812Curve = settings.UseWs2812CurveCompensation;
+            string chKey = FormattableString.Invariant(
+                $"{ws2812Curve}|{settings.ChannelGainR:F3},{settings.ChannelGammaR:F3},{settings.ChannelOffsetR:F3}|{settings.ChannelGainG:F3},{settings.ChannelGammaG:F3},{settings.ChannelOffsetG:F3}|{settings.ChannelGainB:F3},{settings.ChannelGammaB:F3},{settings.ChannelOffsetB:F3}");
+            if (!string.Equals(chKey, cachedChannelKey, StringComparison.Ordinal))
+            {
+                channelLutR = ImageProcessor.BuildChannelLut(
+                    (float)Math.Clamp(settings.ChannelGainR, 0.2, 2.0),
+                    (float)Math.Clamp(settings.ChannelGammaR, 0.3, 3.0),
+                    (float)Math.Clamp(settings.ChannelOffsetR, -0.2, 0.2),
+                    ws2812Curve);
+                channelLutG = ImageProcessor.BuildChannelLut(
+                    (float)Math.Clamp(settings.ChannelGainG, 0.2, 2.0),
+                    (float)Math.Clamp(settings.ChannelGammaG, 0.3, 3.0),
+                    (float)Math.Clamp(settings.ChannelOffsetG, -0.2, 0.2),
+                    ws2812Curve);
+                channelLutB = ImageProcessor.BuildChannelLut(
+                    (float)Math.Clamp(settings.ChannelGainB, 0.2, 2.0),
+                    (float)Math.Clamp(settings.ChannelGammaB, 0.3, 3.0),
+                    (float)Math.Clamp(settings.ChannelOffsetB, -0.2, 0.2),
+                    ws2812Curve);
+                cachedChannelKey = chKey;
+            }
+
+            string saKey = FormattableString.Invariant(
+                $"{settings.SixAxisRedHue:F2},{settings.SixAxisRedSat:F2}|{settings.SixAxisYellowHue:F2},{settings.SixAxisYellowSat:F2}|{settings.SixAxisGreenHue:F2},{settings.SixAxisGreenSat:F2}|{settings.SixAxisCyanHue:F2},{settings.SixAxisCyanSat:F2}|{settings.SixAxisBlueHue:F2},{settings.SixAxisBlueSat:F2}|{settings.SixAxisMagentaHue:F2},{settings.SixAxisMagentaSat:F2}");
+            if (!string.Equals(saKey, cachedSixAxisKey, StringComparison.Ordinal))
+            {
+                sixAxisCalibrator.Configure(
+                    (float)settings.SixAxisRedHue, (float)settings.SixAxisRedSat,
+                    (float)settings.SixAxisYellowHue, (float)settings.SixAxisYellowSat,
+                    (float)settings.SixAxisGreenHue, (float)settings.SixAxisGreenSat,
+                    (float)settings.SixAxisCyanHue, (float)settings.SixAxisCyanSat,
+                    (float)settings.SixAxisBlueHue, (float)settings.SixAxisBlueSat,
+                    (float)settings.SixAxisMagentaHue, (float)settings.SixAxisMagentaSat);
+                cachedSixAxisKey = saKey;
+            }
+
+            string wallKey = FormattableString.Invariant($"{settings.WallColorHex}|{settings.WallColorStrength:F3}");
+            if (!string.Equals(wallKey, cachedWallKey, StringComparison.Ordinal))
+            {
+                wallCompEnabled = false;
+                wallCompR = wallCompG = wallCompB = 1f;
+                float strength = Math.Clamp(settings.WallColorStrength, 0f, 1f);
+                string hex = (settings.WallColorHex ?? string.Empty).Trim().TrimStart('#');
+                if (strength >= 0.001f && hex.Length == 6)
+                {
+                    try
+                    {
+                        byte wr = Convert.ToByte(hex[0..2], 16);
+                        byte wg = Convert.ToByte(hex[2..4], 16);
+                        byte wb = Convert.ToByte(hex[4..6], 16);
+                        wallCompR = Math.Max(0.05f, 1.0f + strength * (1.0f - wr / 128.0f));
+                        wallCompG = Math.Max(0.05f, 1.0f + strength * (1.0f - wg / 128.0f));
+                        wallCompB = Math.Max(0.05f, 1.0f + strength * (1.0f - wb / 128.0f));
+                        wallCompEnabled = true;
+                    }
+                    catch
+                    {
+                        wallCompEnabled = false;
+                    }
+                }
+                cachedWallKey = wallKey;
+            }
+        }
+
+        /// <summary>
+        /// Przepuszcza ramki VideoSync wszystkich kontrolerów z Mapy Pokoju 2D przez pełny potok
+        /// ustawień obrazu i kalibracji zgodny z <see cref="ImageProcessor"/>.
+        /// </summary>
+        internal void ApplyVideoSyncImagePipeline(Dictionary<string, RgbColor[]> frames, NightScheduleFactors night)
+        {
+            AppProfile profile = settings.DefaultProfile ?? new AppProfile();
+            RefreshColorPipelineCaches(profile);
+
+            bool bypass = calibrationSceneBypass;
+            float noiseFloor = settings.NoiseFloor;
+            float shadowBoost = (float)Math.Clamp(settings.ShadowBoostStrength, 1.0, 4.0);
+            float sensitivity = (float)Math.Clamp(settings.ColorSensitivity, 0.1, 6.0);
+            int blackCutoff = Math.Clamp(profile.BlackCutoffThreshold, 0, 255);
+            float saturation = (float)Math.Clamp(profile.SaturationBoost, 0.0, 3.0);
+            float profileBrightness = Math.Clamp(profile.BrightnessPercent, 0, 100) / 100f;
+            float minBrightnessFloor = Math.Clamp((int)settings.MinimumBrightnessFloor, 0, 255);
+            bool glowEnabled = !bypass && settings.BlackBehavior == BlackBehavior.Glow;
+            float glowBrightPct = Math.Clamp(settings.BlackGlowBrightnessPercent, 0, 100);
+            float gammaVal = (float)Math.Clamp(profile.GammaValue, 1.0, 4.0);
+
+            bool useLinear = settings.SmoothingAlgorithm == SmoothingAlgorithm.Linear;
             float baseSmooth = Math.Clamp(settings.SmoothingFactor, 0f, 0.96f);
             float phaseSmooth = (float)Math.Clamp(settings.PhaseSmoothingStrength, 0.0, 0.95);
             float combinedHold = Math.Clamp(1.0f - (1.0f - baseSmooth) * (1.0f - phaseSmooth * 0.85f), 0f, 0.97f);
-            float attackBase = (float)Math.Clamp(settings.MotionAttackSpeed, 0.05, 1.0);
-            float decayBase = (float)Math.Clamp(settings.MotionDecaySpeed, 0.05, 1.0);
-            float alphaUp = Math.Clamp((1.0f - combinedHold) * attackBase, 0.03f, 1.0f);
-            float alphaDown = Math.Clamp((1.0f - combinedHold) * decayBase, 0.03f, 1.0f);
-            float spatialBlend = (float)Math.Clamp(settings.WallDistanceBlend, 0.0, 1.0) * 0.30f;
+            float attackBase = (float)Math.Clamp(settings.MotionAttackSpeed, 0.05, 5.0);
+            float decayBase = (float)Math.Clamp(settings.MotionDecaySpeed, 0.05, 5.0);
+            float alphaUp = bypass ? 0.55f : Math.Clamp((1.0f - combinedHold) * attackBase, 0.03f, 1.0f);
+            float alphaDown = bypass ? 0.55f : Math.Clamp((1.0f - combinedHold) * decayBase, 0.03f, 1.0f);
+            float spatialBlend = bypass ? 0f : (float)Math.Clamp(settings.WallDistanceBlend, 0.0, 1.0) * 0.28f;
+
+            float cmRR = (float)Math.Clamp(settings.ColorMatrixRR, -0.5, 1.5);
+            float cmRG = (float)Math.Clamp(settings.ColorMatrixRG, -0.5, 1.5);
+            float cmRB = (float)Math.Clamp(settings.ColorMatrixRB, -0.5, 1.5);
+            float cmGR = (float)Math.Clamp(settings.ColorMatrixGR, -0.5, 1.5);
+            float cmGG = (float)Math.Clamp(settings.ColorMatrixGG, -0.5, 1.5);
+            float cmGB = (float)Math.Clamp(settings.ColorMatrixGB, -0.5, 1.5);
+            float cmBR = (float)Math.Clamp(settings.ColorMatrixBR, -0.5, 1.5);
+            float cmBG = (float)Math.Clamp(settings.ColorMatrixBG, -0.5, 1.5);
+            float cmBB = (float)Math.Clamp(settings.ColorMatrixBB, -0.5, 1.5);
+            const float eps = 0.001f;
+            bool hasCustomMatrix =
+                MathF.Abs(cmRR - 1f) > eps || MathF.Abs(cmRG) > eps || MathF.Abs(cmRB) > eps ||
+                MathF.Abs(cmGR) > eps || MathF.Abs(cmGG - 1f) > eps || MathF.Abs(cmGB) > eps ||
+                MathF.Abs(cmBR) > eps || MathF.Abs(cmBG) > eps || MathF.Abs(cmBB - 1f) > eps;
+
+            float masterScale = Math.Clamp(settings.MasterBrightnessPercent, 0, 100) / 100f;
+            float nightMulR = masterScale * (night.IsActive ? night.BrightnessScale * night.RedScale : 1f);
+            float nightMulG = masterScale * (night.IsActive ? night.BrightnessScale * night.GreenScale : 1f);
+            float nightMulB = masterScale * (night.IsActive ? night.BrightnessScale * night.BlueScale : 1f);
 
             foreach (var kv in frames)
             {
@@ -447,52 +607,195 @@ namespace AmbilightEngine.Core.Pipeline
                 int len = buf.Length;
                 if (len == 0) continue;
 
-                // 1. Wygładzanie przestrzenne sąsiednich diod (gdy włączony WallDistanceBlend)
-                if (spatialBlend > 0.01f && len >= 3)
+                var stageR = new float[len];
+                var stageG = new float[len];
+                var stageB = new float[len];
+                bool anyLit = false;
+
+                // Etap 1: NoiseFloor -> ShadowBoost -> Czułość & Temperatura K -> Próg czerni -> Nasycenie
+                for (int i = 0; i < len; i++)
                 {
-                    var tmp = new RgbColor[len];
-                    for (int i = 0; i < len; i++)
+                    float r = buf[i].R;
+                    float g = buf[i].G;
+                    float b = buf[i].B;
+
+                    if (bypass)
                     {
-                        RgbColor prev = buf[Math.Max(0, i - 1)];
-                        RgbColor cur = buf[i];
-                        RgbColor next = buf[Math.Min(len - 1, i + 1)];
-                        float centerW = 1.0f - 2.0f * spatialBlend;
-                        tmp[i] = new RgbColor(
-                            (byte)Math.Clamp((int)MathF.Round(cur.R * centerW + (prev.R + next.R) * spatialBlend), 0, 255),
-                            (byte)Math.Clamp((int)MathF.Round(cur.G * centerW + (prev.G + next.G) * spatialBlend), 0, 255),
-                            (byte)Math.Clamp((int)MathF.Round(cur.B * centerW + (prev.B + next.B) * spatialBlend), 0, 255));
+                        float refLum = 0.299f * r + 0.587f * g + 0.114f * b;
+                        if (refLum < 1.5f)
+                        {
+                            r = g = b = 0f;
+                        }
+                        else
+                        {
+                            anyLit = true;
+                        }
                     }
-                    Array.Copy(tmp, buf, len);
+                    else
+                    {
+                        if (noiseFloor > 0f)
+                        {
+                            if (r < noiseFloor) r *= r / noiseFloor;
+                            if (g < noiseFloor) g *= g / noiseFloor;
+                            if (b < noiseFloor) b *= b / noiseFloor;
+                        }
+
+                        if (shadowBoost > 1.0f)
+                        {
+                            r = shadowBoostLut[(byte)Math.Clamp(MathF.Round(r), 0f, 255f)];
+                            g = shadowBoostLut[(byte)Math.Clamp(MathF.Round(g), 0f, 255f)];
+                            b = shadowBoostLut[(byte)Math.Clamp(MathF.Round(b), 0f, 255f)];
+                        }
+
+                        r = Math.Clamp(r * sensitivity * tempFactorR, 0f, 255f);
+                        g = Math.Clamp(g * sensitivity * tempFactorG, 0f, 255f);
+                        b = Math.Clamp(b * sensitivity * tempFactorB, 0f, 255f);
+
+                        float lum = 0.299f * r + 0.587f * g + 0.114f * b;
+                        if (lum < blackCutoff)
+                        {
+                            r = g = b = 0f;
+                        }
+                        else
+                        {
+                            anyLit = true;
+                            if (MathF.Abs(saturation - 1.0f) > 0.001f)
+                            {
+                                r = Math.Clamp(lum + (r - lum) * saturation, 0f, 255f);
+                                g = Math.Clamp(lum + (g - lum) * saturation, 0f, 255f);
+                                b = Math.Clamp(lum + (b - lum) * saturation, 0f, 255f);
+                            }
+                        }
+                    }
+
+                    stageR[i] = r;
+                    stageG[i] = g;
+                    stageB[i] = b;
                 }
 
-                // 2. Wygładzanie czasowe EMA + Attack/Decay
+                // Łuna czerni (bias lighting), gdy wszystkie diody kontrolera są poniżej progu czerni
+                if (glowEnabled && !anyLit)
+                {
+                    float level = 255f * MathF.Pow(glowBrightPct / 100f, 1.0f / gammaVal);
+                    float gr = settings.BlackGlowColorR / 255f * level;
+                    float gg = settings.BlackGlowColorG / 255f * level;
+                    float gb = settings.BlackGlowColorB / 255f * level;
+                    for (int i = 0; i < len; i++)
+                    {
+                        stageR[i] = gr;
+                        stageG[i] = gg;
+                        stageB[i] = gb;
+                    }
+                }
+
+                // Wygładzanie przestrzenne sąsiednich diod (WallDistanceBlend)
+                if (spatialBlend > 0.005f && len >= 3)
+                {
+                    var tmpR = new float[len];
+                    var tmpG = new float[len];
+                    var tmpB = new float[len];
+                    float centerW = 1.0f - 2.0f * spatialBlend;
+                    for (int i = 0; i < len; i++)
+                    {
+                        int p = Math.Max(0, i - 1);
+                        int n = Math.Min(len - 1, i + 1);
+                        tmpR[i] = stageR[i] * centerW + (stageR[p] + stageR[n]) * spatialBlend;
+                        tmpG[i] = stageG[i] * centerW + (stageG[p] + stageG[n]) * spatialBlend;
+                        tmpB[i] = stageB[i] * centerW + (stageB[p] + stageB[n]) * spatialBlend;
+                    }
+                    stageR = tmpR;
+                    stageG = tmpG;
+                    stageB = tmpB;
+                }
+
+                // Wygładzanie czasowe (EMA lub Liniowe) + Attack/Decay
                 if (!temporalSmoothState.TryGetValue(kv.Key, out var st) || st.R.Length != len)
                 {
                     st = (new float[len], new float[len], new float[len]);
+                    Array.Copy(stageR, st.R, len);
+                    Array.Copy(stageG, st.G, len);
+                    Array.Copy(stageB, st.B, len);
+                    temporalSmoothState[kv.Key] = st;
+                }
+                else
+                {
                     for (int i = 0; i < len; i++)
                     {
-                        st.R[i] = buf[i].R;
-                        st.G[i] = buf[i].G;
-                        st.B[i] = buf[i].B;
+                        float curLum = 0.299f * st.R[i] + 0.587f * st.G[i] + 0.114f * st.B[i];
+                        float tgtLum = 0.299f * stageR[i] + 0.587f * stageG[i] + 0.114f * stageB[i];
+                        float rate = tgtLum >= curLum ? alphaUp : alphaDown;
+
+                        if (useLinear && !bypass)
+                        {
+                            float maxStep = rate * 255f;
+                            st.R[i] += Math.Clamp(stageR[i] - st.R[i], -maxStep, maxStep);
+                            st.G[i] += Math.Clamp(stageG[i] - st.G[i], -maxStep, maxStep);
+                            st.B[i] += Math.Clamp(stageB[i] - st.B[i], -maxStep, maxStep);
+                        }
+                        else
+                        {
+                            st.R[i] += (stageR[i] - st.R[i]) * rate;
+                            st.G[i] += (stageG[i] - st.G[i]) * rate;
+                            st.B[i] += (stageB[i] - st.B[i]) * rate;
+                        }
                     }
-                    temporalSmoothState[kv.Key] = st;
-                    continue;
                 }
 
+                // Etap 2: Jasność profilu -> Gamma -> 6-osiowe HSV -> LUT kanałów -> Macierz 3x3 -> Ściana -> Min jasność -> Master/Noc
+                float effBrightness = bypass ? 1.0f : profileBrightness;
                 for (int i = 0; i < len; i++)
                 {
-                    float curLum = 0.299f * st.R[i] + 0.587f * st.G[i] + 0.114f * st.B[i];
-                    float tgtLum = 0.299f * buf[i].R + 0.587f * buf[i].G + 0.114f * buf[i].B;
-                    float a = tgtLum >= curLum ? alphaUp : alphaDown;
+                    float fr = Math.Clamp(st.R[i] * effBrightness, 0f, 255f);
+                    float fg = Math.Clamp(st.G[i] * effBrightness, 0f, 255f);
+                    float fb = Math.Clamp(st.B[i] * effBrightness, 0f, 255f);
 
-                    st.R[i] += (buf[i].R - st.R[i]) * a;
-                    st.G[i] += (buf[i].G - st.G[i]) * a;
-                    st.B[i] += (buf[i].B - st.B[i]) * a;
+                    fr = gammaLut[(byte)Math.Clamp(MathF.Round(fr), 0f, 255f)];
+                    fg = gammaLut[(byte)Math.Clamp(MathF.Round(fg), 0f, 255f)];
+                    fb = gammaLut[(byte)Math.Clamp(MathF.Round(fb), 0f, 255f)];
+
+                    sixAxisCalibrator.Apply(ref fr, ref fg, ref fb);
+
+                    fr = channelLutR[(byte)Math.Clamp(MathF.Round(fr), 0f, 255f)];
+                    fg = channelLutG[(byte)Math.Clamp(MathF.Round(fg), 0f, 255f)];
+                    fb = channelLutB[(byte)Math.Clamp(MathF.Round(fb), 0f, 255f)];
+
+                    if (hasCustomMatrix)
+                    {
+                        float mr = Math.Clamp(fr * cmRR + fg * cmRG + fb * cmRB, 0f, 255f);
+                        float mg = Math.Clamp(fr * cmGR + fg * cmGG + fb * cmGB, 0f, 255f);
+                        float mb = Math.Clamp(fr * cmBR + fg * cmBG + fb * cmBB, 0f, 255f);
+                        fr = mr;
+                        fg = mg;
+                        fb = mb;
+                    }
+
+                    if (!bypass && wallCompEnabled)
+                    {
+                        fr = Math.Clamp(fr * wallCompR, 0f, 255f);
+                        fg = Math.Clamp(fg * wallCompG, 0f, 255f);
+                        fb = Math.Clamp(fb * wallCompB, 0f, 255f);
+                    }
+
+                    if (!bypass && minBrightnessFloor > 0f)
+                    {
+                        float peak = MathF.Max(fr, MathF.Max(fg, fb));
+                        if (peak > 0f && peak < minBrightnessFloor)
+                        {
+                            float scale = minBrightnessFloor / peak;
+                            fr = Math.Clamp(fr * scale, 0f, 255f);
+                            fg = Math.Clamp(fg * scale, 0f, 255f);
+                            fb = Math.Clamp(fb * scale, 0f, 255f);
+                        }
+                    }
+
+                    fr = Math.Clamp(fr * nightMulR, 0f, 255f);
+                    fg = Math.Clamp(fg * nightMulG, 0f, 255f);
+                    fb = Math.Clamp(fb * nightMulB, 0f, 255f);
 
                     buf[i] = new RgbColor(
-                        (byte)Math.Clamp((int)MathF.Round(st.R[i]), 0, 255),
-                        (byte)Math.Clamp((int)MathF.Round(st.G[i]), 0, 255),
-                        (byte)Math.Clamp((int)MathF.Round(st.B[i]), 0, 255));
+                        (byte)Math.Clamp(MathF.Round(fr), 0f, 255f),
+                        (byte)Math.Clamp(MathF.Round(fg), 0f, 255f),
+                        (byte)Math.Clamp(MathF.Round(fb), 0f, 255f));
                 }
             }
         }

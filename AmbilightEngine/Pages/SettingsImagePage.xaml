@@ -736,18 +736,37 @@
                 </Border>
                 <Border x:Name="ImageProfileActionsCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="Akcje profilu"
-                   Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Zapisz bieżące ustawienia obrazu jako osobny profil albo przywróć wartości domyślne."
-                   Style="{StaticResource SectionSubTextStyle}" />
+                        <TextBlock Text="Profil domyślny i kopie obrazu"
+                                   Style="{StaticResource SectionHeaderTextStyle}" />
+                        <TextBlock Text="Zapisz bieżące ustawienia jako profil domyślny lub osobny profil, wyeksportuj kopię do pliku JSON albo przywróć ustawienia sprzed ostatniego resetu."
+                                   Style="{StaticResource SectionSubTextStyle}"
+                                   TextWrapping="Wrap" />
                         <preview:WrapPanel HorizontalSpacing="10" VerticalSpacing="8">
-                            <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="SaveAsProfileButton"
-                            Content="Zapisz jako profil"
-                            Click="SaveAsProfileButton_Click" />
-                            <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="ResetImageDefaultsButton"
-                            Content="Przywróć domyślne"
-                            Click="ResetImageDefaultsButton_Click" />
+                            <Button Style="{StaticResource AccentButtonStyle}"
+                                    x:Name="SaveAsDefaultButton"
+                                    Content="Zapisz jako domyślne"
+                                    Click="SaveCurrentImageSettingsAsDefaultButton_Click" />
+                            <Button Style="{StaticResource MaterialTonalButtonStyle}"
+                                    x:Name="SaveAsProfileButton"
+                                    Content="Zapisz jako profil"
+                                    Click="SaveAsProfileButton_Click" />
+                            <Button Style="{StaticResource MaterialTonalButtonStyle}"
+                                    x:Name="ExportImageBackupButton"
+                                    Content="Zapisz kopię (JSON)..."
+                                    Click="ExportImageBackupButton_Click" />
+                            <Button Style="{StaticResource MaterialTonalButtonStyle}"
+                                    x:Name="RestorePreResetImageButton"
+                                    Content="Przywróć przed resetem"
+                                    IsEnabled="False"
+                                    Click="RestorePreResetImageButton_Click" />
+                            <Button Style="{StaticResource MaterialTonalButtonStyle}"
+                                    x:Name="ResetImageDefaultsButton"
+                                    Content="Przywróć domyślne"
+                                    Click="ResetImageDefaultsButton_Click" />
                         </preview:WrapPanel>
+                        <TextBlock x:Name="ImageProfileStatusText"
+                                   Style="{StaticResource SectionSubTextStyle}"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
             </StackPanel>
