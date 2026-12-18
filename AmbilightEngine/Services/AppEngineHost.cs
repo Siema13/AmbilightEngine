@@ -1604,33 +1604,85 @@ namespace AmbilightEngine
         public async Task ApplyShutdownWledBehaviorAsync(CancellationToken cancellationToken = default)
         {
             ShutdownWledBehavior behavior = settings.ShutdownWledBehavior;
-            string ip = settings.EspIpAddress;
-            int ledCount = Math.Max(1, settings.LedCount);
+            string primaryIp = (settings.EspIpAddress ?? string.Empty).Trim();
+            int primaryLedCount = Math.Max(1, settings.LedCount);
 
             Stop();
 
-            if (behavior == ShutdownWledBehavior.None || string.IsNullOrWhiteSpace(ip))
+            if (behavior == ShutdownWledBehavior.None)
             {
                 return;
             }
 
+            var targets = new List<(string Ip, int LedCount, bool IsPrimary)>();
+            var seenIps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (!string.IsNullOrWhiteSpace(primaryIp) && seenIps.Add(primaryIp))
+            {
+                targets.Add((primaryIp, primaryLedCount, true));
+            }
+
+            if (settings.RoomCanvas?.Controllers is { Count: > 0 } controllers)
+            {
+                foreach (var controller in controllers)
+                {
+                    if (!controller.IsEnabled) continue;
+                    string ip = (controller.IpAddress ?? string.Empty).Trim();
+                    if (string.IsNullOrWhiteSpace(ip) || !seenIps.Add(ip)) continue;
+
+                    targets.Add((ip, Math.Max(1, controller.LedCount), false));
+                }
+            }
+
+            if (targets.Count == 0)
+            {
+                return;
+            }
+
+            var tasks = new List<Task>(targets.Count);
+            foreach (var target in targets)
+            {
+                tasks.Add(ApplyShutdownToControllerAsync(target.Ip, target.LedCount, target.IsPrimary, behavior, cancellationToken));
+            }
+
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+        }
+
+        private async Task ApplyShutdownToControllerAsync(
+            string ip,
+            int ledCount,
+            bool isPrimary,
+            ShutdownWledBehavior behavior,
+            CancellationToken cancellationToken)
+        {
             try
             {
                 using var shutdownSender = new WledDdpNetworkSender(ip, ledCount);
+
+                if (behavior == ShutdownWledBehavior.TurnOffLeds)
+                {
+                    await shutdownSender.SetPowerAsync(false, cancellationToken).ConfigureAwait(false);
+                    return;
+                }
+
+                // Zwalniamy tryb realtime na każdym kontrolerze, aby zarówno główny,
+                // jak i dodatkowe sterowniki z Mapy Pokoju 2D natychmiast opuściły DDP.
+                await shutdownSender.SetLiveOverrideAsync(false, cancellationToken).ConfigureAwait(false);
+                await shutdownSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
+
+                if (!isPrimary)
+                {
+                    return;
+                }
+
                 switch (behavior)
                 {
-                    case ShutdownWledBehavior.RestoreLastWledEffect:
-                        await shutdownSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
-                        break;
-
                     case ShutdownWledBehavior.ActivatePreset:
-                        await shutdownSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
                         var presetService = new WledPresetService();
                         await presetService.ActivatePresetAsync(ip, Math.Max(1, settings.ShutdownWledPresetId), cancellationToken).ConfigureAwait(false);
                         break;
 
                     case ShutdownWledBehavior.ActivateEffect:
-                        await shutdownSender.DisableRealtimeOverrideAsync(cancellationToken).ConfigureAwait(false);
                         await shutdownSender.SetEffectAsync(
                             fxId: Math.Max(0, settings.ShutdownWledEffectId),
                             speed: settings.LastWledSpeed,
@@ -1641,15 +1693,11 @@ namespace AmbilightEngine
                             brightness: settings.LastWledBrightness,
                             cancellationToken: cancellationToken).ConfigureAwait(false);
                         break;
-
-                    case ShutdownWledBehavior.TurnOffLeds:
-                        await shutdownSender.SetPowerAsync(false, cancellationToken).ConfigureAwait(false);
-                        break;
                 }
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[SHUTDOWN] Błąd przekazania sterowania do WLED: {ex.Message}");
+                Debug.WriteLine($"[SHUTDOWN] Błąd przekazania sterowania do WLED ({ip}): {ex.Message}");
             }
         }
 

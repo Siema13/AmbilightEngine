@@ -236,7 +236,7 @@ namespace AmbilightEngine.Pages
         private void NightBrightnessSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
             int val = (int)Math.Round(e.NewValue);
-            NightBrightnessValueText.Text = $"{val}%";
+            if (NightBrightnessValueText is not null) NightBrightnessValueText.Text = $"{val}%";
             if (isLoadingUi || mainWindow is null) return;
 
             mainWindow.Settings.NightModeBrightnessPercent = val;
@@ -246,7 +246,7 @@ namespace AmbilightEngine.Pages
         private void NightKelvinSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
             int val = (int)Math.Round(e.NewValue);
-            NightKelvinValueText.Text = $"{val} K";
+            if (NightKelvinValueText is not null) NightKelvinValueText.Text = $"{val} K";
             if (isLoadingUi || mainWindow is null) return;
 
             mainWindow.Settings.NightModeWarmthKelvin = val;
@@ -571,7 +571,7 @@ namespace AmbilightEngine.Pages
 
         private void IdleTimeoutSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
-            IdleTimeoutValueText.Text = ((int)e.NewValue).ToString();
+            if (IdleTimeoutValueText is not null) IdleTimeoutValueText.Text = ((int)e.NewValue).ToString();
 
             if (isLoadingUi || mainWindow == null) return;
             mainWindow.Settings.IdleTimeoutMinutes = (int)e.NewValue;
@@ -642,7 +642,7 @@ namespace AmbilightEngine.Pages
 
         private void LockScreenSpeedSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
-            LockScreenSpeedValueText.Text = ((int)e.NewValue).ToString();
+            if (LockScreenSpeedValueText is not null) LockScreenSpeedValueText.Text = ((int)e.NewValue).ToString();
             if (isLoadingUi || mainWindow == null) return;
             mainWindow.Settings.LockScreenAmbient.Speed = (int)e.NewValue;
             mainWindow.SettingsService.Save(mainWindow.Settings);
@@ -651,7 +651,7 @@ namespace AmbilightEngine.Pages
 
         private void LockScreenIntensitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
-            LockScreenIntensityValueText.Text = ((int)e.NewValue).ToString();
+            if (LockScreenIntensityValueText is not null) LockScreenIntensityValueText.Text = ((int)e.NewValue).ToString();
             if (isLoadingUi || mainWindow == null) return;
             mainWindow.Settings.LockScreenAmbient.Intensity = (int)e.NewValue;
             mainWindow.SettingsService.Save(mainWindow.Settings);
@@ -660,7 +660,7 @@ namespace AmbilightEngine.Pages
 
         private void LockScreenBrightnessSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
-            LockScreenBrightnessValueText.Text = ((int)e.NewValue).ToString();
+            if (LockScreenBrightnessValueText is not null) LockScreenBrightnessValueText.Text = ((int)e.NewValue).ToString();
             if (isLoadingUi || mainWindow == null) return;
             mainWindow.Settings.LockScreenAmbient.Brightness = (int)e.NewValue;
             mainWindow.SettingsService.Save(mainWindow.Settings);
@@ -751,7 +751,7 @@ namespace AmbilightEngine.Pages
 
         private void IdleSpeedSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
-            IdleSpeedValueText.Text = ((int)e.NewValue).ToString();
+            if (IdleSpeedValueText is not null) IdleSpeedValueText.Text = ((int)e.NewValue).ToString();
             if (isLoadingUi || mainWindow == null) return;
             mainWindow.Settings.IdleAmbient.Speed = (int)e.NewValue;
             mainWindow.SettingsService.Save(mainWindow.Settings);
@@ -760,7 +760,7 @@ namespace AmbilightEngine.Pages
 
         private void IdleIntensitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
-            IdleIntensityValueText.Text = ((int)e.NewValue).ToString();
+            if (IdleIntensityValueText is not null) IdleIntensityValueText.Text = ((int)e.NewValue).ToString();
             if (isLoadingUi || mainWindow == null) return;
             mainWindow.Settings.IdleAmbient.Intensity = (int)e.NewValue;
             mainWindow.SettingsService.Save(mainWindow.Settings);
@@ -769,7 +769,7 @@ namespace AmbilightEngine.Pages
 
         private void IdleBrightnessSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
         {
-            IdleBrightnessValueText.Text = ((int)e.NewValue).ToString();
+            if (IdleBrightnessValueText is not null) IdleBrightnessValueText.Text = ((int)e.NewValue).ToString();
             if (isLoadingUi || mainWindow == null) return;
             mainWindow.Settings.IdleAmbient.Brightness = (int)e.NewValue;
             mainWindow.SettingsService.Save(mainWindow.Settings);
