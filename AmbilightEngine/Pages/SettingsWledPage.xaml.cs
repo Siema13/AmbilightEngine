@@ -43,14 +43,14 @@ namespace AmbilightEngine.Pages
 
             cardLayoutAttached = true;
 
-            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+            AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
                 CardHost,
                 "SettingsIntegrations",
                 window,
-                (nameof(PolaczenieZUrzadzeniemWLEDCard), PolaczenieZUrzadzeniemWLEDCard),
-                (nameof(DiagnostykaWLEDCard), DiagnostykaWLEDCard),
-                (nameof(WebControlCard), WebControlCard),
-                (nameof(MqttIntegrationCard), MqttIntegrationCard));
+                (nameof(PolaczenieZUrzadzeniemWLEDCard), PolaczenieZUrzadzeniemWLEDCard, 1),
+                (nameof(DiagnostykaWLEDCard), DiagnostykaWLEDCard, 1),
+                (nameof(WebControlCard), WebControlCard, 2),
+                (nameof(MqttIntegrationCard), MqttIntegrationCard, 2));
         }
 
         private void SettingsWledPage_Loaded(object sender, RoutedEventArgs e)

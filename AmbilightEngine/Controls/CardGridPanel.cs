@@ -202,16 +202,23 @@ namespace AmbilightEngine.Controls
                     colCursor += span;
                 }
 
-                // Ułóż wszystkie karty w wierszu na dokładnie tej samej wysokości i linii bazowej.
+                // Rozciągamy wysokości w wierszu TYLKO wtedy, gdy różnica między najniższą a najwyższą kartą
+                // jest niewielka (<= 110 px). Gdy jedna karta jest dużo niższa (np. zwinięta lub 1 dropdown),
+                // zostawiamy jej naturalną wysokość — bez ogromnych pustych prostokątów pod spodem.
+                double minDesiredH = measured.Count > 0 ? measured.Min(m => m.DesiredHeight) : 0;
+                bool equalizeHeights = measured.Count > 1 && (rowHeight - minDesiredH) <= 110.0;
+
                 foreach (var item in measured)
                 {
+                    double targetHeight = equalizeHeights ? rowHeight : item.DesiredHeight;
+
                     if (item.Child is FrameworkElement fe)
                     {
-                        fe.VerticalAlignment = VerticalAlignment.Stretch;
+                        fe.VerticalAlignment = equalizeHeights ? VerticalAlignment.Stretch : VerticalAlignment.Top;
                     }
 
                     double x = item.StartCol * (columnWidth + spacing);
-                    placements[item.Child] = new Rect(x, y, item.ChildWidth, rowHeight);
+                    placements[item.Child] = new Rect(x, y, item.ChildWidth, targetHeight);
                 }
 
                 y += rowHeight + spacing;

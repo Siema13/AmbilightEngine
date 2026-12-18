@@ -63,16 +63,16 @@ namespace AmbilightEngine.Pages
 
             cardLayoutAttached = true;
 
-            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+            AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
                 CardHost,
                 "SettingsStartup",
                 window,
-                (nameof(AutostartIZasobnikCard), AutostartIZasobnikCard),
-                (nameof(DomyslneUruchamianieAmbilightCard), DomyslneUruchamianieAmbilightCard),
-                (nameof(ShutdownWledCard), ShutdownWledCard),
-                (nameof(TrybAmbientowyCard), TrybAmbientowyCard),
-                (nameof(EkranBlokadyCard), EkranBlokadyCard),
-                (nameof(BezczynnoscCard), BezczynnoscCard));
+                (nameof(AutostartIZasobnikCard), AutostartIZasobnikCard, 1),
+                (nameof(DomyslneUruchamianieAmbilightCard), DomyslneUruchamianieAmbilightCard, 1),
+                (nameof(ShutdownWledCard), ShutdownWledCard, 2),
+                (nameof(TrybAmbientowyCard), TrybAmbientowyCard, 2),
+                (nameof(EkranBlokadyCard), EkranBlokadyCard, 2),
+                (nameof(BezczynnoscCard), BezczynnoscCard, 2));
         }
 
         private async void SettingsStartupPage_Loaded(object sender, RoutedEventArgs e)

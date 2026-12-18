@@ -52,15 +52,15 @@ namespace AmbilightEngine.Pages
 
             cardLayoutAttached = true;
 
-            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+            AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
                 CardHost,
                 "SettingsGeneral",
                 window,
-                (nameof(ThemePresetCard), ThemePresetCard),
-                (nameof(CustomThemeCard), CustomThemeCard),
-                (nameof(OsdCard), OsdCard),
-                (nameof(AboutCard), AboutCard),
-                ("BackupCard", BuildBackupCard()));
+                (nameof(ThemePresetCard), ThemePresetCard, 2),
+                (nameof(CustomThemeCard), CustomThemeCard, 2),
+                (nameof(OsdCard), OsdCard, 1),
+                (nameof(AboutCard), AboutCard, 1),
+                ("BackupCard", BuildBackupCard(), 2));
         }
 
         private void SettingsGeneralPage_Loaded(object sender, RoutedEventArgs e)
