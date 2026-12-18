@@ -26,7 +26,7 @@
                          Title="Nie można przypisać skrótu"
                          Margin="0,0,0,4" />
                 <!-- Szerokość ograniczona do 2 kolumn kart: wiersze skrótów (opis + pole + przycisk) potrzebują miejsca. -->
-                <preview:RearrangeableCardHost x:Name="CardHost" MaxWidth="1200" HorizontalAlignment="Left" ShowEditBar="False" />
+                <preview:RearrangeableCardHost x:Name="CardHost" HorizontalAlignment="Stretch" ShowEditBar="False" MaxColumns="2" />
                 <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                     <Border x:Name="SterowanieAmbilightCard" Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="14">

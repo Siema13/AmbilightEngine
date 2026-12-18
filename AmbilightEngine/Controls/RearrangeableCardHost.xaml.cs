@@ -97,6 +97,18 @@ namespace AmbilightEngine.Controls
             set => EditBarPanel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        public int MaxColumns
+        {
+            get => CardsPanel.MaxColumns;
+            set => CardsPanel.MaxColumns = value;
+        }
+
+        public double Spacing
+        {
+            get => CardsPanel.Spacing;
+            set => CardsPanel.Spacing = value;
+        }
+
         public bool IsEditModeActive => isEditModeActive;
 
         public event Action<bool>? EditModeChanged;

@@ -22,32 +22,25 @@
                 Subtitle="Kalibracja kolorów, wygładzanie, czarne pasy i zachowanie na czerni (profil domyślny)."
                 CardHost="{x:Bind CardHost}" />
             <Border Style="{StaticResource CardStyle}" Padding="14,10">
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Edytujesz parametry obrazu profilu domyślnego. Ustawienia wydajności (GPU, FPS, HDR, Watchdog) znajdziesz w zakładce „Silnik i przechwytywanie”."
+                <preview:WrapPanel HorizontalSpacing="12" VerticalSpacing="8">
+                    <TextBlock Text="Edytujesz parametry obrazu profilu domyślnego. Wydajność (GPU, FPS, HDR, Watchdog) znajdziesz w „Silnik i przechwytywanie”."
                                Style="{StaticResource SectionSubTextStyle}"
                                VerticalAlignment="Center"
                                TextWrapping="Wrap" />
-                    <Button Grid.Column="1"
-                            Content="Kreator kalibracji"
+                    <Button Content="Kreator kalibracji"
                             Style="{StaticResource AccentButtonStyle}"
                             VerticalAlignment="Center"
                             Click="OpenCalibrationWizardButton_Click" />
-                    <Button Grid.Column="2"
-                            Content="Inne profile"
+                    <Button Content="Inne profile"
                             Style="{StaticResource MaterialTonalButtonStyle}"
                             VerticalAlignment="Center"
                             Click="OpenProfilesButton_Click" />
-                </Grid>
+                </preview:WrapPanel>
             </Border>
             <preview:LedStripPreviewControl x:Name="ImagePreviewControl"
                                             HorizontalAlignment="Center"
                                             Margin="0,0,0,4" />
-            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" MaxColumns="2" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="ParametryPrzechwytywaniaCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">
@@ -744,14 +737,14 @@
                    Style="{StaticResource SectionHeaderTextStyle}" />
                         <TextBlock Text="Zapisz bieżące ustawienia obrazu jako osobny profil albo przywróć wartości domyślne."
                    Style="{StaticResource SectionSubTextStyle}" />
-                        <StackPanel Orientation="Horizontal" Spacing="12">
+                        <preview:WrapPanel HorizontalSpacing="10" VerticalSpacing="8">
                             <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="SaveAsProfileButton"
                             Content="Zapisz jako profil"
                             Click="SaveAsProfileButton_Click" />
                             <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="ResetImageDefaultsButton"
                             Content="Przywróć domyślne"
                             Click="ResetImageDefaultsButton_Click" />
-                        </StackPanel>
+                        </preview:WrapPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>

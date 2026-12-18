@@ -29,7 +29,7 @@
                     Subtitle="Motyw, kolory, szkło Acrylic, powiadomienia OSD, kopia zapasowa i aktualizacje."
                     CardHost="{x:Bind CardHost}" />
 
-                <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
+                <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" MaxColumns="2" />
 
                 <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
 
@@ -518,7 +518,7 @@
                                               Toggled="CheckUpdatesOnStartupSwitch_Toggled" />
                             </Grid>
 
-                            <StackPanel Orientation="Horizontal" Spacing="10">
+                            <preview:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
                                 <Button x:Name="CheckUpdatesButton"
                                         Content="Sprawdź aktualizacje"
                                         Style="{StaticResource MaterialTonalButtonStyle}"
@@ -532,7 +532,7 @@
                                         Content="GitHub Releases"
                                         Style="{StaticResource MaterialTonalButtonStyle}"
                                         Click="OpenReleasesButton_Click" />
-                            </StackPanel>
+                            </preview:WrapPanel>
 
                             <TextBlock x:Name="UpdateStatusText"
                                        Style="{StaticResource SectionSubTextStyle}"

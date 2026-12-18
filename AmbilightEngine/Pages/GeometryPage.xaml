@@ -31,7 +31,7 @@
             </StackPanel>
 
             <preview:RoomCanvasEditorControl x:Name="RoomCanvasEditor" Visibility="Collapsed" />
-            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" MaxColumns="2" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="PodgladRozkladuDiodCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">

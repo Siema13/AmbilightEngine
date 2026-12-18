@@ -18,7 +18,7 @@
                 Title="Automatyzacja i zasilanie"
                 Subtitle="Autostart, zasobnik, wygaszenie monitora, blokada/uśpienie, bezczynność, wyjście i tryb nocny."
                 CardHost="{x:Bind CardHost}" />
-            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" MaxColumns="2" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="AutostartIZasobnikCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">

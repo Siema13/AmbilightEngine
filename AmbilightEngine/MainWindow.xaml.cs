@@ -147,7 +147,7 @@ namespace AmbilightEngine
                     appWindow.SetIcon(iconPath);
                 }
 
-                appWindow.Resize(new SizeInt32(1040, 700));
+                appWindow.Resize(new SizeInt32(1200, 780));
 
                 if (appWindow.Presenter is OverlappedPresenter presenter)
                 {

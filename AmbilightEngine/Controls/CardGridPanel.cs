@@ -26,8 +26,8 @@ namespace AmbilightEngine.Controls
         public const double RowUnitHeight = 80.0;
         public const int MaxHeightUnits = 40;
 
-        private const double SingleColumnMaxWidth = 760.0;
-        private const double TwoColumnMaxWidth = 1340.0;
+        private const double SingleColumnMaxWidth = 900.0;
+        private const double TwoColumnMaxWidth = 1400.0;
         private const double FallbackWidth = 800.0;
 
         public static readonly DependencyProperty ColumnSpanProperty =
@@ -134,7 +134,7 @@ namespace AmbilightEngine.Controls
             int columns = width < SingleColumnMaxWidth ? 1 : (width < TwoColumnMaxWidth ? 2 : 3);
             columns = Math.Min(columns, Math.Clamp(MaxColumns, 1, 3));
 
-            double columnWidth = (width - ((columns - 1) * spacing)) / columns;
+            double columnWidth = Math.Max(0, (width - ((columns - 1) * spacing)) / columns);
 
             ColumnCount = columns;
             ColumnWidth = columnWidth;
@@ -152,7 +152,7 @@ namespace AmbilightEngine.Controls
                 int span = Math.Clamp(GetColumnSpan(child), 1, columns);
                 int units = Math.Clamp(GetHeightUnits(child), 0, MaxHeightUnits);
 
-                double childWidth = (span * columnWidth) + ((span - 1) * spacing);
+                double childWidth = Math.Max(0, (span * columnWidth) + ((span - 1) * spacing));
                 double fixedHeight = units > 0
                     ? (units * RowUnitHeight) + ((units - 1) * spacing)
                     : 0;

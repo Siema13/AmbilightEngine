@@ -18,7 +18,7 @@
                 Subtitle="Wybór monitora, skalowanie GPU, limit FPS, HDR → SDR Tone Mapping oraz ochrona przed przycięciami."
                 CardHost="{x:Bind CardHost}" />
 
-            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" MaxColumns="2" />
 
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="PrzechwytywanieSilnikaCard" Style="{StaticResource CardStyle}">

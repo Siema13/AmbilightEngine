@@ -65,7 +65,7 @@ namespace AmbilightEngine.Pages
             exportButton.Click += async (_, _) => await ExportConfigurationAsync();
             importButton.Click += async (_, _) => await ImportConfigurationAsync();
 
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+            var buttons = new AmbilightEngine.Controls.WrapPanel { HorizontalSpacing = 10, VerticalSpacing = 8 };
             buttons.Children.Add(exportButton);
             buttons.Children.Add(importButton);
 

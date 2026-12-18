@@ -20,7 +20,7 @@
                 Subtitle="Kontroler WLED (mDNS, diagnostyka), zdalne sterowanie Web / telefon oraz Home Assistant (MQTT)."
                 CardHost="{x:Bind CardHost}" />
 
-            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
+            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" MaxColumns="2" />
 
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="PolaczenieZUrzadzeniemWLEDCard" Style="{StaticResource CardStyle}">
@@ -216,19 +216,13 @@
                                           Toggled="WebControlSwitch_Toggled" />
                         </Grid>
 
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                        <preview:WrapPanel HorizontalSpacing="12" VerticalSpacing="10">
                             <ToggleSwitch x:Name="WebControlLanSwitch"
                                           Header="Dostęp z sieci Wi-Fi (LAN)"
                                           OnContent="Wszystkie urządzenia"
                                           OffContent="Tylko ten PC"
                                           Toggled="WebControlSwitch_Toggled" />
                             <controls:NumberBox x:Name="WebControlPortBox"
-                                                Grid.Column="1"
                                                 Header="Port"
                                                 Minimum="1024"
                                                 Maximum="65535"
@@ -236,12 +230,11 @@
                                                 SpinButtonPlacementMode="Compact"
                                                 Width="120"
                                                 ValueChanged="WebControlPortBox_ValueChanged" />
-                            <Button Grid.Column="2"
-                                    Content="Otwórz Web UI"
+                            <Button Content="Otwórz Web UI"
                                     Style="{StaticResource MaterialTonalButtonStyle}"
                                     VerticalAlignment="Bottom"
                                     Click="OpenWebUiButton_Click" />
-                        </Grid>
+                        </preview:WrapPanel>
 
                         <TextBlock x:Name="WebControlUrlsText"
                                    Style="{StaticResource SectionSubTextStyle}"
@@ -285,95 +278,92 @@
                                       Unchecked="MqttEnabledCheckBox_Unchecked" />
                         </Grid>
 
-                        <Grid ColumnSpacing="16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Host i port brokera" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Host i port brokera" FontSize="12" FontWeight="SemiBold" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="120" />
+                                </Grid.ColumnDefinitions>
                                 <TextBox x:Name="MqttHostBox"
-                                         Width="150"
                                          FontFamily="Consolas"
                                          Style="{StaticResource SettingsTextBoxStyle}"
                                          TextChanged="MqttHostBox_TextChanged"
                                          PlaceholderText="192.168.1.10" />
                                 <controls:NumberBox x:Name="MqttPortBox"
-                                                    Width="110"
+                                                    Grid.Column="1"
                                                     Minimum="1"
                                                     Maximum="65535"
                                                     SpinButtonPlacementMode="Compact"
                                                     ValueChanged="MqttPortBox_ValueChanged" />
-                            </StackPanel>
-                        </Grid>
+                            </Grid>
+                        </StackPanel>
 
-                        <Grid ColumnSpacing="16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Client ID / Topic prefix" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Client ID / Topic prefix" FontSize="12" FontWeight="SemiBold" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
                                 <TextBox x:Name="MqttClientIdBox"
-                                         Width="130"
                                          FontFamily="Consolas"
                                          Style="{StaticResource SettingsTextBoxStyle}"
                                          TextChanged="MqttClientIdBox_TextChanged"
                                          PlaceholderText="AmbilightEngine" />
                                 <TextBox x:Name="MqttTopicPrefixBox"
-                                         Width="130"
+                                         Grid.Column="1"
                                          FontFamily="Consolas"
                                          Style="{StaticResource SettingsTextBoxStyle}"
                                          TextChanged="MqttTopicPrefixBox_TextChanged"
                                          PlaceholderText="ambilight" />
-                            </StackPanel>
-                        </Grid>
+                            </Grid>
+                        </StackPanel>
 
-                        <Grid ColumnSpacing="16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="Home Assistant MQTT Discovery" FontSize="12" FontWeight="SemiBold" />
-                                <TextBlock Text="Prefix Discovery (domyślnie: homeassistant)."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                <TextBox x:Name="MqttDiscoveryPrefixBox"
-                                         Width="130"
-                                         FontFamily="Consolas"
-                                         Style="{StaticResource SettingsTextBoxStyle}"
-                                         TextChanged="MqttDiscoveryPrefixBox_TextChanged"
-                                         PlaceholderText="homeassistant" />
+                        <StackPanel Spacing="6">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Home Assistant MQTT Discovery" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock Text="Prefix Discovery (domyślnie: homeassistant)."
+                                               Style="{StaticResource SectionSubTextStyle}" />
+                                </StackPanel>
                                 <CheckBox x:Name="MqttDiscoveryEnabledCheckBox"
+                                          Grid.Column="1"
                                           Content=""
                                           MinWidth="0"
                                           VerticalAlignment="Center"
                                           Checked="MqttDiscoveryEnabledCheckBox_Changed"
                                           Unchecked="MqttDiscoveryEnabledCheckBox_Changed" />
-                            </StackPanel>
-                        </Grid>
+                            </Grid>
+                            <TextBox x:Name="MqttDiscoveryPrefixBox"
+                                     FontFamily="Consolas"
+                                     Style="{StaticResource SettingsTextBoxStyle}"
+                                     TextChanged="MqttDiscoveryPrefixBox_TextChanged"
+                                     PlaceholderText="homeassistant" />
+                        </StackPanel>
 
-                        <Grid ColumnSpacing="16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Logowanie do brokera (opcjonalne)" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Logowanie do brokera (opcjonalne)" FontSize="12" FontWeight="SemiBold" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
                                 <TextBox x:Name="MqttUsernameBox"
-                                         Width="130"
                                          Style="{StaticResource SettingsTextBoxStyle}"
                                          PlaceholderText="Login"
                                          TextChanged="MqttUsernameBox_TextChanged" />
                                 <PasswordBox x:Name="MqttPasswordBox"
-                                             Width="130"
+                                             Grid.Column="1"
                                              Style="{StaticResource SettingsPasswordBoxStyle}"
                                              PlaceholderText="Hasło"
                                              PasswordChanged="MqttPasswordBox_PasswordChanged" />
-                            </StackPanel>
-                        </Grid>
+                            </Grid>
+                        </StackPanel>
 
                         <Grid ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
@@ -390,7 +380,7 @@
                                       Unchecked="MqttRetainStatusCheckBox_Unchecked" />
                         </Grid>
 
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <preview:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
                             <Button x:Name="ApplyMqttButton"
                                     Content="Zapisz i połącz"
                                     Click="ApplyMqttButton_Click"
@@ -399,7 +389,7 @@
                                     Content="Wyślij Discovery"
                                     Click="RepublishDiscoveryButton_Click"
                                     Style="{StaticResource MaterialTonalButtonStyle}" />
-                        </StackPanel>
+                        </preview:WrapPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>

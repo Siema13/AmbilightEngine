@@ -93,6 +93,6 @@
         <local:CardGridPanel
             x:Name="CardsPanel"
             Grid.Row="1"
-            Spacing="24" />
+            Spacing="16" />
     </Grid>
 </UserControl>
