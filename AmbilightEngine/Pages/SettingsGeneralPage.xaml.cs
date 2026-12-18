@@ -34,33 +34,19 @@ namespace AmbilightEngine.Pages
 
         // Karty tej strony są przestawialne i mają zmienianą wielkość (RearrangeableCardHost).
         // Układ zapisuje się osobno dla każdej strony pod kluczem "SettingsGeneral".
-        private bool cardLayoutAttached;
+        private bool backupCardAttached;
 
         private void AttachCardLayout()
         {
-            if (cardLayoutAttached)
+            if (backupCardAttached)
             {
                 return;
             }
 
-            MainWindow? window = (Application.Current as App)?.MainAppWindow;
-
-            if (window is null)
-            {
-                return;
-            }
-
-            cardLayoutAttached = true;
-
-            AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
-                CardHost,
-                "SettingsGeneral",
-                window,
-                (nameof(ThemePresetCard), ThemePresetCard, 2),
-                (nameof(CustomThemeCard), CustomThemeCard, 2),
-                (nameof(OsdCard), OsdCard, 1),
-                (nameof(AboutCard), AboutCard, 1),
-                ("BackupCard", BuildBackupCard(), 2));
+            backupCardAttached = true;
+            Border backupCard = BuildBackupCard();
+            backupCard.Margin = new Thickness(0, 4, 0, 0);
+            BackupCardHost.Children.Add(backupCard);
         }
 
         private void SettingsGeneralPage_Loaded(object sender, RoutedEventArgs e)

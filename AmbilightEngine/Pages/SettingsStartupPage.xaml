@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:preview="using:AmbilightEngine.Controls"
     Background="{ThemeResource M3SurfaceContainerBrush}">
 
@@ -10,603 +11,318 @@
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollMode="Auto"
                   VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="24,20,24,28"
-                    Spacing="16"
-                    MaxWidth="1440"
+        <StackPanel Padding="28,20,28,32"
+                    Spacing="8"
+                    MaxWidth="960"
                     HorizontalAlignment="Stretch">
-            <preview:PageHeaderWithLayout
-                Title="Automatyzacja i zasilanie"
-                Subtitle="Autostart, zasobnik, wygaszenie monitora, blokada/uśpienie, bezczynność, wyjście i tryb nocny."
-                CardHost="{x:Bind CardHost}" />
-            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" MaxColumns="2" />
-            <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
-                <Border x:Name="AutostartIZasobnikCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="Autostart i zasobnik"
-                                   Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Ustaw, czy aplikacja ma startować razem z Windows i czy ma działać w tle."
-                                   Style="{StaticResource SectionSubTextStyle}" />
 
-                        <CheckBox x:Name="StartWithWindowsCheckBox"
-                                  Content="Uruchamiaj z systemem Windows"
-                                  Style="{StaticResource SettingsCheckBoxStyle}"
-                                  Checked="StartWithWindowsCheckBox_Checked"
-                                  Unchecked="StartWithWindowsCheckBox_Unchecked" />
+            <StackPanel Spacing="4" Margin="0,0,0,12">
+                <TextBlock Text="Automatyzacja i zasilanie"
+                           Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="Autostart, zasobnik, wygaszenie monitora, blokada/uśpienie, bezczynność, wyjście i tryb nocny."
+                           Style="{StaticResource SectionSubTextStyle}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
 
+            <TextBlock Text="Start i zamknięcie"
+                       Style="{StaticResource BodyStrongTextBlockStyle}"
+                       Margin="0,4,0,2" />
+
+            <toolkit:SettingsExpander Header="Autostart i zasobnik systemowy"
+                                      Description="Ustaw, czy aplikacja ma startować z Windows i działać w tle."
+                                      IsExpanded="True">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE7E8;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <CheckBox x:Name="StartWithWindowsCheckBox"
+                          Content="Autostart"
+                          MinWidth="0"
+                          Checked="StartWithWindowsCheckBox_Checked"
+                          Unchecked="StartWithWindowsCheckBox_Unchecked" />
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard Header="Przy autostarcie startuj w zasobniku"
+                                          Description="Ręczne uruchomienie .exe zawsze otwiera okno; tryb zasobnika działa wyłącznie z flagą --tray.">
                         <CheckBox x:Name="StartMinimizedToTrayCheckBox"
-                                  Content="Przy autostarcie Windows uruchamiaj zminimalizowane do zasobnika"
-                                  Style="{StaticResource SettingsCheckBoxStyle}"
+                                  Content=""
+                                  MinWidth="0"
                                   Checked="StartMinimizedToTrayCheckBox_Checked"
                                   Unchecked="StartMinimizedToTrayCheckBox_Unchecked" />
-
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="Przy zamknięciu chowaj do zasobnika"
+                                          Description="Przycisk X minimalizuje okno do traya zamiast zamykać silnik.">
                         <CheckBox x:Name="CloseToTrayCheckBox"
-                                  Content="Przy zamknięciu chowaj aplikację do zasobnika"
-                                  Style="{StaticResource SettingsCheckBoxStyle}"
+                                  Content=""
+                                  MinWidth="0"
                                   Checked="CloseToTrayCheckBox_Checked"
                                   Unchecked="CloseToTrayCheckBox_Unchecked" />
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
 
-                        <TextBlock Text="Ręczne uruchomienie pliku .exe zawsze otwiera okno aplikacji. Start ukryty w zasobniku działa wyłącznie przy autostarcie z systemem Windows (--tray)."
-                                   Style="{StaticResource SectionSubTextStyle}" />
-                    </StackPanel>
-                </Border>
-                <Border x:Name="DomyslneUruchamianieAmbilightCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="Domyślne uruchamianie Ambilight"
-                                   Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Określ, jak silnik ma zachować się po starcie aplikacji."
-                                   Style="{StaticResource SectionSubTextStyle}" />
-
-                        <CheckBox x:Name="AutoStartAmbilightCheckBox"
-                                  Content="Automatycznie uruchamiaj Ambilight po starcie aplikacji"
-                                  Style="{StaticResource SettingsCheckBoxStyle}"
-                                  Checked="AutoStartAmbilightCheckBox_Checked"
-                                  Unchecked="AutoStartAmbilightCheckBox_Unchecked" />
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="Tryb uruchamiany automatycznie"
-                                       FontWeight="SemiBold" />
-
-                            <ComboBox x:Name="AutoStartDisplayModeComboBox"
-                                      HorizontalAlignment="Stretch"
-                                      Style="{StaticResource SettingsComboBoxStyle}"
-                                      SelectionChanged="AutoStartDisplayModeComboBox_SelectionChanged">
-                                <ComboBoxItem Content="Ostatnio używany"
-                                              Tag="LastUsed" />
-
-                                <ComboBoxItem Content="Video Sync"
-                                              Tag="VideoSync" />
-
-                                <ComboBoxItem Content="Static Color"
-                                              Tag="StaticColor" />
-
-                                <ComboBoxItem Content="WLED Effects"
-                                              Tag="WledEffects" />
-                            </ComboBox>
-
-                            <TextBlock Text="Ostatnio używany przywraca tryb sprzed zamknięcia aplikacji (także ostatni preset WLED). Video Sync uruchamia przechwytywanie ekranu. Static Color wysyła zapisany kolor. WLED Effects uruchamia ostatnio użyty efekt."
-                                       Style="{StaticResource SectionSubTextStyle}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-                <Border x:Name="ShutdownWledCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Po wyłączeniu aplikacji lub systemu Windows" Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Wybierz, co ma się stać z taśmą LED po zamknięciu Ambilight Engine lub wyłączeniu komputera (nie dotyczy uśpienia)."
-                                   Style="{StaticResource SectionSubTextStyle}"
-                                   TextWrapping="Wrap" />
-
-                        <ComboBox x:Name="ShutdownWledBehaviorComboBox"
-                                  Header="Akcja WLED po wyjściu"
-                                  HorizontalAlignment="Stretch"
-                                  SelectionChanged="ShutdownWledBehaviorComboBox_SelectionChanged">
-                            <ComboBoxItem Content="Nic nie zmieniaj" />
-                            <ComboBoxItem Content="Oddaj sterowanie WLED (powrót do ostatniego efektu WLED)" />
-                            <ComboBoxItem Content="Uruchom wybrany preset WLED" />
-                            <ComboBoxItem Content="Uruchom wybrany efekt WLED (FX)" />
-                            <ComboBoxItem Content="Wyłącz taśmę LED" />
+            <toolkit:SettingsExpander Header="Domyślne uruchamianie Ambilight"
+                                      Description="Określ, jak silnik ma zachować się zaraz po starcie aplikacji."
+                                      IsExpanded="False">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE768;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <CheckBox x:Name="AutoStartAmbilightCheckBox"
+                          Content="Auto-start"
+                          MinWidth="0"
+                          Checked="AutoStartAmbilightCheckBox_Checked"
+                          Unchecked="AutoStartAmbilightCheckBox_Unchecked" />
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard Header="Tryb uruchamiany automatycznie"
+                                          Description="„Ostatnio używany” przywraca tryb sprzed zamknięcia aplikacji.">
+                        <ComboBox x:Name="AutoStartDisplayModeComboBox"
+                                  MinWidth="200"
+                                  SelectionChanged="AutoStartDisplayModeComboBox_SelectionChanged">
+                            <ComboBoxItem Content="Ostatnio używany" Tag="LastUsed" />
+                            <ComboBoxItem Content="Video Sync" Tag="VideoSync" />
+                            <ComboBoxItem Content="Static Color" Tag="StaticColor" />
+                            <ComboBoxItem Content="WLED Effects" Tag="WledEffects" />
                         </ComboBox>
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
 
-                        <StackPanel x:Name="ShutdownPresetPanel" Visibility="Collapsed" Spacing="6">
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ComboBox x:Name="ShutdownPresetComboBox"
-                                          Header="Preset / playlista z WLED"
-                                          DisplayMemberPath="DisplayLabel"
-                                          HorizontalAlignment="Stretch"
-                                          SelectionChanged="ShutdownPresetComboBox_SelectionChanged" />
-                                <Button Grid.Column="1"
-                                        Content="Odśwież"
-                                        VerticalAlignment="Bottom"
-                                        Style="{StaticResource MaterialTonalButtonStyle}"
-                                        Click="RefreshShutdownWledListsButton_Click" />
-                            </Grid>
-                        </StackPanel>
-
-                        <StackPanel x:Name="ShutdownEffectPanel" Visibility="Collapsed" Spacing="6">
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ComboBox x:Name="ShutdownEffectComboBox"
-                                          Header="Efekt z WLED (FX)"
-                                          HorizontalAlignment="Stretch"
-                                          SelectionChanged="ShutdownEffectComboBox_SelectionChanged" />
-                                <Button Grid.Column="1"
-                                        Content="Odśwież"
-                                        VerticalAlignment="Bottom"
-                                        Style="{StaticResource MaterialTonalButtonStyle}"
-                                        Click="RefreshShutdownWledListsButton_Click" />
-                            </Grid>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-                <Border x:Name="TrybAmbientowyCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="Tryb ambientowy i zasilanie"
-                                           Style="{StaticResource SectionHeaderTextStyle}" />
-                                <TextBlock Text="Czas bezczynności, wygaszenie monitora i tryb nocny."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                            </StackPanel>
-                            <Button Grid.Column="1"
+            <toolkit:SettingsExpander Header="Po wyłączeniu aplikacji lub systemu Windows"
+                                      Description="Co ma się stać z taśmą LED po zamknięciu programu (nie dotyczy uśpienia)."
+                                      IsExpanded="True">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE7E8;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <ComboBox x:Name="ShutdownWledBehaviorComboBox"
+                          MinWidth="260"
+                          SelectionChanged="ShutdownWledBehaviorComboBox_SelectionChanged">
+                    <ComboBoxItem Content="Nic nie zmieniaj" />
+                    <ComboBoxItem Content="Oddaj sterowanie WLED (ostatni efekt)" />
+                    <ComboBoxItem Content="Uruchom wybrany preset WLED" />
+                    <ComboBoxItem Content="Uruchom wybrany efekt WLED (FX)" />
+                    <ComboBoxItem Content="Wyłącz taśmę LED" />
+                </ComboBox>
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard x:Name="ShutdownPresetPanel" Header="Preset / playlista z WLED" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ComboBox x:Name="ShutdownPresetComboBox"
+                                      DisplayMemberPath="DisplayLabel"
+                                      MinWidth="220"
+                                      SelectionChanged="ShutdownPresetComboBox_SelectionChanged" />
+                            <Button Content="Odśwież"
                                     Style="{StaticResource MaterialTonalButtonStyle}"
-                                    Content="Odśwież presety WLED"
-                                    VerticalAlignment="Center"
-                                    Click="RefreshPresetsButton_Click" />
-                        </Grid>
+                                    Click="RefreshShutdownWledListsButton_Click" />
+                        </StackPanel>
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard x:Name="ShutdownEffectPanel" Header="Efekt z WLED (FX)" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ComboBox x:Name="ShutdownEffectComboBox"
+                                      MinWidth="220"
+                                      SelectionChanged="ShutdownEffectComboBox_SelectionChanged" />
+                            <Button Content="Odśwież"
+                                    Style="{StaticResource MaterialTonalButtonStyle}"
+                                    Click="RefreshShutdownWledListsButton_Click" />
+                        </StackPanel>
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
 
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+            <TextBlock Text="Zasilanie i tryby ambientowe"
+                       Style="{StaticResource BodyStrongTextBlockStyle}"
+                       Margin="0,16,0,2" />
 
-                            <TextBlock Text="Czas bezczynności (min)"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
+            <toolkit:SettingsCard Header="Reaguj na wygaszenie monitora"
+                                  Description="Gdy Windows wyłączy sam ekran, od razu przechodzi na tryb z „Ekranu blokady”.">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE7F4;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <ToggleSwitch x:Name="ReactToDisplayPowerOffToggle"
+                              OnContent="Włączone"
+                              OffContent="Wyłączone"
+                              MinWidth="0"
+                              Toggled="ReactToDisplayPowerOffToggle_Toggled" />
+            </toolkit:SettingsCard>
 
-                            <TextBlock x:Name="IdleTimeoutValueText"
-                                       Grid.Column="1"
-                                       VerticalAlignment="Center"
-                                       Text="5" />
-                        </Grid>
+            <toolkit:SettingsCard Header="Czas bezczynności"
+                                  Description="Po ilu minutach bez ruchu myszy/klawiatury uruchomić tryb „Bezczynność”.">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE823;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Slider x:Name="IdleTimeoutSlider" Width="180" Minimum="1" Maximum="120" StepFrequency="1"
+                            ValueChanged="IdleTimeoutSlider_ValueChanged" />
+                    <TextBlock x:Name="IdleTimeoutValueText" Width="36" TextAlignment="Right" VerticalAlignment="Center" Text="5" />
+                    <TextBlock Text="min" VerticalAlignment="Center" Foreground="{ThemeResource M3OnSurfaceVariantBrush}" />
+                </StackPanel>
+            </toolkit:SettingsCard>
 
-                        <Slider x:Name="IdleTimeoutSlider"
-                                Minimum="1"
-                                Maximum="120"
-                                StepFrequency="1"
-                                ValueChanged="IdleTimeoutSlider_ValueChanged" />
-
-                        <TextBlock Text="Po tym czasie bez ruchu myszy/klawiatury aktywuje się efekt skonfigurowany w karcie 'Bezczynność' poniżej."
-                                   Style="{StaticResource SectionSubTextStyle}" />
-
-                        <MenuFlyoutSeparator Margin="0,4" />
-
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="Reaguj na wygaszenie monitora"
-                                           Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                <TextBlock Text="Gdy Windows wyłączy sam ekran (plan zasilania), od razu przechodzi na tryb z karty 'Ekran blokady', a po wybudzeniu monitora przywraca poprzedni tryb."
-                                           Style="{StaticResource SectionSubTextStyle}"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
-                            <ToggleSwitch x:Name="ReactToDisplayPowerOffToggle"
-                                          Grid.Column="1"
-                                          VerticalAlignment="Center"
-                                          OnContent="Włączone"
-                                          OffContent="Wyłączone"
-                                          Toggled="ReactToDisplayPowerOffToggle_Toggled" />
-                        </Grid>
-
-                        <MenuFlyoutSeparator Margin="0,4" />
-
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="Harmonogram nocny (Tryb nocny)"
-                                           Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                <TextBlock Text="Automatycznie obniża jasność i ociepla punkt bieli LED w godzinach nocnych."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                            </StackPanel>
-                            <ToggleSwitch x:Name="NightScheduleToggle"
-                                          Grid.Column="1"
-                                          VerticalAlignment="Center"
-                                          OnContent="Włączony"
-                                          OffContent="Wyłączony"
-                                          Toggled="NightScheduleToggle_Toggled" />
-                        </Grid>
-
+            <toolkit:SettingsExpander Header="Harmonogram nocny (Tryb nocny)"
+                                      Description="Automatycznie obniża jasność i ociepla punkt bieli LED w godzinach nocnych."
+                                      IsExpanded="False">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE708;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <ToggleSwitch x:Name="NightScheduleToggle"
+                              OnContent="Włączony"
+                              OffContent="Wyłączony"
+                              MinWidth="0"
+                              Toggled="NightScheduleToggle_Toggled" />
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
                         <StackPanel x:Name="NightSchedulePanel" Spacing="10">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TimePicker x:Name="NightStartTimePicker"
-                                            Grid.Column="0"
-                                            Header="Start trybu nocnego"
-                                            ClockIdentifier="24HourClock"
-                                            HorizontalAlignment="Stretch"
-                                            TimeChanged="NightStartTimePicker_TimeChanged" />
-                                <TimePicker x:Name="NightEndTimePicker"
-                                            Grid.Column="1"
-                                            Header="Koniec trybu nocnego"
-                                            ClockIdentifier="24HourClock"
-                                            HorizontalAlignment="Stretch"
-                                            TimeChanged="NightEndTimePicker_TimeChanged" />
+                                <TimePicker x:Name="NightStartTimePicker" Grid.Column="0" Header="Start trybu nocnego" ClockIdentifier="24HourClock" HorizontalAlignment="Stretch" TimeChanged="NightStartTimePicker_TimeChanged" />
+                                <TimePicker x:Name="NightEndTimePicker" Grid.Column="1" Header="Koniec trybu nocnego" ClockIdentifier="24HourClock" HorizontalAlignment="Stretch" TimeChanged="NightEndTimePicker_TimeChanged" />
                             </Grid>
-
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Jasność w trybie nocnym (%)"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center" />
-                                <TextBlock x:Name="NightBrightnessValueText"
-                                           Grid.Column="1"
-                                           VerticalAlignment="Center"
-                                           Text="50%" />
+                            <Grid>
+                                <TextBlock Text="Jasność w trybie nocnym (%)" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock x:Name="NightBrightnessValueText" HorizontalAlignment="Right" FontSize="12" Text="50%" />
                             </Grid>
-                            <Slider x:Name="NightBrightnessSlider"
-                                    Minimum="10"
-                                    Maximum="100"
-                                    StepFrequency="5"
-                                    ValueChanged="NightBrightnessSlider_ValueChanged" />
-
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Ocieplenie bieli w nocy (K)"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center" />
-                                <TextBlock x:Name="NightKelvinValueText"
-                                           Grid.Column="1"
-                                           VerticalAlignment="Center"
-                                           Text="3500 K" />
+                            <Slider x:Name="NightBrightnessSlider" Minimum="10" Maximum="100" StepFrequency="5" ValueChanged="NightBrightnessSlider_ValueChanged" />
+                            <Grid>
+                                <TextBlock Text="Ocieplenie bieli w nocy (K)" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock x:Name="NightKelvinValueText" HorizontalAlignment="Right" FontSize="12" Text="3500 K" />
                             </Grid>
-                            <Slider x:Name="NightKelvinSlider"
-                                    Minimum="2200"
-                                    Maximum="6500"
-                                    StepFrequency="100"
-                                    ValueChanged="NightKelvinSlider_ValueChanged" />
+                            <Slider x:Name="NightKelvinSlider" Minimum="2200" Maximum="6500" StepFrequency="100" ValueChanged="NightKelvinSlider_ValueChanged" />
                         </StackPanel>
-                    </StackPanel>
-                </Border>
-                <Border x:Name="EkranBlokadyCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
 
-                            <StackPanel Grid.Column="0"
-                                        Spacing="4">
-                                <TextBlock Text="Ekran blokady"
-                                           Style="{StaticResource SectionHeaderTextStyle}" />
-                                <TextBlock Text="Efekt lub preset WLED wywoływany, gdy blokujesz ekran (Win+L) lub komputer usypia."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                            </StackPanel>
+            <toolkit:SettingsExpander Header="Ekran blokady i uśpienie"
+                                      Description="Efekt lub preset WLED wywoływany przy Win+L, uśpieniu PC lub wygaszeniu monitora."
+                                      IsExpanded="False">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE72E;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <ToggleSwitch x:Name="LockScreenAmbientToggle"
+                              OnContent="Włączony"
+                              OffContent="Wyłączony"
+                              MinWidth="0"
+                              Toggled="LockScreenAmbientToggle_Toggled" />
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
+                        <StackPanel x:Name="LockScreenAmbientPanel" Spacing="12">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="16">
+                                    <RadioButton x:Name="LockScreenModeEffectRadio" Content="Efekt WLED" GroupName="LockScreenAmbientMode" Checked="LockScreenModeEffectRadio_Checked" />
+                                    <RadioButton x:Name="LockScreenModePresetRadio" Content="Preset WLED" GroupName="LockScreenAmbientMode" Checked="LockScreenModePresetRadio_Checked" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Style="{StaticResource MaterialTonalButtonStyle}" Content="Odśwież presety WLED" Click="RefreshPresetsButton_Click" />
+                            </Grid>
 
-                            <ToggleSwitch x:Name="LockScreenAmbientToggle"
-                                          Grid.Column="1"
-                                          VerticalAlignment="Center"
-                                          OnContent="Włączony"
-                                          OffContent="Wyłączony"
-                                          Toggled="LockScreenAmbientToggle_Toggled" />
-                        </Grid>
-
-                        <StackPanel x:Name="LockScreenAmbientPanel"
-                                    Spacing="12">
-
-                            <StackPanel Orientation="Horizontal" Spacing="16">
-                                <RadioButton x:Name="LockScreenModeEffectRadio"
-                                             Content="Efekt WLED"
-                                             GroupName="LockScreenAmbientMode"
-                                             Checked="LockScreenModeEffectRadio_Checked" />
-                                <RadioButton x:Name="LockScreenModePresetRadio"
-                                             Content="Preset WLED"
-                                             GroupName="LockScreenAmbientMode"
-                                             Checked="LockScreenModePresetRadio_Checked" />
-                            </StackPanel>
-
-                            <StackPanel x:Name="LockScreenPresetPanel" Spacing="8" Visibility="Collapsed">
-                                <TextBlock Text="Preset WLED" FontWeight="SemiBold" />
+                            <StackPanel x:Name="LockScreenPresetPanel" Spacing="6" Visibility="Collapsed">
                                 <ComboBox x:Name="LockScreenPresetComboBox"
+                                          Header="Preset WLED"
                                           HorizontalAlignment="Stretch"
                                           PlaceholderText="Wybierz preset lub playlistę"
                                           ItemsSource="{x:Bind LoadedPresets}"
                                           DisplayMemberPath="DisplayLabel"
                                           SelectionChanged="LockScreenPresetComboBox_SelectionChanged" />
-                                <TextBlock Text="Lista wczytywana automatycznie z urządzenia WLED. Użyj przycisku „Odśwież presety WLED” powyżej, jeśli dodałeś nowy preset w aplikacji webowej."
-                                           Style="{StaticResource SectionSubTextStyle}"
-                                           TextWrapping="Wrap" />
                             </StackPanel>
 
-                            <StackPanel x:Name="LockScreenEffectPanel" Spacing="12">
-                                <TextBlock Text="Efekt"
-                                           FontWeight="SemiBold" />
-                                <ComboBox x:Name="LockScreenEffectComboBox"
-                                          HorizontalAlignment="Stretch"
-                                          PlaceholderText="Wybierz efekt"
-                                          Style="{StaticResource SettingsComboBoxStyle}"
-                                          SelectionChanged="LockScreenEffectComboBox_SelectionChanged" />
-                                <TextBlock Text="Animacja lub kolor wyświetlany przez cały czas trwania blokady ekranu."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-
-                                <TextBlock Text="Paleta kolorów"
-                                           FontWeight="SemiBold" />
-                                <ComboBox x:Name="LockScreenPaletteComboBox"
-                                          HorizontalAlignment="Stretch"
-                                          PlaceholderText="Wybierz paletę"
-                                          Style="{StaticResource SettingsComboBoxStyle}"
-                                          SelectionChanged="LockScreenPaletteComboBox_SelectionChanged" />
-                                <TextBlock Text="Zestaw kolorów używany przez efekty gradientowe (ignorowane przez efekty jednokolorowe)."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Szybkość animacji"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock x:Name="LockScreenSpeedValueText"
-                                               Grid.Column="1"
-                                               VerticalAlignment="Center"
-                                               Text="128" />
+                            <StackPanel x:Name="LockScreenEffectPanel" Spacing="10">
+                                <ComboBox x:Name="LockScreenEffectComboBox" Header="Efekt" HorizontalAlignment="Stretch" PlaceholderText="Wybierz efekt" Style="{StaticResource SettingsComboBoxStyle}" SelectionChanged="LockScreenEffectComboBox_SelectionChanged" />
+                                <ComboBox x:Name="LockScreenPaletteComboBox" Header="Paleta kolorów" HorizontalAlignment="Stretch" PlaceholderText="Wybierz paletę" Style="{StaticResource SettingsComboBoxStyle}" SelectionChanged="LockScreenPaletteComboBox_SelectionChanged" />
+                                <Grid>
+                                    <TextBlock Text="Szybkość animacji" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="LockScreenSpeedValueText" HorizontalAlignment="Right" FontSize="12" Text="128" />
                                 </Grid>
-                                <Slider x:Name="LockScreenSpeedSlider"
-                                        Minimum="0"
-                                        Maximum="255"
-                                        ValueChanged="LockScreenSpeedSlider_ValueChanged" />
-                                <TextBlock Text="Jak szybko zmienia się animacja efektu (0 = bardzo wolno, 255 = bardzo szybko)."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Intensywność"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock x:Name="LockScreenIntensityValueText"
-                                               Grid.Column="1"
-                                               VerticalAlignment="Center"
-                                               Text="128" />
+                                <Slider x:Name="LockScreenSpeedSlider" Minimum="0" Maximum="255" ValueChanged="LockScreenSpeedSlider_ValueChanged" />
+                                <Grid>
+                                    <TextBlock Text="Intensywność" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="LockScreenIntensityValueText" HorizontalAlignment="Right" FontSize="12" Text="128" />
                                 </Grid>
-                                <Slider x:Name="LockScreenIntensitySlider"
-                                        Minimum="0"
-                                        Maximum="255"
-                                        ValueChanged="LockScreenIntensitySlider_ValueChanged" />
-                                <TextBlock Text="Nasycenie/wyrazistość efektu - znaczenie zależy od wybranego efektu (np. gęstość iskier, szerokość paska)."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Jasność"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock x:Name="LockScreenBrightnessValueText"
-                                               Grid.Column="1"
-                                               VerticalAlignment="Center"
-                                               Text="128" />
+                                <Slider x:Name="LockScreenIntensitySlider" Minimum="0" Maximum="255" ValueChanged="LockScreenIntensitySlider_ValueChanged" />
+                                <Grid>
+                                    <TextBlock Text="Jasność" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="LockScreenBrightnessValueText" HorizontalAlignment="Right" FontSize="12" Text="128" />
                                 </Grid>
-                                <Slider x:Name="LockScreenBrightnessSlider"
-                                        Minimum="1"
-                                        Maximum="255"
-                                        ValueChanged="LockScreenBrightnessSlider_ValueChanged" />
-                                <TextBlock Text="Ogólna jasność diod podczas blokady ekranu."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-
-                                <TextBlock Text="Kolor podstawowy"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Text="Główny kolor używany przez efekt (dla efektów jednokolorowych to jedyny używany kolor)."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                                <controls:ColorPicker x:Name="LockScreenPrimaryColorPicker"
-                                                      ColorChanged="LockScreenPrimaryColorPicker_ColorChanged"
-                                                      IsAlphaEnabled="False"
-                                                      IsMoreButtonVisible="False" />
-
-                                <TextBlock Text="Kolor dodatkowy"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Text="Drugi kolor używany w efektach dwukolorowych/gradientowych. Ignorowany przez wiele efektów jednokolorowych."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                                <controls:ColorPicker x:Name="LockScreenSecondaryColorPicker"
-                                                      ColorChanged="LockScreenSecondaryColorPicker_ColorChanged"
-                                                      IsAlphaEnabled="False"
-                                                      IsMoreButtonVisible="False" />
+                                <Slider x:Name="LockScreenBrightnessSlider" Minimum="1" Maximum="255" ValueChanged="LockScreenBrightnessSlider_ValueChanged" />
+                                <TextBlock Text="Kolor podstawowy" FontSize="12" FontWeight="SemiBold" />
+                                <controls:ColorPicker x:Name="LockScreenPrimaryColorPicker" ColorChanged="LockScreenPrimaryColorPicker_ColorChanged" IsAlphaEnabled="False" IsMoreButtonVisible="False" />
+                                <TextBlock Text="Kolor dodatkowy" FontSize="12" FontWeight="SemiBold" />
+                                <controls:ColorPicker x:Name="LockScreenSecondaryColorPicker" ColorChanged="LockScreenSecondaryColorPicker_ColorChanged" IsAlphaEnabled="False" IsMoreButtonVisible="False" />
                             </StackPanel>
 
-                            <preview:LedStripPreviewControl x:Name="LockScreenPreviewControl"
-                                                            HorizontalAlignment="Center"
-                                                            Margin="0,8,0,4" />
+                            <preview:LedStripPreviewControl x:Name="LockScreenPreviewControl" HorizontalAlignment="Center" Margin="0,4,0,0" />
                         </StackPanel>
-                    </StackPanel>
-                </Border>
-                <Border x:Name="BezczynnoscCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
 
-                            <StackPanel Grid.Column="0"
-                                        Spacing="4">
-                                <TextBlock Text="Bezczynność"
-                                           Style="{StaticResource SectionHeaderTextStyle}" />
-                                <TextBlock Text="Efekt lub preset WLED wywoływany po okresie braku aktywności ustawionym powyżej."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                            </StackPanel>
+            <toolkit:SettingsExpander Header="Bezczynność"
+                                      Description="Efekt lub preset WLED wywoływany po okresie braku aktywności."
+                                      IsExpanded="False">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE708;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <ToggleSwitch x:Name="IdleAmbientToggle"
+                              OnContent="Włączony"
+                              OffContent="Wyłączony"
+                              MinWidth="0"
+                              Toggled="IdleAmbientToggle_Toggled" />
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
+                        <StackPanel x:Name="IdleAmbientPanel" Spacing="12">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="16">
+                                    <RadioButton x:Name="IdleModeEffectRadio" Content="Efekt WLED" GroupName="IdleAmbientMode" Checked="IdleModeEffectRadio_Checked" />
+                                    <RadioButton x:Name="IdleModePresetRadio" Content="Preset WLED" GroupName="IdleAmbientMode" Checked="IdleModePresetRadio_Checked" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Style="{StaticResource MaterialTonalButtonStyle}" Content="Odśwież presety WLED" Click="RefreshPresetsButton_Click" />
+                            </Grid>
 
-                            <ToggleSwitch x:Name="IdleAmbientToggle"
-                                          Grid.Column="1"
-                                          VerticalAlignment="Center"
-                                          OnContent="Włączony"
-                                          OffContent="Wyłączony"
-                                          Toggled="IdleAmbientToggle_Toggled" />
-                        </Grid>
-
-                        <StackPanel x:Name="IdleAmbientPanel"
-                                    Spacing="12">
-
-                            <StackPanel Orientation="Horizontal" Spacing="16">
-                                <RadioButton x:Name="IdleModeEffectRadio"
-                                             Content="Efekt WLED"
-                                             GroupName="IdleAmbientMode"
-                                             Checked="IdleModeEffectRadio_Checked" />
-                                <RadioButton x:Name="IdleModePresetRadio"
-                                             Content="Preset WLED"
-                                             GroupName="IdleAmbientMode"
-                                             Checked="IdleModePresetRadio_Checked" />
-                            </StackPanel>
-
-                            <StackPanel x:Name="IdlePresetPanel" Spacing="8" Visibility="Collapsed">
-                                <TextBlock Text="Preset WLED" FontWeight="SemiBold" />
+                            <StackPanel x:Name="IdlePresetPanel" Spacing="6" Visibility="Collapsed">
                                 <ComboBox x:Name="IdlePresetComboBox"
+                                          Header="Preset WLED"
                                           HorizontalAlignment="Stretch"
                                           PlaceholderText="Wybierz preset lub playlistę"
                                           ItemsSource="{x:Bind LoadedPresets}"
                                           DisplayMemberPath="DisplayLabel"
                                           SelectionChanged="IdlePresetComboBox_SelectionChanged" />
-                                <TextBlock Text="Lista wczytywana automatycznie z urządzenia WLED. Użyj przycisku „Odśwież presety WLED” powyżej, jeśli dodałeś nowy preset w aplikacji webowej."
-                                           Style="{StaticResource SectionSubTextStyle}"
-                                           TextWrapping="Wrap" />
                             </StackPanel>
 
-                            <StackPanel x:Name="IdleEffectPanel" Spacing="12">
-                                <TextBlock Text="Efekt"
-                                           FontWeight="SemiBold" />
-                                <ComboBox x:Name="IdleEffectComboBox"
-                                          HorizontalAlignment="Stretch"
-                                          PlaceholderText="Wybierz efekt"
-                                          Style="{StaticResource SettingsComboBoxStyle}"
-                                          SelectionChanged="IdleEffectComboBox_SelectionChanged" />
-                                <TextBlock Text="Animacja lub kolor wyświetlany podczas bezczynności."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-
-                                <TextBlock Text="Paleta kolorów"
-                                           FontWeight="SemiBold" />
-                                <ComboBox x:Name="IdlePaletteComboBox"
-                                          HorizontalAlignment="Stretch"
-                                          PlaceholderText="Wybierz paletę"
-                                          Style="{StaticResource SettingsComboBoxStyle}"
-                                          SelectionChanged="IdlePaletteComboBox_SelectionChanged" />
-                                <TextBlock Text="Zestaw kolorów używany przez efekty gradientowe (ignorowane przez efekty jednokolorowe)."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Szybkość animacji"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock x:Name="IdleSpeedValueText"
-                                               Grid.Column="1"
-                                               VerticalAlignment="Center"
-                                               Text="128" />
+                            <StackPanel x:Name="IdleEffectPanel" Spacing="10">
+                                <ComboBox x:Name="IdleEffectComboBox" Header="Efekt" HorizontalAlignment="Stretch" PlaceholderText="Wybierz efekt" Style="{StaticResource SettingsComboBoxStyle}" SelectionChanged="IdleEffectComboBox_SelectionChanged" />
+                                <ComboBox x:Name="IdlePaletteComboBox" Header="Paleta kolorów" HorizontalAlignment="Stretch" PlaceholderText="Wybierz paletę" Style="{StaticResource SettingsComboBoxStyle}" SelectionChanged="IdlePaletteComboBox_SelectionChanged" />
+                                <Grid>
+                                    <TextBlock Text="Szybkość animacji" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="IdleSpeedValueText" HorizontalAlignment="Right" FontSize="12" Text="128" />
                                 </Grid>
-                                <Slider x:Name="IdleSpeedSlider"
-                                        Minimum="0"
-                                        Maximum="255"
-                                        ValueChanged="IdleSpeedSlider_ValueChanged" />
-                                <TextBlock Text="Jak szybko zmienia się animacja efektu (0 = bardzo wolno, 255 = bardzo szybko)."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Intensywność"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock x:Name="IdleIntensityValueText"
-                                               Grid.Column="1"
-                                               VerticalAlignment="Center"
-                                               Text="128" />
+                                <Slider x:Name="IdleSpeedSlider" Minimum="0" Maximum="255" ValueChanged="IdleSpeedSlider_ValueChanged" />
+                                <Grid>
+                                    <TextBlock Text="Intensywność" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="IdleIntensityValueText" HorizontalAlignment="Right" FontSize="12" Text="128" />
                                 </Grid>
-                                <Slider x:Name="IdleIntensitySlider"
-                                        Minimum="0"
-                                        Maximum="255"
-                                        ValueChanged="IdleIntensitySlider_ValueChanged" />
-                                <TextBlock Text="Nasycenie/wyrazistość efektu - znaczenie zależy od wybranego efektu."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Jasność"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
-                                    <TextBlock x:Name="IdleBrightnessValueText"
-                                               Grid.Column="1"
-                                               VerticalAlignment="Center"
-                                               Text="128" />
+                                <Slider x:Name="IdleIntensitySlider" Minimum="0" Maximum="255" ValueChanged="IdleIntensitySlider_ValueChanged" />
+                                <Grid>
+                                    <TextBlock Text="Jasność" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="IdleBrightnessValueText" HorizontalAlignment="Right" FontSize="12" Text="128" />
                                 </Grid>
-                                <Slider x:Name="IdleBrightnessSlider"
-                                        Minimum="1"
-                                        Maximum="255"
-                                        ValueChanged="IdleBrightnessSlider_ValueChanged" />
-                                <TextBlock Text="Ogólna jasność diod podczas bezczynności."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-
-                                <TextBlock Text="Kolor podstawowy"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Text="Główny kolor używany przez efekt (dla efektów jednokolorowych to jedyny używany kolor)."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                                <controls:ColorPicker x:Name="IdlePrimaryColorPicker"
-                                                      ColorChanged="IdlePrimaryColorPicker_ColorChanged"
-                                                      IsAlphaEnabled="False"
-                                                      IsMoreButtonVisible="False" />
-
-                                <TextBlock Text="Kolor dodatkowy"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Text="Drugi kolor używany w efektach dwukolorowych/gradientowych. Ignorowany przez wiele efektów jednokolorowych."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                                <controls:ColorPicker x:Name="IdleSecondaryColorPicker"
-                                                      ColorChanged="IdleSecondaryColorPicker_ColorChanged"
-                                                      IsAlphaEnabled="False"
-                                                      IsMoreButtonVisible="False" />
+                                <Slider x:Name="IdleBrightnessSlider" Minimum="1" Maximum="255" ValueChanged="IdleBrightnessSlider_ValueChanged" />
+                                <TextBlock Text="Kolor podstawowy" FontSize="12" FontWeight="SemiBold" />
+                                <controls:ColorPicker x:Name="IdlePrimaryColorPicker" ColorChanged="IdlePrimaryColorPicker_ColorChanged" IsAlphaEnabled="False" IsMoreButtonVisible="False" />
+                                <TextBlock Text="Kolor dodatkowy" FontSize="12" FontWeight="SemiBold" />
+                                <controls:ColorPicker x:Name="IdleSecondaryColorPicker" ColorChanged="IdleSecondaryColorPicker_ColorChanged" IsAlphaEnabled="False" IsMoreButtonVisible="False" />
                             </StackPanel>
 
-                            <preview:LedStripPreviewControl x:Name="IdlePreviewControl"
-                                                            HorizontalAlignment="Center"
-                                                            Margin="0,8,0,4" />
+                            <preview:LedStripPreviewControl x:Name="IdlePreviewControl" HorizontalAlignment="Center" Margin="0,4,0,0" />
                         </StackPanel>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
+
         </StackPanel>
     </ScrollViewer>
-
 </Page>

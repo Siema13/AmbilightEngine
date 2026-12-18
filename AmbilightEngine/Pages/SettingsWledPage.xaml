@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:preview="using:AmbilightEngine.Controls"
     xmlns:hw="using:AmbilightEngine.Core.Hardware"
     Background="{ThemeResource M3SurfaceContainerBrush}">
@@ -11,389 +12,243 @@
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollMode="Auto"
                   VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="24,20,24,28"
-                    Spacing="16"
-                    MaxWidth="1440"
+        <StackPanel Padding="28,20,28,32"
+                    Spacing="8"
+                    MaxWidth="960"
                     HorizontalAlignment="Stretch">
-            <preview:PageHeaderWithLayout
-                Title="Urządzenia i integracje"
-                Subtitle="Kontroler WLED (mDNS, diagnostyka), zdalne sterowanie Web / telefon oraz Home Assistant (MQTT)."
-                CardHost="{x:Bind CardHost}" />
 
-            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" MaxColumns="2" />
+            <StackPanel Spacing="4" Margin="0,0,0,12">
+                <TextBlock Text="Urządzenia i integracje"
+                           Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="Kontroler WLED (mDNS, diagnostyka), zdalne sterowanie Web / telefon oraz Home Assistant (MQTT)."
+                           Style="{StaticResource SectionSubTextStyle}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
 
-            <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
-                <Border x:Name="PolaczenieZUrzadzeniemWLEDCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Połączenie i wykrywanie (mDNS)"
-                                       Style="{StaticResource SectionHeaderTextStyle}" />
-                            <TextBlock Text="Wykryj kontrolery WLED automatycznie w sieci LAN lub wpisz adres IP."
-                                       Style="{StaticResource SectionSubTextStyle}" />
+            <TextBlock Text="Główny kontroler WLED"
+                       Style="{StaticResource BodyStrongTextBlockStyle}"
+                       Margin="0,4,0,2" />
+
+            <toolkit:SettingsCard Header="Adres IP kontrolera"
+                                  Description="Adres IP głównego sterownika WLED w sieci lokalnej.">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE839;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <TextBox x:Name="IpAddressBox"
+                         Width="190"
+                         FontFamily="Consolas"
+                         Style="{StaticResource SettingsTextBoxStyle}"
+                         PlaceholderText="np. 192.168.1.38"
+                         TextChanged="IpAddressBox_TextChanged" />
+            </toolkit:SettingsCard>
+
+            <toolkit:SettingsExpander Header="Wykrywanie w sieci (mDNS _wled._tcp)"
+                                      Description="Automatycznie wyszukaj sterowniki WLED w sieci lokalnej."
+                                      IsExpanded="False">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE721;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <controls:ProgressRing x:Name="DiscoverProgressRing" Width="18" Height="18" IsActive="False" Visibility="Collapsed" />
+                    <Button x:Name="TestWledConnectionButton" Content="Testuj" Click="TestWledConnectionButton_Click" Style="{StaticResource AccentButtonStyle}" />
+                    <Button x:Name="DiscoverWledButton" Content="Wykryj WLED" Click="DiscoverWledButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
+                </StackPanel>
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Name="DiscoveryStatusText"
+                                       Style="{StaticResource SectionSubTextStyle}"
+                                       Text="Kliknij „Wykryj WLED”, aby przeskanować sieć lokalną."
+                                       TextWrapping="Wrap" />
+                            <ListView x:Name="DiscoveredWledListView"
+                                      Visibility="Collapsed"
+                                      SelectionMode="Single"
+                                      MaxHeight="220"
+                                      SelectionChanged="DiscoveredWledListView_SelectionChanged">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="hw:WledDiscoveredDevice">
+                                        <Border Margin="0,2" Padding="10,8" CornerRadius="8"
+                                                Background="{ThemeResource M3InnerTileBrush}"
+                                                BorderBrush="{ThemeResource M3CardBorderBrush}"
+                                                BorderThickness="1">
+                                            <Grid ColumnSpacing="8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Text="{x:Bind DisplayTitle}" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{x:Bind DisplayDetails}" Style="{StaticResource CaptionTextStyle}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="Wybierz" FontSize="11" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" Foreground="{ThemeResource M3SuccessBrush}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
                         </StackPanel>
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
 
-                        <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
-
-                        <!-- Wiersz ustawień: etykieta po lewej, pole IP po prawej -->
-                        <Grid ColumnSpacing="12">
+            <toolkit:SettingsExpander Header="Diagnostyka WLED"
+                                      Description="Odczyt statusu, firmware, zasilania, jasności i liczby diod."
+                                      IsExpanded="True">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE9D9;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <Button x:Name="RefreshWledDiagnosticsButton"
+                        Content="Odśwież"
+                        Click="RefreshWledDiagnosticsButton_Click"
+                        Style="{StaticResource MaterialTonalButtonStyle}" />
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
+                        <Grid ColumnSpacing="8" RowSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Adres IP kontrolera"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
-                            <TextBox x:Name="IpAddressBox"
-                                     Grid.Column="1"
-                                     Width="180"
-                                     FontFamily="Consolas"
-                                     Style="{StaticResource SettingsTextBoxStyle}"
-                                     PlaceholderText="np. 192.168.1.38"
-                                     TextChanged="IpAddressBox_TextChanged" />
-                        </Grid>
-
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button x:Name="TestWledConnectionButton"
-                                    Content="Testuj połączenie"
-                                    Click="TestWledConnectionButton_Click"
-                                    Style="{StaticResource AccentButtonStyle}" />
-
-                            <Button x:Name="DiscoverWledButton"
-                                    Content="Wykryj WLED w sieci"
-                                    Click="DiscoverWledButton_Click"
-                                    Style="{StaticResource MaterialTonalButtonStyle}" />
-
-                            <controls:ProgressRing x:Name="DiscoverProgressRing"
-                                                   Width="20"
-                                                   Height="20"
-                                                   IsActive="False"
-                                                   Visibility="Collapsed"
-                                                   VerticalAlignment="Center" />
-                        </StackPanel>
-
-                        <TextBlock x:Name="DiscoveryStatusText"
-                                   Style="{StaticResource SectionSubTextStyle}"
-                                   Visibility="Collapsed" />
-
-                        <ListView x:Name="DiscoveredWledListView"
-                                  Visibility="Collapsed"
-                                  SelectionMode="Single"
-                                  MaxHeight="220"
-                                  SelectionChanged="DiscoveredWledListView_SelectionChanged">
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="hw:WledDiscoveredDevice">
-                                    <Border Margin="0,2"
-                                            Padding="10,8"
-                                            CornerRadius="8"
-                                            Background="{ThemeResource M3InnerTileBrush}"
-                                            BorderBrush="{ThemeResource M3CardBorderBrush}"
-                                            BorderThickness="1">
-                                        <Grid ColumnSpacing="8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Spacing="2">
-                                                <TextBlock Text="{x:Bind DisplayTitle}"
-                                                           FontSize="12"
-                                                           FontWeight="SemiBold" />
-                                                <TextBlock Text="{x:Bind DisplayDetails}"
-                                                           Style="{StaticResource CaptionTextStyle}" />
-                                            </StackPanel>
-                                            <Border Grid.Column="1"
-                                                    CornerRadius="6"
-                                                    Padding="8,3"
-                                                    Background="{ThemeResource M3SuccessContainerBrush}"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="Wybierz"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="{ThemeResource M3SuccessBrush}" />
-                                            </Border>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </StackPanel>
-                </Border>
-
-                <Border x:Name="DiagnostykaWLEDCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="Diagnostyka WLED"
-                                           Style="{StaticResource SectionHeaderTextStyle}" />
-                                <TextBlock Text="Odczyt parametrów kontrolera w czasie rzeczywistym."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                            </StackPanel>
-                            <Button Grid.Column="1"
-                                    x:Name="RefreshWledDiagnosticsButton"
-                                    Content="Odśwież"
-                                    Click="RefreshWledDiagnosticsButton_Click"
-                                    Style="{StaticResource MaterialTonalButtonStyle}"
-                                    VerticalAlignment="Center" />
-                        </Grid>
-
-                        <Grid ColumnSpacing="10" RowSpacing="10">
-                            <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-
                             <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
-                                    <TextBlock Text="Status połączenia" Style="{StaticResource CaptionTextStyle}" />
+                                    <TextBlock Text="Status" Style="{StaticResource CaptionTextStyle}" />
                                     <TextBlock x:Name="WledDiagnosticStatusText" Text="Brak danych" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
-
                             <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Urządzenie" Style="{StaticResource CaptionTextStyle}" />
                                     <TextBlock x:Name="WledDeviceNameText" Text="-" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Border>
-
-                            <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource MetricTileBorderStyle}">
+                            <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Firmware" Style="{StaticResource CaptionTextStyle}" />
                                     <TextBlock x:Name="WledVersionText" Text="-" FontSize="12" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Border>
-
-                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MetricTileBorderStyle}">
+                            <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Zasilanie" Style="{StaticResource CaptionTextStyle}" />
                                     <TextBlock x:Name="WledPowerStateText" Text="-" FontSize="12" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Border>
-
-                            <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource MetricTileBorderStyle}">
+                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Jasność WLED" Style="{StaticResource CaptionTextStyle}" />
                                     <TextBlock x:Name="WledBrightnessText" Text="-" FontSize="12" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Border>
-
-                            <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource MetricTileBorderStyle}">
+                            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource MetricTileBorderStyle}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="Liczba LED" Style="{StaticResource CaptionTextStyle}" />
                                     <TextBlock x:Name="WledLedMatchText" Text="-" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
                         </Grid>
-                    </StackPanel>
-                </Border>
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
 
-                <Border x:Name="WebControlCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="10">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="Zdalne sterowanie Web (Wi-Fi / Telefon / APK)" Style="{StaticResource SectionHeaderTextStyle}" />
-                                <TextBlock Text="Steruj trybami, obrazem, audio i efektami z przeglądarki lub aplikacji Android."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                            </StackPanel>
-                            <ToggleSwitch x:Name="WebControlEnabledSwitch"
-                                          Grid.Column="1"
-                                          OnContent="Włączone"
-                                          OffContent="Wyłączone"
-                                          MinWidth="0"
-                                          Toggled="WebControlSwitch_Toggled" />
-                        </Grid>
+            <TextBlock Text="Zdalne sterowanie i integracje"
+                       Style="{StaticResource BodyStrongTextBlockStyle}"
+                       Margin="0,16,0,2" />
 
-                        <preview:WrapPanel HorizontalSpacing="12" VerticalSpacing="10">
-                            <ToggleSwitch x:Name="WebControlLanSwitch"
-                                          Header="Dostęp z sieci Wi-Fi (LAN)"
-                                          OnContent="Wszystkie urządzenia"
-                                          OffContent="Tylko ten PC"
-                                          Toggled="WebControlSwitch_Toggled" />
+            <toolkit:SettingsExpander Header="Zdalne sterowanie Web (Wi-Fi / Telefon / APK)"
+                                      Description="Steruj trybami, obrazem, audio i efektami z przeglądarki lub aplikacji Android."
+                                      IsExpanded="True">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE8EA;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <ToggleSwitch x:Name="WebControlEnabledSwitch"
+                              OnContent="Włączone"
+                              OffContent="Wyłączone"
+                              MinWidth="0"
+                              Toggled="WebControlSwitch_Toggled" />
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard Header="Dostęp z sieci Wi-Fi (LAN)" Description="Udostępnij panel dla telefonów i tabletów w sieci lokalnej.">
+                        <ToggleSwitch x:Name="WebControlLanSwitch"
+                                      OnContent="Wszystkie"
+                                      OffContent="Tylko PC"
+                                      MinWidth="0"
+                                      Toggled="WebControlSwitch_Toggled" />
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="Port serwera Web" Description="Domyślnie 8765.">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                             <controls:NumberBox x:Name="WebControlPortBox"
-                                                Header="Port"
-                                                Minimum="1024"
-                                                Maximum="65535"
-                                                Value="8765"
-                                                SpinButtonPlacementMode="Compact"
-                                                Width="120"
+                                                Minimum="1024" Maximum="65535" Value="8765"
+                                                SpinButtonPlacementMode="Compact" Width="120"
                                                 ValueChanged="WebControlPortBox_ValueChanged" />
                             <Button Content="Otwórz Web UI"
                                     Style="{StaticResource MaterialTonalButtonStyle}"
-                                    VerticalAlignment="Bottom"
                                     Click="OpenWebUiButton_Click" />
-                        </preview:WrapPanel>
-
+                        </StackPanel>
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard ContentAlignment="Left">
                         <TextBlock x:Name="WebControlUrlsText"
                                    Style="{StaticResource SectionSubTextStyle}"
                                    IsTextSelectionEnabled="True"
                                    TextWrapping="Wrap" />
-                    </StackPanel>
-                </Border>
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
 
-                <Border x:Name="MqttIntegrationCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="MQTT / Home Assistant" Style="{StaticResource SectionHeaderTextStyle}" />
-                            <TextBlock Text="Integracja z lokalnym brokerem MQTT oraz automatyczne wykrywanie encji (Light + Select profili)."
-                                       Style="{StaticResource SectionSubTextStyle}"
-                                       TextWrapping="Wrap" />
+            <toolkit:SettingsExpander Header="MQTT / Home Assistant"
+                                      Description="Integracja z lokalnym brokerem MQTT oraz automatyczne wykrywanie encji."
+                                      IsExpanded="False">
+                <toolkit:SettingsExpander.HeaderIcon>
+                    <FontIcon Glyph="&#xE80F;" />
+                </toolkit:SettingsExpander.HeaderIcon>
+                <CheckBox x:Name="MqttEnabledCheckBox"
+                          Content=""
+                          MinWidth="0"
+                          Checked="MqttEnabledCheckBox_Checked"
+                          Unchecked="MqttEnabledCheckBox_Unchecked" />
+                <toolkit:SettingsExpander.Items>
+                    <toolkit:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
+                        <controls:InfoBar x:Name="MqttInfoBar" IsOpen="False" IsClosable="True" Severity="Informational" Title="MQTT" Message="Gotowe do konfiguracji." />
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="Host i port brokera">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox x:Name="MqttHostBox" Width="160" FontFamily="Consolas" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="MqttHostBox_TextChanged" PlaceholderText="192.168.1.10" />
+                            <controls:NumberBox x:Name="MqttPortBox" Width="110" Minimum="1" Maximum="65535" SpinButtonPlacementMode="Compact" ValueChanged="MqttPortBox_ValueChanged" />
                         </StackPanel>
-
-                        <controls:InfoBar x:Name="MqttInfoBar"
-                                          IsOpen="False"
-                                          IsClosable="True"
-                                          Severity="Informational"
-                                          Title="MQTT"
-                                          Message="Gotowe do konfiguracji." />
-
-                        <Grid ColumnSpacing="16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="Obsługa MQTT" FontSize="12" FontWeight="SemiBold" />
-                                <TextBlock Text="Łączy Ambilight Engine z lokalnym brokerem (np. Mosquitto)."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                            </StackPanel>
-                            <CheckBox x:Name="MqttEnabledCheckBox"
-                                      Grid.Column="1"
-                                      Content=""
-                                      MinWidth="0"
-                                      VerticalAlignment="Center"
-                                      Checked="MqttEnabledCheckBox_Checked"
-                                      Unchecked="MqttEnabledCheckBox_Unchecked" />
-                        </Grid>
-
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="Host i port brokera" FontSize="12" FontWeight="SemiBold" />
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="120" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="MqttHostBox"
-                                         FontFamily="Consolas"
-                                         Style="{StaticResource SettingsTextBoxStyle}"
-                                         TextChanged="MqttHostBox_TextChanged"
-                                         PlaceholderText="192.168.1.10" />
-                                <controls:NumberBox x:Name="MqttPortBox"
-                                                    Grid.Column="1"
-                                                    Minimum="1"
-                                                    Maximum="65535"
-                                                    SpinButtonPlacementMode="Compact"
-                                                    ValueChanged="MqttPortBox_ValueChanged" />
-                            </Grid>
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="Client ID i Topic prefix">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox x:Name="MqttClientIdBox" Width="140" FontFamily="Consolas" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="MqttClientIdBox_TextChanged" PlaceholderText="AmbilightEngine" />
+                            <TextBox x:Name="MqttTopicPrefixBox" Width="130" FontFamily="Consolas" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="MqttTopicPrefixBox_TextChanged" PlaceholderText="ambilight" />
                         </StackPanel>
-
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="Client ID / Topic prefix" FontSize="12" FontWeight="SemiBold" />
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="MqttClientIdBox"
-                                         FontFamily="Consolas"
-                                         Style="{StaticResource SettingsTextBoxStyle}"
-                                         TextChanged="MqttClientIdBox_TextChanged"
-                                         PlaceholderText="AmbilightEngine" />
-                                <TextBox x:Name="MqttTopicPrefixBox"
-                                         Grid.Column="1"
-                                         FontFamily="Consolas"
-                                         Style="{StaticResource SettingsTextBoxStyle}"
-                                         TextChanged="MqttTopicPrefixBox_TextChanged"
-                                         PlaceholderText="ambilight" />
-                            </Grid>
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="Home Assistant MQTT Discovery" Description="Prefix Discovery (domyślnie: homeassistant).">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox x:Name="MqttDiscoveryPrefixBox" Width="140" FontFamily="Consolas" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="MqttDiscoveryPrefixBox_TextChanged" PlaceholderText="homeassistant" />
+                            <CheckBox x:Name="MqttDiscoveryEnabledCheckBox" Content="" MinWidth="0" Checked="MqttDiscoveryEnabledCheckBox_Changed" Unchecked="MqttDiscoveryEnabledCheckBox_Changed" />
                         </StackPanel>
-
-                        <StackPanel Spacing="6">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Text="Home Assistant MQTT Discovery" FontSize="12" FontWeight="SemiBold" />
-                                    <TextBlock Text="Prefix Discovery (domyślnie: homeassistant)."
-                                               Style="{StaticResource SectionSubTextStyle}" />
-                                </StackPanel>
-                                <CheckBox x:Name="MqttDiscoveryEnabledCheckBox"
-                                          Grid.Column="1"
-                                          Content=""
-                                          MinWidth="0"
-                                          VerticalAlignment="Center"
-                                          Checked="MqttDiscoveryEnabledCheckBox_Changed"
-                                          Unchecked="MqttDiscoveryEnabledCheckBox_Changed" />
-                            </Grid>
-                            <TextBox x:Name="MqttDiscoveryPrefixBox"
-                                     FontFamily="Consolas"
-                                     Style="{StaticResource SettingsTextBoxStyle}"
-                                     TextChanged="MqttDiscoveryPrefixBox_TextChanged"
-                                     PlaceholderText="homeassistant" />
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="Logowanie do brokera (opcjonalne)">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox x:Name="MqttUsernameBox" Width="130" Style="{StaticResource SettingsTextBoxStyle}" PlaceholderText="Login" TextChanged="MqttUsernameBox_TextChanged" />
+                            <PasswordBox x:Name="MqttPasswordBox" Width="130" Style="{StaticResource SettingsPasswordBoxStyle}" PlaceholderText="Hasło" PasswordChanged="MqttPasswordBox_PasswordChanged" />
                         </StackPanel>
-
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="Logowanie do brokera (opcjonalne)" FontSize="12" FontWeight="SemiBold" />
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="MqttUsernameBox"
-                                         Style="{StaticResource SettingsTextBoxStyle}"
-                                         PlaceholderText="Login"
-                                         TextChanged="MqttUsernameBox_TextChanged" />
-                                <PasswordBox x:Name="MqttPasswordBox"
-                                             Grid.Column="1"
-                                             Style="{StaticResource SettingsPasswordBoxStyle}"
-                                             PlaceholderText="Hasło"
-                                             PasswordChanged="MqttPasswordBox_PasswordChanged" />
-                            </Grid>
-                        </StackPanel>
-
-                        <Grid ColumnSpacing="16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Publikuj statusy z flagą retain" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <CheckBox x:Name="MqttRetainStatusCheckBox"
-                                      Grid.Column="1"
-                                      Content=""
-                                      MinWidth="0"
-                                      VerticalAlignment="Center"
-                                      Checked="MqttRetainStatusCheckBox_Checked"
-                                      Unchecked="MqttRetainStatusCheckBox_Unchecked" />
-                        </Grid>
-
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard Header="Publikuj statusy z flagą retain">
+                        <CheckBox x:Name="MqttRetainStatusCheckBox" Content="" MinWidth="0" Checked="MqttRetainStatusCheckBox_Checked" Unchecked="MqttRetainStatusCheckBox_Unchecked" />
+                    </toolkit:SettingsCard>
+                    <toolkit:SettingsCard ContentAlignment="Left">
                         <preview:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
-                            <Button x:Name="ApplyMqttButton"
-                                    Content="Zapisz i połącz"
-                                    Click="ApplyMqttButton_Click"
-                                    Style="{StaticResource AccentButtonStyle}" />
-                            <Button x:Name="RepublishDiscoveryButton"
-                                    Content="Wyślij Discovery"
-                                    Click="RepublishDiscoveryButton_Click"
-                                    Style="{StaticResource MaterialTonalButtonStyle}" />
+                            <Button x:Name="ApplyMqttButton" Content="Zapisz i połącz" Click="ApplyMqttButton_Click" Style="{StaticResource AccentButtonStyle}" />
+                            <Button x:Name="RepublishDiscoveryButton" Content="Wyślij Discovery" Click="RepublishDiscoveryButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
                         </preview:WrapPanel>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
+                    </toolkit:SettingsCard>
+                </toolkit:SettingsExpander.Items>
+            </toolkit:SettingsExpander>
+
         </StackPanel>
     </ScrollViewer>
-
 </Page>

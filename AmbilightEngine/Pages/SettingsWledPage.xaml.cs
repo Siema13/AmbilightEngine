@@ -16,41 +16,12 @@ namespace AmbilightEngine.Pages
         private MainWindow? mainWindow;
         private CancellationTokenSource? discoveryCts;
         private bool isLoading;
-        private bool cardLayoutAttached;
 
         public SettingsWledPage()
         {
             InitializeComponent();
-            Loaded += (_, _) => AttachCardLayout();
             Loaded += SettingsWledPage_Loaded;
             Unloaded += SettingsWledPage_Unloaded;
-        }
-
-        // Karty tej strony są przestawialne i mają zmienianą wielkość (RearrangeableCardHost).
-        // Układ zapisuje się osobno dla każdej strony pod kluczem "SettingsWled".
-        private void AttachCardLayout()
-        {
-            if (cardLayoutAttached)
-            {
-                return;
-            }
-
-            MainWindow? window = (Application.Current as App)?.MainAppWindow;
-            if (window is null)
-            {
-                return;
-            }
-
-            cardLayoutAttached = true;
-
-            AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
-                CardHost,
-                "SettingsIntegrations",
-                window,
-                (nameof(PolaczenieZUrzadzeniemWLEDCard), PolaczenieZUrzadzeniemWLEDCard, 1),
-                (nameof(DiagnostykaWLEDCard), DiagnostykaWLEDCard, 1),
-                (nameof(WebControlCard), WebControlCard, 2),
-                (nameof(MqttIntegrationCard), MqttIntegrationCard, 2));
         }
 
         private void SettingsWledPage_Loaded(object sender, RoutedEventArgs e)

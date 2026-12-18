@@ -12,32 +12,12 @@ namespace AmbilightEngine.Pages
         private MainWindow? mainWindow;
         private AmbilightSettings? settings;
         private bool isInitializing = true;
-        private bool cardLayoutAttached;
         private List<MonitorInfoItem> loadedMonitors = new();
 
         public SettingsEnginePage()
         {
             InitializeComponent();
-            Loaded += (_, _) => AttachCardLayout();
             Loaded += SettingsEnginePage_Loaded;
-        }
-
-        private void AttachCardLayout()
-        {
-            if (cardLayoutAttached) return;
-
-            MainWindow? window = (Application.Current as App)?.MainAppWindow;
-            if (window is null) return;
-
-            cardLayoutAttached = true;
-
-            AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
-                CardHost,
-                "SettingsEngine",
-                window,
-                (nameof(PrzechwytywanieSilnikaCard), PrzechwytywanieSilnikaCard, 2),
-                (nameof(HdrCard), HdrCard, 1),
-                (nameof(WatchdogCard), WatchdogCard, 1));
         }
 
         private void SettingsEnginePage_Loaded(object sender, RoutedEventArgs e)
@@ -70,7 +50,7 @@ namespace AmbilightEngine.Pages
                     _ => 4
                 };
 
-                CaptureDiagnosticsText.Text = $"Potok przechwytywania: {mainWindow.EngineHost.CaptureDiagnosticsSummary}";
+                CaptureDiagnosticsText.Text = mainWindow.EngineHost.CaptureDiagnosticsSummary;
 
                 AutoMonitorCheckBox.IsChecked = settings.AutoStartWithDefaultMonitor;
                 RefreshMonitorsList();
@@ -124,7 +104,7 @@ namespace AmbilightEngine.Pages
 
             if (mainWindow is not null)
             {
-                CaptureDiagnosticsText.Text = $"Potok przechwytywania: {mainWindow.EngineHost.CaptureDiagnosticsSummary}";
+                CaptureDiagnosticsText.Text = mainWindow.EngineHost.CaptureDiagnosticsSummary;
                 mainWindow.RefreshSidebarWledInfo();
             }
         }
@@ -146,7 +126,7 @@ namespace AmbilightEngine.Pages
 
             if (mainWindow is not null)
             {
-                CaptureDiagnosticsText.Text = $"Potok przechwytywania: {mainWindow.EngineHost.CaptureDiagnosticsSummary}";
+                CaptureDiagnosticsText.Text = mainWindow.EngineHost.CaptureDiagnosticsSummary;
                 mainWindow.RefreshSidebarWledInfo();
             }
         }

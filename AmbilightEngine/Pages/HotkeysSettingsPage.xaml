@@ -3,305 +3,138 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:models="using:AmbilightEngine.Core.Models"
-    xmlns:preview="using:AmbilightEngine.Controls"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     Background="{ThemeResource M3SurfaceContainerBrush}">
 
-    <Grid Background="{ThemeResource M3SurfaceContainerBrush}">
-        <ScrollViewer HorizontalScrollMode="Disabled"
+    <ScrollViewer HorizontalScrollMode="Disabled"
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollMode="Auto"
                   VerticalScrollBarVisibility="Auto">
-            <StackPanel Padding="24,20,24,28"
-                    Spacing="16"
-                    MaxWidth="1440"
+        <StackPanel Padding="28,20,28,32"
+                    Spacing="8"
+                    MaxWidth="960"
                     HorizontalAlignment="Stretch">
-                <preview:PageHeaderWithLayout
-                    Title="Skróty klawiszowe"
-                    Subtitle="Przypisz skróty działające globalnie, także gdy okno aplikacji nie ma fokusu. Domyślnie żadna akcja nie ma przypisanego skrótu."
-                    CardHost="{x:Bind CardHost}" />
-                <InfoBar x:Name="ConflictInfoBar"
-                         IsOpen="False"
-                         IsClosable="True"
-                         Severity="Warning"
-                         Title="Nie można przypisać skrótu"
-                         Margin="0,0,0,4" />
-                <!-- Szerokość ograniczona do 2 kolumn kart: wiersze skrótów (opis + pole + przycisk) potrzebują miejsca. -->
-                <preview:RearrangeableCardHost x:Name="CardHost" HorizontalAlignment="Stretch" ShowEditBar="False" MaxColumns="2" />
-                <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
-                    <Border x:Name="SterowanieAmbilightCard" Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="14">
-                            <TextBlock Text="Sterowanie Ambilight"
-                                   Style="{StaticResource SectionHeaderTextStyle}" />
 
-                            <TextBlock Text="Kliknij pole skrótu, a następnie naciśnij kombinację z Ctrl, Alt, Shift lub Win. Escape anuluje edycję. Backspace albo Delete usuwa przypisanie."
-                                   Style="{StaticResource SectionSubTextStyle}"
-                                   TextWrapping="Wrap" />
-
-                            <Grid ColumnSpacing="16"
-                              RowSpacing="16">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="220" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-
-                                <StackPanel Grid.Row="0"
-                                        Grid.Column="0"
-                                        VerticalAlignment="Center"
-                                        Spacing="2">
-                                    <TextBlock Text="Włącz / wyłącz Video Sync"
-                                           FontWeight="SemiBold" />
-                                    <TextBlock Text="Rozpoczyna albo zatrzymuje przechwytywanie ekranu."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                                </StackPanel>
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="ToggleEngineHotkeyButton"
-                                    Grid.Row="0"
-                                    Grid.Column="1"
-                                    Tag="engine.toggle"
-                                    HorizontalAlignment="Stretch"
-                                    Content="Brak"
-                                    Click="HotkeyCaptureButton_Click" />
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" Grid.Row="0"
-                                    Grid.Column="2"
-                                    Tag="engine.toggle"
-                                    Content="Wyczyść"
-                                    Click="ClearHotkeyButton_Click" />
-
-                                <StackPanel Grid.Row="1"
-                                        Grid.Column="0"
-                                        VerticalAlignment="Center"
-                                        Spacing="2">
-                                    <TextBlock Text="Przełącz tryb wyświetlania"
-                                           FontWeight="SemiBold" />
-                                    <TextBlock Text="Kolejność: Video Sync → Static Color → WLED Effects."
-                                           Style="{StaticResource SectionSubTextStyle}" />
-                                </StackPanel>
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="CycleModeHotkeyButton"
-                                    Grid.Row="1"
-                                    Grid.Column="1"
-                                    Tag="mode.cycle"
-                                    HorizontalAlignment="Stretch"
-                                    Content="Brak"
-                                    Click="HotkeyCaptureButton_Click" />
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" Grid.Row="1"
-                                    Grid.Column="2"
-                                    Tag="mode.cycle"
-                                    Content="Wyczyść"
-                                    Click="ClearHotkeyButton_Click" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                    <Border x:Name="SwiatloCard" Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="14">
-                            <TextBlock Text="Światło"
-                                   Style="{StaticResource SectionHeaderTextStyle}" />
-
-                            <Grid ColumnSpacing="16"
-                              RowSpacing="16">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="220" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-
-                                <StackPanel Grid.Row="0"
-                                        Grid.Column="0"
-                                        VerticalAlignment="Center"
-                                        Spacing="2">
-                                    <TextBlock Text="Blackout"
-                                           FontWeight="SemiBold" />
-                                    <TextBlock Text="Wygasza diody; ponowne użycie skrótu przywraca poprzedni stan."
-                                           Style="{StaticResource SectionSubTextStyle}"
-                                           TextWrapping="Wrap" />
-                                </StackPanel>
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="BlackoutHotkeyButton"
-                                    Grid.Row="0"
-                                    Grid.Column="1"
-                                    Tag="engine.blackout"
-                                    HorizontalAlignment="Stretch"
-                                    Content="Brak"
-                                    Click="HotkeyCaptureButton_Click" />
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" Grid.Row="0"
-                                    Grid.Column="2"
-                                    Tag="engine.blackout"
-                                    Content="Wyczyść"
-                                    Click="ClearHotkeyButton_Click" />
-
-                                <StackPanel Grid.Row="1"
-                                        Grid.Column="0"
-                                        VerticalAlignment="Center"
-                                        Spacing="2">
-                                    <TextBlock Text="Temperatura światła białego"
-                                           FontWeight="SemiBold" />
-                                    <TextBlock Text="Cykl presetów: 2700K → 4000K → 5000K → 6500K → 9300K."
-                                           Style="{StaticResource SectionSubTextStyle}"
-                                           TextWrapping="Wrap" />
-                                </StackPanel>
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="CycleWhitePresetHotkeyButton"
-                                    Grid.Row="1"
-                                    Grid.Column="1"
-                                    Tag="whitepoint.cycle"
-                                    HorizontalAlignment="Stretch"
-                                    Content="Brak"
-                                    Click="HotkeyCaptureButton_Click" />
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" Grid.Row="1"
-                                    Grid.Column="2"
-                                    Tag="whitepoint.cycle"
-                                    Content="Wyczyść"
-                                    Click="ClearHotkeyButton_Click" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                    <Border x:Name="JasnoscGlownaCard" Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="14">
-                            <TextBlock Text="Jasność główna"
-                   Style="{StaticResource SectionHeaderTextStyle}" />
-
-                            <TextBlock Text="Skróty zmieniają globalną jasność o 5%. Skrót zmniejszania nie schodzi niżej niż 1%; 0% można ustawić suwakiem na Panelu głównym."
-                   Style="{StaticResource SectionSubTextStyle}"
-                   TextWrapping="Wrap" />
-
-                            <Grid ColumnSpacing="16"
-              RowSpacing="16">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="220" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-
-                                <StackPanel Grid.Row="0"
-                        Grid.Column="0"
-                        VerticalAlignment="Center"
-                        Spacing="2">
-                                    <TextBlock Text="Zwiększ jasność o 5%"
-                           FontWeight="SemiBold" />
-                                    <TextBlock Text="Przy 0% skrót ustawia 5%."
-                           Style="{StaticResource SectionSubTextStyle}" />
-                                </StackPanel>
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="BrightnessUpHotkeyButton"
-                    Grid.Row="0"
-                    Grid.Column="1"
-                    Tag="brightness.up"
-                    HorizontalAlignment="Stretch"
-                    Content="Brak"
-                    Click="HotkeyCaptureButton_Click" />
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" Grid.Row="0"
-                    Grid.Column="2"
-                    Tag="brightness.up"
-                    Content="Wyczyść"
-                    Click="ClearHotkeyButton_Click" />
-
-                                <StackPanel Grid.Row="1"
-                        Grid.Column="0"
-                        VerticalAlignment="Center"
-                        Spacing="2">
-                                    <TextBlock Text="Zmniejsz jasność o 5%"
-                           FontWeight="SemiBold" />
-                                    <TextBlock Text="Skrót zatrzymuje się na 1%; 0% ustaw suwakiem."
-                           Style="{StaticResource SectionSubTextStyle}" />
-                                </StackPanel>
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" x:Name="BrightnessDownHotkeyButton"
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    Tag="brightness.down"
-                    HorizontalAlignment="Stretch"
-                    Content="Brak"
-                    Click="HotkeyCaptureButton_Click" />
-
-                                <Button Style="{StaticResource MaterialTonalButtonStyle}" Grid.Row="1"
-                    Grid.Column="2"
-                    Tag="brightness.down"
-                    Content="Wyczyść"
-                    Click="ClearHotkeyButton_Click" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                    <Border x:Name="ProfileAplikacjiCard" Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="14">
-                            <TextBlock Text="Profile aplikacji"
-                   Style="{StaticResource SectionHeaderTextStyle}" />
-
-                            <TextBlock Text="Przypisz skrót globalny, który natychmiast aktywuje wybrany profil aplikacji, niezależnie od tego, jakie okno jest aktualnie aktywne."
-                   Style="{StaticResource SectionSubTextStyle}"
-                   TextWrapping="Wrap" />
-
-                            <TextBlock x:Name="NoProfilesForHotkeysText"
-                   Text="Brak zdefiniowanych profili. Dodaj profil w sekcji „Profile”, aby przypisać mu skrót."
-                   Style="{StaticResource SectionSubTextStyle}"
-                   Visibility="Collapsed" />
-
-                            <ItemsControl x:Name="ProfileHotkeysItemsControl">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Spacing="16" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:AppProfile">
-                                        <Grid ColumnSpacing="16">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="220" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <StackPanel Grid.Column="0"
-                                    VerticalAlignment="Center"
-                                    Spacing="2">
-                                                <TextBlock Text="{x:Bind DisplayName}"
-                                       FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{x:Bind ExecutableFileName}"
-                                       Style="{StaticResource SectionSubTextStyle}"
-                                       TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-
-                                            <Button Style="{StaticResource MaterialTonalButtonStyle}" Grid.Column="1"
-        Tag="{x:Bind ProfileId}"
-        HorizontalAlignment="Stretch"
-        Content="{x:Bind AssignedHotkeyLabel, Mode=OneWay}"
-        Click="ProfileHotkeyCaptureButton_Click" />
-
-                                            <Button Style="{StaticResource MaterialTonalButtonStyle}" Grid.Column="2"
-                                Tag="{x:Bind ProfileId}"
-                                Content="Wyczyść"
-                                Click="ProfileClearHotkeyButton_Click" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+            <StackPanel Spacing="4" Margin="0,0,0,12">
+                <TextBlock Text="Skróty klawiszowe"
+                           Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="Kliknij przycisk skrótu i naciśnij kombinację z Ctrl, Alt, Shift lub Win. Escape anuluje, Backspace/Delete usuwa."
+                           Style="{StaticResource SectionSubTextStyle}"
+                           TextWrapping="Wrap" />
             </StackPanel>
-        </ScrollViewer>
 
-    </Grid>
+            <InfoBar x:Name="ConflictInfoBar"
+                     IsOpen="False"
+                     IsClosable="True"
+                     Severity="Warning"
+                     Title="Nie można przypisać skrótu"
+                     Margin="0,0,0,4" />
+
+            <TextBlock Text="Sterowanie Ambilight"
+                       Style="{StaticResource BodyStrongTextBlockStyle}"
+                       Margin="0,4,0,2" />
+
+            <toolkit:SettingsCard Header="Włącz / wyłącz Video Sync"
+                                  Description="Rozpoczyna albo zatrzymuje przechwytywanie ekranu.">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE768;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="ToggleEngineHotkeyButton" Style="{StaticResource MaterialTonalButtonStyle}" Tag="engine.toggle" MinWidth="170" Content="Brak" Click="HotkeyCaptureButton_Click" />
+                    <Button Style="{StaticResource MaterialTonalButtonStyle}" Tag="engine.toggle" Content="Wyczyść" Click="ClearHotkeyButton_Click" />
+                </StackPanel>
+            </toolkit:SettingsCard>
+
+            <toolkit:SettingsCard Header="Przełącz tryb wyświetlania"
+                                  Description="Kolejność: Video Sync → Static Color → WLED Effects.">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE8AB;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="CycleModeHotkeyButton" Style="{StaticResource MaterialTonalButtonStyle}" Tag="mode.cycle" MinWidth="170" Content="Brak" Click="HotkeyCaptureButton_Click" />
+                    <Button Style="{StaticResource MaterialTonalButtonStyle}" Tag="mode.cycle" Content="Wyczyść" Click="ClearHotkeyButton_Click" />
+                </StackPanel>
+            </toolkit:SettingsCard>
+
+            <TextBlock Text="Światło i jasność"
+                       Style="{StaticResource BodyStrongTextBlockStyle}"
+                       Margin="0,16,0,2" />
+
+            <toolkit:SettingsCard Header="Blackout"
+                                  Description="Wygasza diody; ponowne użycie przywraca poprzedni stan.">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE708;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="BlackoutHotkeyButton" Style="{StaticResource MaterialTonalButtonStyle}" Tag="engine.blackout" MinWidth="170" Content="Brak" Click="HotkeyCaptureButton_Click" />
+                    <Button Style="{StaticResource MaterialTonalButtonStyle}" Tag="engine.blackout" Content="Wyczyść" Click="ClearHotkeyButton_Click" />
+                </StackPanel>
+            </toolkit:SettingsCard>
+
+            <toolkit:SettingsCard Header="Temperatura światła białego"
+                                  Description="Cykl presetów: 2700K → 4000K → 5000K → 6500K → 9300K.">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE706;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="CycleWhitePresetHotkeyButton" Style="{StaticResource MaterialTonalButtonStyle}" Tag="whitepoint.cycle" MinWidth="170" Content="Brak" Click="HotkeyCaptureButton_Click" />
+                    <Button Style="{StaticResource MaterialTonalButtonStyle}" Tag="whitepoint.cycle" Content="Wyczyść" Click="ClearHotkeyButton_Click" />
+                </StackPanel>
+            </toolkit:SettingsCard>
+
+            <toolkit:SettingsCard Header="Zwiększ jasność o 5%"
+                                  Description="Przy 0% skrót ustawia 5%.">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE710;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="BrightnessUpHotkeyButton" Style="{StaticResource MaterialTonalButtonStyle}" Tag="brightness.up" MinWidth="170" Content="Brak" Click="HotkeyCaptureButton_Click" />
+                    <Button Style="{StaticResource MaterialTonalButtonStyle}" Tag="brightness.up" Content="Wyczyść" Click="ClearHotkeyButton_Click" />
+                </StackPanel>
+            </toolkit:SettingsCard>
+
+            <toolkit:SettingsCard Header="Zmniejsz jasność o 5%"
+                                  Description="Zatrzymuje się na 1%; 0% ustaw suwakiem na Panelu głównym.">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE738;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="BrightnessDownHotkeyButton" Style="{StaticResource MaterialTonalButtonStyle}" Tag="brightness.down" MinWidth="170" Content="Brak" Click="HotkeyCaptureButton_Click" />
+                    <Button Style="{StaticResource MaterialTonalButtonStyle}" Tag="brightness.down" Content="Wyczyść" Click="ClearHotkeyButton_Click" />
+                </StackPanel>
+            </toolkit:SettingsCard>
+
+            <TextBlock Text="Profile aplikacji"
+                       Style="{StaticResource BodyStrongTextBlockStyle}"
+                       Margin="0,16,0,2" />
+
+            <TextBlock x:Name="NoProfilesForHotkeysText"
+                       Text="Brak zdefiniowanych profili. Dodaj profil w sekcji „Profile”, aby przypisać mu skrót."
+                       Style="{StaticResource SectionSubTextStyle}"
+                       Visibility="Collapsed"
+                       Margin="0,0,0,4" />
+
+            <ItemsControl x:Name="ProfileHotkeysItemsControl">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="6" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:AppProfile">
+                        <toolkit:SettingsCard Header="{x:Bind DisplayName}" Description="{x:Bind ExecutableFileName}">
+                            <toolkit:SettingsCard.HeaderIcon>
+                                <FontIcon Glyph="&#xE8FC;" />
+                            </toolkit:SettingsCard.HeaderIcon>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Style="{StaticResource MaterialTonalButtonStyle}" Tag="{x:Bind ProfileId}" MinWidth="170" Content="{x:Bind AssignedHotkeyLabel, Mode=OneWay}" Click="ProfileHotkeyCaptureButton_Click" />
+                                <Button Style="{StaticResource MaterialTonalButtonStyle}" Tag="{x:Bind ProfileId}" Content="Wyczyść" Click="ProfileClearHotkeyButton_Click" />
+                            </StackPanel>
+                        </toolkit:SettingsCard>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        </StackPanel>
+    </ScrollViewer>
 </Page>

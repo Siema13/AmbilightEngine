@@ -38,41 +38,8 @@ namespace AmbilightEngine.Pages
         public SettingsStartupPage()
         {
             InitializeComponent();
-            Loaded += (_, _) => AttachCardLayout();
             Loaded += SettingsStartupPage_Loaded;
             Unloaded += SettingsStartupPage_Unloaded;
-        }
-
-        // Karty tej strony są przestawialne i mają zmienianą wielkość (RearrangeableCardHost).
-        // Układ zapisuje się osobno dla każdej strony pod kluczem "SettingsStartup".
-        private bool cardLayoutAttached;
-
-        private void AttachCardLayout()
-        {
-            if (cardLayoutAttached)
-            {
-                return;
-            }
-
-            MainWindow? window = (Application.Current as App)?.MainAppWindow;
-
-            if (window is null)
-            {
-                return;
-            }
-
-            cardLayoutAttached = true;
-
-            AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
-                CardHost,
-                "SettingsStartup",
-                window,
-                (nameof(AutostartIZasobnikCard), AutostartIZasobnikCard, 1),
-                (nameof(DomyslneUruchamianieAmbilightCard), DomyslneUruchamianieAmbilightCard, 1),
-                (nameof(ShutdownWledCard), ShutdownWledCard, 2),
-                (nameof(TrybAmbientowyCard), TrybAmbientowyCard, 2),
-                (nameof(EkranBlokadyCard), EkranBlokadyCard, 2),
-                (nameof(BezczynnoscCard), BezczynnoscCard, 2));
         }
 
         private async void SettingsStartupPage_Loaded(object sender, RoutedEventArgs e)

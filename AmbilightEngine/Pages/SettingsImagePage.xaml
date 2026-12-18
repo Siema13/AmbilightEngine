@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     mc:Ignorable="d"
     xmlns:preview="using:AmbilightEngine.Controls"
     Background="{ThemeResource M3SurfaceContainerBrush}">
@@ -13,35 +14,37 @@
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollMode="Auto"
                   VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="24,20,24,28"
-                    Spacing="16"
-                    MaxWidth="1440"
+        <StackPanel Padding="28,20,28,32"
+                    Spacing="10"
+                    MaxWidth="960"
                     HorizontalAlignment="Stretch">
-            <preview:PageHeaderWithLayout
-                Title="Obraz i kolor"
-                Subtitle="Kalibracja kolorów, wygładzanie, czarne pasy i zachowanie na czerni (profil domyślny)."
-                CardHost="{x:Bind CardHost}" />
-            <Border Style="{StaticResource CardStyle}" Padding="14,10">
-                <preview:WrapPanel HorizontalSpacing="12" VerticalSpacing="8">
-                    <TextBlock Text="Edytujesz parametry obrazu profilu domyślnego. Wydajność (GPU, FPS, HDR, Watchdog) znajdziesz w „Silnik i przechwytywanie”."
-                               Style="{StaticResource SectionSubTextStyle}"
-                               VerticalAlignment="Center"
-                               TextWrapping="Wrap" />
+            <StackPanel Spacing="4" Margin="0,0,0,6">
+                <TextBlock Text="Obraz i kolor"
+                           Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock Text="Kalibracja kolorów, wygładzanie, czarne pasy i zachowanie na czerni (profil domyślny)."
+                           Style="{StaticResource SectionSubTextStyle}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <toolkit:SettingsCard Header="Szybkie akcje"
+                                  Description="Edytujesz profil domyślny. Wydajność (GPU, FPS, HDR, Watchdog) znajdziesz w „Silnik i przechwytywanie”.">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE790;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Content="Kreator kalibracji"
                             Style="{StaticResource AccentButtonStyle}"
-                            VerticalAlignment="Center"
                             Click="OpenCalibrationWizardButton_Click" />
                     <Button Content="Inne profile"
                             Style="{StaticResource MaterialTonalButtonStyle}"
-                            VerticalAlignment="Center"
                             Click="OpenProfilesButton_Click" />
-                </preview:WrapPanel>
-            </Border>
+                </StackPanel>
+            </toolkit:SettingsCard>
+
             <preview:LedStripPreviewControl x:Name="ImagePreviewControl"
                                             HorizontalAlignment="Center"
-                                            Margin="0,0,0,4" />
-            <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" MaxColumns="2" />
-            <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
+                                            Margin="0,4,0,4" />
+            <StackPanel x:Name="SettingsImageCardsPanel" Spacing="12">
                 <Border x:Name="ParametryPrzechwytywaniaCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">
                         <TextBlock Text="Taśma i próbkowanie krawędzi"

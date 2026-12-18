@@ -20,38 +20,7 @@ public sealed partial class SettingsImagePage : Page
     public SettingsImagePage()
     {
         InitializeComponent();
-        Loaded += (_, _) => AttachCardLayout();
         Loaded += SettingsImagePage_Loaded;
-    }
-
-    // Karty tej strony są przestawialne i mają zmienianą wielkość (RearrangeableCardHost).
-    // Układ zapisuje się osobno dla każdej strony pod kluczem "SettingsImage".
-    private bool cardLayoutAttached;
-
-    private void AttachCardLayout()
-    {
-        if (cardLayoutAttached)
-        {
-            return;
-        }
-
-        MainWindow? window = (Application.Current as App)?.MainAppWindow;
-
-        if (window is null)
-        {
-            return;
-        }
-
-        cardLayoutAttached = true;
-
-        AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
-            CardHost,
-            "SettingsImage",
-            window,
-            (nameof(ParametryPrzechwytywaniaCard), ParametryPrzechwytywaniaCard, 1),
-            (nameof(SmoothingAndBlackCard), SmoothingAndBlackCard, 1),
-            (nameof(KalibracjaObrazuCard), KalibracjaObrazuCard, 2),
-            (nameof(ImageProfileActionsCard), ImageProfileActionsCard, 2));
     }
 
     private void OpenCalibrationWizardButton_Click(object sender, RoutedEventArgs e)
