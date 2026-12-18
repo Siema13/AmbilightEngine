@@ -957,13 +957,21 @@ namespace AmbilightEngine
             {
                 ContentFrame.Navigate(typeof(ProfilesPage));
             }
-            else if (tag == "calibration_wizard")
+        }
+
+        public void OpenCalibrationWizard()
+        {
+            var overlay = new CalibrationOverlayWindow(this);
+            overlay.Activate();
+        }
+
+        public void OpenProfilesPage()
+        {
+            if (NavView.MenuItems.Count > 1)
             {
-                var overlay = new CalibrationOverlayWindow(this);
-                overlay.Activate();
-                NavView.SelectedItem = NavView.MenuItems[0];
-                ContentFrame.Navigate(typeof(DashboardPage));
+                NavView.SelectedItem = NavView.MenuItems[1];
             }
+            ContentFrame.Navigate(typeof(ProfilesPage));
         }
 
         private bool hasAppliedShutdownHandoff;

@@ -15,8 +15,8 @@
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
             <preview:PageHeaderWithLayout
-                Title="Uruchamianie"
-                Subtitle="Zachowanie aplikacji po starcie systemu i sposób uruchamiania silnika."
+                Title="Automatyzacja i zasilanie"
+                Subtitle="Autostart, zasobnik, wygaszenie monitora, blokada/uśpienie, bezczynność, wyjście i tryb nocny."
                 CardHost="{x:Bind CardHost}" />
             <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
@@ -85,42 +85,83 @@
                             <TextBlock Text="Ostatnio używany przywraca tryb sprzed zamknięcia aplikacji (także ostatni preset WLED). Video Sync uruchamia przechwytywanie ekranu. Static Color wysyła zapisany kolor. WLED Effects uruchamia ostatnio użyty efekt."
                                        Style="{StaticResource SectionSubTextStyle}" />
                         </StackPanel>
-                        <CheckBox x:Name="AutoMonitorCheckBox"
-                                  Content="Automatycznie użyj głównego monitora"
-                                  Style="{StaticResource SettingsCheckBoxStyle}"
-                                  Checked="AutoMonitorCheckBox_Checked"
-                                  Unchecked="AutoMonitorCheckBox_Unchecked" />
-
-                        <TextBlock Text="Preferowany monitor"
-                                   FontWeight="SemiBold" />
-
-                        <ComboBox x:Name="MonitorComboBox"
-                                  HorizontalAlignment="Stretch"
-                                  Style="{StaticResource SettingsComboBoxStyle}"
-                                  SelectionChanged="MonitorComboBox_SelectionChanged" />
-
-                        <Button Content="Odśwież listę monitorów"
-                                Click="RefreshMonitorsButton_Click"
-                                Style="{StaticResource AccentButtonStyle}" />
                     </StackPanel>
                 </Border>
-                <Border x:Name="PresetyWLEDCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="Presety WLED"
-                                   Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Lista presetów i playlist wczytywana automatycznie z urządzenia WLED przy otwarciu tej strony. Używana w kartach 'Ekran blokady' i 'Bezczynność' poniżej."
+                <Border x:Name="ShutdownWledCard" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Po wyłączeniu aplikacji lub systemu Windows" Style="{StaticResource SectionHeaderTextStyle}" />
+                        <TextBlock Text="Wybierz, co ma się stać z taśmą LED po zamknięciu Ambilight Engine lub wyłączeniu komputera (nie dotyczy uśpienia)."
                                    Style="{StaticResource SectionSubTextStyle}"
                                    TextWrapping="Wrap" />
-                        <Button Style="{StaticResource MaterialTonalButtonStyle}" Content="Odśwież presety WLED"
-                                Click="RefreshPresetsButton_Click" />
+
+                        <ComboBox x:Name="ShutdownWledBehaviorComboBox"
+                                  Header="Akcja WLED po wyjściu"
+                                  HorizontalAlignment="Stretch"
+                                  SelectionChanged="ShutdownWledBehaviorComboBox_SelectionChanged">
+                            <ComboBoxItem Content="Nic nie zmieniaj" />
+                            <ComboBoxItem Content="Oddaj sterowanie WLED (powrót do ostatniego efektu WLED)" />
+                            <ComboBoxItem Content="Uruchom wybrany preset WLED" />
+                            <ComboBoxItem Content="Uruchom wybrany efekt WLED (FX)" />
+                            <ComboBoxItem Content="Wyłącz taśmę LED" />
+                        </ComboBox>
+
+                        <StackPanel x:Name="ShutdownPresetPanel" Visibility="Collapsed" Spacing="6">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="ShutdownPresetComboBox"
+                                          Header="Preset / playlista z WLED"
+                                          DisplayMemberPath="DisplayLabel"
+                                          HorizontalAlignment="Stretch"
+                                          SelectionChanged="ShutdownPresetComboBox_SelectionChanged" />
+                                <Button Grid.Column="1"
+                                        Content="Odśwież"
+                                        VerticalAlignment="Bottom"
+                                        Style="{StaticResource MaterialTonalButtonStyle}"
+                                        Click="RefreshShutdownWledListsButton_Click" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel x:Name="ShutdownEffectPanel" Visibility="Collapsed" Spacing="6">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="ShutdownEffectComboBox"
+                                          Header="Efekt z WLED (FX)"
+                                          HorizontalAlignment="Stretch"
+                                          SelectionChanged="ShutdownEffectComboBox_SelectionChanged" />
+                                <Button Grid.Column="1"
+                                        Content="Odśwież"
+                                        VerticalAlignment="Bottom"
+                                        Style="{StaticResource MaterialTonalButtonStyle}"
+                                        Click="RefreshShutdownWledListsButton_Click" />
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border x:Name="TrybAmbientowyCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="Tryb ambientowy"
-                                   Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Czas bezczynności, po którym aplikacja przełącza się w tryb ambientowy (patrz karty poniżej)."
-                                   Style="{StaticResource SectionSubTextStyle}" />
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="Tryb ambientowy i zasilanie"
+                                           Style="{StaticResource SectionHeaderTextStyle}" />
+                                <TextBlock Text="Czas bezczynności, wygaszenie monitora i tryb nocny."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource MaterialTonalButtonStyle}"
+                                    Content="Odśwież presety WLED"
+                                    VerticalAlignment="Center"
+                                    Click="RefreshPresetsButton_Click" />
+                        </Grid>
 
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>

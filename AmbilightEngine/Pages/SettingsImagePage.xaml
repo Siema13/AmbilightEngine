@@ -18,9 +18,32 @@
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
             <preview:PageHeaderWithLayout
-                Title="Obraz i kalibracja"
-                Subtitle="Parametry obrazu stosowane do domyślnego profilu."
+                Title="Obraz i kolor"
+                Subtitle="Kalibracja kolorów, wygładzanie, czarne pasy i zachowanie na czerni (profil domyślny)."
                 CardHost="{x:Bind CardHost}" />
+            <Border Style="{StaticResource CardStyle}" Padding="14,10">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Edytujesz parametry obrazu profilu domyślnego. Ustawienia wydajności (GPU, FPS, HDR, Watchdog) znajdziesz w zakładce „Silnik i przechwytywanie”."
+                               Style="{StaticResource SectionSubTextStyle}"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap" />
+                    <Button Grid.Column="1"
+                            Content="Kreator kalibracji"
+                            Style="{StaticResource AccentButtonStyle}"
+                            VerticalAlignment="Center"
+                            Click="OpenCalibrationWizardButton_Click" />
+                    <Button Grid.Column="2"
+                            Content="Inne profile"
+                            Style="{StaticResource MaterialTonalButtonStyle}"
+                            VerticalAlignment="Center"
+                            Click="OpenProfilesButton_Click" />
+                </Grid>
+            </Border>
             <preview:LedStripPreviewControl x:Name="ImagePreviewControl"
                                             HorizontalAlignment="Center"
                                             Margin="0,0,0,4" />
@@ -28,46 +51,10 @@
             <StackPanel x:Name="HiddenCardSourcePanel" Visibility="Collapsed">
                 <Border x:Name="ParametryPrzechwytywaniaCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="Parametry przechwytywania"
+                        <TextBlock Text="Taśma i próbkowanie krawędzi"
                                Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Liczba diod LED i głębokość próbkowania krawędzi."
+                        <TextBlock Text="Liczba diod LED, głębokość próbkowania oraz zmiękczanie krawędzi obrazu."
                                Style="{StaticResource SectionSubTextStyle}" />
-                        <Border Padding="10,6"
-                                CornerRadius="8"
-                                Background="{ThemeResource M3InnerTileBrush}"
-                                BorderBrush="{ThemeResource M3CardBorderBrush}"
-                                BorderThickness="1">
-                            <TextBlock x:Name="CaptureDiagnosticsText"
-                                       Text="Potok przechwytywania: Przechwytywanie nieaktywne"
-                                       FontSize="12"
-                                       Foreground="{ThemeResource M3OnSurfaceVariantBrush}"
-                                       TextWrapping="Wrap" />
-                        </Border>
-
-                        <ComboBox x:Name="GpuDownscaleQualityComboBox"
-                                  Header="Sprzętowy GPU Downscaling (jakość vs obciążenie)"
-                                  HorizontalAlignment="Stretch"
-                                  Style="{StaticResource SettingsComboBoxStyle}"
-                                  SelectionChanged="GpuDownscaleQualityComboBox_SelectionChanged">
-                            <ComboBoxItem Content="Wyłączony (natywna rozdzielczość — najwyższa szczegółowość)" Tag="Off" />
-                            <ComboBoxItem Content="Wysoka jakość (960×540 — 16× mniej danych niż 4K)" Tag="High960x540" />
-                            <ComboBoxItem Content="Zbalansowany (640×360 — 36× mniej danych, zalecany)" Tag="Balanced640x360" />
-                            <ComboBoxItem Content="Ultra-lekki (320×180 — minimalne obciążenie CPU/PCIe)" Tag="UltraLight320x180" />
-                        </ComboBox>
-
-                        <ComboBox x:Name="CaptureMaxFpsComboBox"
-                                  Header="Limit FPS przechwytywania (oszczędność na monitorach 144–240 Hz)"
-                                  HorizontalAlignment="Stretch"
-                                  Style="{StaticResource SettingsComboBoxStyle}"
-                                  SelectionChanged="CaptureMaxFpsComboBox_SelectionChanged">
-                            <ComboBoxItem Content="30 FPS (tryb oszczędny)" Tag="30" />
-                            <ComboBoxItem Content="60 FPS (zalecany — pełna płynność LED, do 75% mniej pracy GPU/CPU)" Tag="60" />
-                            <ComboBoxItem Content="90 FPS (bardzo szybka reakcja)" Tag="90" />
-                            <ComboBoxItem Content="120 FPS" Tag="120" />
-                            <ComboBoxItem Content="Bez limitu (natywne odświeżanie monitora)" Tag="0" />
-                        </ComboBox>
-                        <TextBlock Text="Oba ustawienia działają na żywo. Limit 60 FPS na monitorze 144–240 Hz znacznie obniża zużycie CPU/GPU bez żadnej utraty szczegółowości."
-                                   Style="{StaticResource SectionSubTextStyle}" />
 
                         <TextBlock Text="Liczba diod LED"
                                FontWeight="SemiBold" />
@@ -749,91 +736,6 @@
                             <TextBlock Text="Łuna pojawia się tylko wtedy, gdy wszystkie strefy są poniżej progu czerni. Przejście do i z łuny jest wygładzane wybranym algorytmem."
                        Style="{StaticResource SectionSubTextStyle}" />
                         </StackPanel>
-
-                        <MenuFlyoutSeparator Margin="0,4" />
-
-                        <TextBlock Text="Low-FPS Watchdog (ochrona przed przycięciami)"
-                                   Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <ToggleSwitch x:Name="LowFpsWatchdogToggle"
-                                      Header="Reaguj na długie przerwy w klatkach"
-                                      OnContent="Włączony"
-                                      OffContent="Wyłączony"
-                                      Toggled="LowFpsWatchdogToggle_Toggled" />
-                        <StackPanel x:Name="LowFpsWatchdogPanel" Spacing="10">
-                            <ComboBox x:Name="LowFpsWatchdogActionComboBox"
-                                      Header="Akcja przy przycięciu / braku klatek"
-                                      HorizontalAlignment="Stretch"
-                                      Style="{StaticResource SettingsComboBoxStyle}"
-                                      SelectionChanged="LowFpsWatchdogActionComboBox_SelectionChanged">
-                                <ComboBoxItem Content="Zamroź ostatni stabilny kolor" Tag="Freeze" />
-                                <ComboBoxItem Content="Płynnie wygaś diody" Tag="FadeOut" />
-                            </ComboBox>
-                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="72" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Próg przerwy klatek (ms)" Style="{StaticResource SliderLabelTextStyle}" />
-                                <TextBlock x:Name="LowFpsWatchdogThresholdValueText" Style="{StaticResource SliderValueTextStyle}" Text="1500 ms" />
-                            </Grid>
-                            <Slider x:Name="LowFpsWatchdogThresholdSlider"
-                                    Minimum="500" Maximum="10000" StepFrequency="100"
-                                    ValueChanged="LowFpsWatchdogThresholdSlider_ValueChanged" />
-                        </StackPanel>
-
-                        <MenuFlyoutSeparator Margin="0,4" />
-
-                        <TextBlock Text="HDR → SDR Tone Mapping (Windows HDR / Auto HDR)"
-                                   Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <ComboBox x:Name="HdrModeComboBox"
-                                  Header="Tryb przechwytywania HDR"
-                                  HorizontalAlignment="Stretch"
-                                  Style="{StaticResource SettingsComboBoxStyle}"
-                                  SelectionChanged="HdrModeComboBox_SelectionChanged">
-                            <ComboBoxItem Content="Automatyczny (wykryj HDR z Windows)" Tag="Auto" />
-                            <ComboBoxItem Content="Wyłączony (zawsze SDR)" Tag="Off" />
-                            <ComboBoxItem Content="Wymuś HDR (R16G16B16A16 Float)" Tag="ForceHdr" />
-                        </ComboBox>
-                        <StackPanel x:Name="HdrOptionsPanel" Spacing="10">
-                            <ComboBox x:Name="HdrAlgorithmComboBox"
-                                      Header="Algorytm mapowania tonalnego"
-                                      HorizontalAlignment="Stretch"
-                                      Style="{StaticResource SettingsComboBoxStyle}"
-                                      SelectionChanged="HdrAlgorithmComboBox_SelectionChanged">
-                                <ComboBoxItem Content="ACES Filmic (bogate kolory i kontrast)" Tag="Aces" />
-                                <ComboBoxItem Content="Reinhard (łagodne, naturalne przejścia)" Tag="Reinhard" />
-                            </ComboBox>
-                            <Grid Style="{StaticResource SliderLabelRowGridStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="64" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Ekspozycja HDR" Style="{StaticResource SliderLabelTextStyle}" />
-                                <TextBlock x:Name="HdrExposureValueText" Style="{StaticResource SliderValueTextStyle}" Text="1.00" />
-                            </Grid>
-                            <Slider x:Name="HdrExposureSlider"
-                                    Minimum="0.5" Maximum="2.5" StepFrequency="0.05"
-                                    ValueChanged="HdrExposureSlider_ValueChanged" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-                <Border x:Name="DefaultProfileCard" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Profil domyślny"
-                   Style="{StaticResource SectionHeaderTextStyle}" />
-
-                        <TextBlock Text="Zapisz bieżące ustawienia obrazu jako profil używany po zamknięciu aplikacji z własnym profilem lub gdy nie ma pasującego profilu."
-                   Style="{StaticResource SectionSubTextStyle}"
-                   TextWrapping="Wrap" />
-
-                        <Button Content="Zapisz bieżące ustawienia jako domyślne"
-                HorizontalAlignment="Left"
-                Style="{StaticResource AccentButtonStyle}"
-                Click="SaveCurrentImageSettingsAsDefaultButton_Click" />
-
-                        <TextBlock x:Name="DefaultProfileSaveStatusText"
-                   Style="{StaticResource SectionSubTextStyle}"
-                   TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
                 <Border x:Name="ImageProfileActionsCard" Style="{StaticResource CardStyle}">

@@ -16,8 +16,8 @@
                     MaxWidth="1440"
                     HorizontalAlignment="Stretch">
             <preview:PageHeaderWithLayout
-                Title="WLED"
-                Subtitle="Połączenie z kontrolerem WLED, wykrywanie mDNS i diagnostyka urządzenia."
+                Title="Urządzenia i integracje"
+                Subtitle="Kontroler WLED (mDNS, diagnostyka), zdalne sterowanie Web / telefon oraz Home Assistant (MQTT)."
                 CardHost="{x:Bind CardHost}" />
 
             <preview:RearrangeableCardHost x:Name="CardHost" ShowEditBar="False" />
@@ -196,59 +196,209 @@
                     </StackPanel>
                 </Border>
 
-                <Border x:Name="ShutdownWledCard" Style="{StaticResource CardStyle}">
+                <Border x:Name="WebControlCard" Style="{StaticResource CardStyle}">
                     <StackPanel Spacing="10">
-                        <TextBlock Text="Po wyłączeniu aplikacji lub systemu Windows" Style="{StaticResource SectionHeaderTextStyle}" />
-                        <TextBlock Text="Wybierz, co ma się stać z taśmą LED po zamknięciu Ambilight Engine lub wyłączeniu komputera (nie dotyczy uśpienia)."
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Zdalne sterowanie Web (Wi-Fi / Telefon / APK)" Style="{StaticResource SectionHeaderTextStyle}" />
+                                <TextBlock Text="Steruj trybami, obrazem, audio i efektami z przeglądarki lub aplikacji Android."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="WebControlEnabledSwitch"
+                                          Grid.Column="1"
+                                          OnContent="Włączone"
+                                          OffContent="Wyłączone"
+                                          MinWidth="0"
+                                          Toggled="WebControlSwitch_Toggled" />
+                        </Grid>
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ToggleSwitch x:Name="WebControlLanSwitch"
+                                          Header="Dostęp z sieci Wi-Fi (LAN)"
+                                          OnContent="Wszystkie urządzenia"
+                                          OffContent="Tylko ten PC"
+                                          Toggled="WebControlSwitch_Toggled" />
+                            <controls:NumberBox x:Name="WebControlPortBox"
+                                                Grid.Column="1"
+                                                Header="Port"
+                                                Minimum="1024"
+                                                Maximum="65535"
+                                                Value="8765"
+                                                SpinButtonPlacementMode="Compact"
+                                                Width="120"
+                                                ValueChanged="WebControlPortBox_ValueChanged" />
+                            <Button Grid.Column="2"
+                                    Content="Otwórz Web UI"
+                                    Style="{StaticResource MaterialTonalButtonStyle}"
+                                    VerticalAlignment="Bottom"
+                                    Click="OpenWebUiButton_Click" />
+                        </Grid>
+
+                        <TextBlock x:Name="WebControlUrlsText"
                                    Style="{StaticResource SectionSubTextStyle}"
+                                   IsTextSelectionEnabled="True"
                                    TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
 
-                        <ComboBox x:Name="ShutdownWledBehaviorComboBox"
-                                  Header="Akcja WLED po wyjściu"
-                                  HorizontalAlignment="Stretch"
-                                  SelectionChanged="ShutdownWledBehaviorComboBox_SelectionChanged">
-                            <ComboBoxItem Content="Nic nie zmieniaj" />
-                            <ComboBoxItem Content="Oddaj sterowanie WLED (powrót do ostatniego efektu WLED)" />
-                            <ComboBoxItem Content="Uruchom wybrany preset WLED" />
-                            <ComboBoxItem Content="Uruchom wybrany efekt WLED (FX)" />
-                            <ComboBoxItem Content="Wyłącz taśmę LED" />
-                        </ComboBox>
-
-                        <StackPanel x:Name="ShutdownPresetPanel" Visibility="Collapsed" Spacing="6">
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ComboBox x:Name="ShutdownPresetComboBox"
-                                          Header="Preset / playlista z WLED"
-                                          DisplayMemberPath="DisplayLabel"
-                                          HorizontalAlignment="Stretch"
-                                          SelectionChanged="ShutdownPresetComboBox_SelectionChanged" />
-                                <Button Grid.Column="1"
-                                        Content="Odśwież"
-                                        VerticalAlignment="Bottom"
-                                        Style="{StaticResource MaterialTonalButtonStyle}"
-                                        Click="RefreshShutdownWledListsButton_Click" />
-                            </Grid>
+                <Border x:Name="MqttIntegrationCard" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="MQTT / Home Assistant" Style="{StaticResource SectionHeaderTextStyle}" />
+                            <TextBlock Text="Integracja z lokalnym brokerem MQTT oraz automatyczne wykrywanie encji (Light + Select profili)."
+                                       Style="{StaticResource SectionSubTextStyle}"
+                                       TextWrapping="Wrap" />
                         </StackPanel>
 
-                        <StackPanel x:Name="ShutdownEffectPanel" Visibility="Collapsed" Spacing="6">
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ComboBox x:Name="ShutdownEffectComboBox"
-                                          Header="Efekt z WLED (FX)"
-                                          HorizontalAlignment="Stretch"
-                                          SelectionChanged="ShutdownEffectComboBox_SelectionChanged" />
-                                <Button Grid.Column="1"
-                                        Content="Odśwież"
-                                        VerticalAlignment="Bottom"
-                                        Style="{StaticResource MaterialTonalButtonStyle}"
-                                        Click="RefreshShutdownWledListsButton_Click" />
-                            </Grid>
+                        <controls:InfoBar x:Name="MqttInfoBar"
+                                          IsOpen="False"
+                                          IsClosable="True"
+                                          Severity="Informational"
+                                          Title="MQTT"
+                                          Message="Gotowe do konfiguracji." />
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Obsługa MQTT" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Łączy Ambilight Engine z lokalnym brokerem (np. Mosquitto)."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <CheckBox x:Name="MqttEnabledCheckBox"
+                                      Grid.Column="1"
+                                      Content=""
+                                      MinWidth="0"
+                                      VerticalAlignment="Center"
+                                      Checked="MqttEnabledCheckBox_Checked"
+                                      Unchecked="MqttEnabledCheckBox_Unchecked" />
+                        </Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Host i port brokera" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBox x:Name="MqttHostBox"
+                                         Width="150"
+                                         FontFamily="Consolas"
+                                         Style="{StaticResource SettingsTextBoxStyle}"
+                                         TextChanged="MqttHostBox_TextChanged"
+                                         PlaceholderText="192.168.1.10" />
+                                <controls:NumberBox x:Name="MqttPortBox"
+                                                    Width="110"
+                                                    Minimum="1"
+                                                    Maximum="65535"
+                                                    SpinButtonPlacementMode="Compact"
+                                                    ValueChanged="MqttPortBox_ValueChanged" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Client ID / Topic prefix" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBox x:Name="MqttClientIdBox"
+                                         Width="130"
+                                         FontFamily="Consolas"
+                                         Style="{StaticResource SettingsTextBoxStyle}"
+                                         TextChanged="MqttClientIdBox_TextChanged"
+                                         PlaceholderText="AmbilightEngine" />
+                                <TextBox x:Name="MqttTopicPrefixBox"
+                                         Width="130"
+                                         FontFamily="Consolas"
+                                         Style="{StaticResource SettingsTextBoxStyle}"
+                                         TextChanged="MqttTopicPrefixBox_TextChanged"
+                                         PlaceholderText="ambilight" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Home Assistant MQTT Discovery" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Prefix Discovery (domyślnie: homeassistant)."
+                                           Style="{StaticResource SectionSubTextStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBox x:Name="MqttDiscoveryPrefixBox"
+                                         Width="130"
+                                         FontFamily="Consolas"
+                                         Style="{StaticResource SettingsTextBoxStyle}"
+                                         TextChanged="MqttDiscoveryPrefixBox_TextChanged"
+                                         PlaceholderText="homeassistant" />
+                                <CheckBox x:Name="MqttDiscoveryEnabledCheckBox"
+                                          Content=""
+                                          MinWidth="0"
+                                          VerticalAlignment="Center"
+                                          Checked="MqttDiscoveryEnabledCheckBox_Changed"
+                                          Unchecked="MqttDiscoveryEnabledCheckBox_Changed" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Logowanie do brokera (opcjonalne)" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBox x:Name="MqttUsernameBox"
+                                         Width="130"
+                                         Style="{StaticResource SettingsTextBoxStyle}"
+                                         PlaceholderText="Login"
+                                         TextChanged="MqttUsernameBox_TextChanged" />
+                                <PasswordBox x:Name="MqttPasswordBox"
+                                             Width="130"
+                                             Style="{StaticResource SettingsPasswordBoxStyle}"
+                                             PlaceholderText="Hasło"
+                                             PasswordChanged="MqttPasswordBox_PasswordChanged" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Publikuj statusy z flagą retain" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <CheckBox x:Name="MqttRetainStatusCheckBox"
+                                      Grid.Column="1"
+                                      Content=""
+                                      MinWidth="0"
+                                      VerticalAlignment="Center"
+                                      Checked="MqttRetainStatusCheckBox_Checked"
+                                      Unchecked="MqttRetainStatusCheckBox_Unchecked" />
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="ApplyMqttButton"
+                                    Content="Zapisz i połącz"
+                                    Click="ApplyMqttButton_Click"
+                                    Style="{StaticResource AccentButtonStyle}" />
+                            <Button x:Name="RepublishDiscoveryButton"
+                                    Content="Wyślij Discovery"
+                                    Click="RepublishDiscoveryButton_Click"
+                                    Style="{StaticResource MaterialTonalButtonStyle}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>

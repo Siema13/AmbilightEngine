@@ -30,12 +30,7 @@ namespace AmbilightEngine.Pages
 
         private bool hasSentAnyPreview;
 
-        private List<MonitorInfoItem> loadedMonitors = new();
-
-        // NOWOŚĆ: lista presetów WLED współdzielona przez obie karty (Ekran blokady
-        // i Bezczynność) - wczytywana automatycznie przy Loaded, bez konieczności
-        // ręcznego klikania. Przycisk "Odśwież presety WLED" pozwala odświeżyć ją
-        // ręcznie po dodaniu nowego presetu bezpośrednio w aplikacji webowej WLED.
+        // NOWOŚĆ: lista presetów WLED współdzielona przez karty (Ekran blokady, Bezczynność, Wyjście)
         private readonly WledPresetService presetService = new();
 
         public ObservableCollection<WledPresetInfo> LoadedPresets { get; } = new();
@@ -74,7 +69,7 @@ namespace AmbilightEngine.Pages
                 window,
                 (nameof(AutostartIZasobnikCard), AutostartIZasobnikCard),
                 (nameof(DomyslneUruchamianieAmbilightCard), DomyslneUruchamianieAmbilightCard),
-                (nameof(PresetyWLEDCard), PresetyWLEDCard),
+                (nameof(ShutdownWledCard), ShutdownWledCard),
                 (nameof(TrybAmbientowyCard), TrybAmbientowyCard),
                 (nameof(EkranBlokadyCard), EkranBlokadyCard),
                 (nameof(BezczynnoscCard), BezczynnoscCard));
@@ -95,7 +90,6 @@ namespace AmbilightEngine.Pages
             StartWithWindowsCheckBox.IsChecked = settings.StartWithWindows;
             StartMinimizedToTrayCheckBox.IsChecked = settings.StartMinimizedToTray;
             CloseToTrayCheckBox.IsChecked = settings.CloseToTray;
-            AutoMonitorCheckBox.IsChecked = settings.AutoStartWithDefaultMonitor;
             AutoStartAmbilightCheckBox.IsChecked = settings.AutoStartAmbilight;
             // Indeks 0 = "Ostatnio używany", dalej: Video Sync, Static Color, WLED Effects.
             AutoStartDisplayModeComboBox.SelectedIndex = settings.AutoStartUseLastMode
@@ -109,7 +103,7 @@ namespace AmbilightEngine.Pages
 
             AutoStartDisplayModeComboBox.IsEnabled = settings.AutoStartAmbilight;
 
-            RefreshMonitorsList();
+            LoadShutdownSettingsToUi();
 
             IdleTimeoutSlider.Value = settings.IdleTimeoutMinutes;
             IdleTimeoutValueText.Text = settings.IdleTimeoutMinutes.ToString();
@@ -604,63 +598,6 @@ namespace AmbilightEngine.Pages
             }
 
             mainWindow.SettingsService.Save(mainWindow.Settings);
-        }
-
-        private void AutoMonitorCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            if (isLoadingUi || mainWindow == null) return;
-            mainWindow.Settings.AutoStartWithDefaultMonitor = true;
-            mainWindow.SettingsService.Save(mainWindow.Settings);
-        }
-
-        private void AutoMonitorCheckBox_Unchecked(object sender, RoutedEventArgs e)
-        {
-            if (isLoadingUi || mainWindow == null) return;
-            mainWindow.Settings.AutoStartWithDefaultMonitor = false;
-            mainWindow.SettingsService.Save(mainWindow.Settings);
-        }
-
-        // ── Lista monitorów ──────────────────────────────────────────────────────
-
-        private void RefreshMonitorsList()
-        {
-            loadedMonitors = MonitorEnumerationHelper.EnumerateMonitors();
-
-            bool wasLoadingUi = isLoadingUi;
-            isLoadingUi = true;
-
-            MonitorComboBox.Items.Clear();
-            foreach (MonitorInfoItem monitor in loadedMonitors)
-            {
-                MonitorComboBox.Items.Add(monitor.DisplayName);
-            }
-
-            if (mainWindow != null)
-            {
-                int savedIndex = loadedMonitors.FindIndex(m =>
-                    string.Equals(m.DeviceId, mainWindow.Settings.SelectedMonitorDeviceId, StringComparison.OrdinalIgnoreCase));
-
-                if (savedIndex >= 0)
-                {
-                    MonitorComboBox.SelectedIndex = savedIndex;
-                }
-            }
-
-            isLoadingUi = wasLoadingUi;
-        }
-
-        private void MonitorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (isLoadingUi || mainWindow == null) return;
-            if (MonitorComboBox.SelectedIndex < 0 || MonitorComboBox.SelectedIndex >= loadedMonitors.Count) return;
-
-            mainWindow.Settings.SelectedMonitorDeviceId = loadedMonitors[MonitorComboBox.SelectedIndex].DeviceId;
-            mainWindow.SettingsService.Save(mainWindow.Settings);
-        }
-
-        private void RefreshMonitorsButton_Click(object sender, RoutedEventArgs e)
-        {
-            RefreshMonitorsList();
         }
 
         // ── Karta "Tryb ambientowy" - timeout bezczynności ──

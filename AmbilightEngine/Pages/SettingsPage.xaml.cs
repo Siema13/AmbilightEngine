@@ -31,6 +31,12 @@ namespace AmbilightEngine.Pages
 
         public void SelectTab(string tag)
         {
+            // Mapuj stare tagi zakładek na nowy układ
+            if (tag == "wled" || tag == "mqtt")
+            {
+                tag = "integrations";
+            }
+
             activeTag = tag;
             UpdateTabVisuals();
 
@@ -39,20 +45,20 @@ namespace AmbilightEngine.Pages
                 case "general":
                     NavigateTo(typeof(SettingsGeneralPage));
                     break;
-                case "wled":
-                    NavigateTo(typeof(SettingsWledPage));
-                    break;
                 case "image":
                     NavigateTo(typeof(SettingsImagePage));
+                    break;
+                case "engine":
+                    NavigateTo(typeof(SettingsEnginePage));
+                    break;
+                case "geometry":
+                    NavigateTo(typeof(GeometryPage));
                     break;
                 case "startup":
                     NavigateTo(typeof(SettingsStartupPage));
                     break;
-                case "mqtt":
-                    NavigateTo(typeof(SettingsMqttPage));
-                    break;
-                case "geometry":
-                    NavigateTo(typeof(GeometryPage));
+                case "integrations":
+                    NavigateTo(typeof(SettingsWledPage));
                     break;
                 case "hotkeys":
                     NavigateTo(typeof(HotkeysSettingsPage));

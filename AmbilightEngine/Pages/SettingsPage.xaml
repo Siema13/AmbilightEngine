@@ -18,13 +18,13 @@
             <controls:WrapPanel x:Name="SettingsTabBar"
                                 HorizontalSpacing="6"
                                 VerticalSpacing="6">
-                <Button x:Name="TabGeneral" Content="Ogólne" Tag="general" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                <Button x:Name="TabImage" Content="Obraz" Tag="image" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                <Button x:Name="TabGeometry" Content="Geometria LED" Tag="geometry" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                <Button x:Name="TabWled" Content="WLED" Tag="wled" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                <Button x:Name="TabStartup" Content="Uruchamianie" Tag="startup" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabGeneral" Content="Wygląd i system" Tag="general" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabImage" Content="Obraz i kolor" Tag="image" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabEngine" Content="Silnik i przechwytywanie" Tag="engine" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabGeometry" Content="Geometria i pokój" Tag="geometry" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabStartup" Content="Automatyzacja i zasilanie" Tag="startup" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
+                <Button x:Name="TabIntegrations" Content="Urządzenia i integracje" Tag="integrations" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
                 <Button x:Name="TabHotkeys" Content="Skróty klawiszowe" Tag="hotkeys" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
-                <Button x:Name="TabMqtt" Content="MQTT" Tag="mqtt" Click="SettingsTab_Click" CornerRadius="6" Padding="10,5" FontSize="12" BorderThickness="0" />
             </controls:WrapPanel>
         </Border>
 
