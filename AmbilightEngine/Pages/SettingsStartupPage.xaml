@@ -155,6 +155,28 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="4">
+                                <TextBlock Text="Reaguj na wygaszenie monitora"
+                                           Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="Gdy Windows wyłączy sam ekran (plan zasilania), od razu przechodzi na tryb z karty 'Ekran blokady', a po wybudzeniu monitora przywraca poprzedni tryb."
+                                           Style="{StaticResource SectionSubTextStyle}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="ReactToDisplayPowerOffToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent="Włączone"
+                                          OffContent="Wyłączone"
+                                          Toggled="ReactToDisplayPowerOffToggle_Toggled" />
+                        </Grid>
+
+                        <MenuFlyoutSeparator Margin="0,4" />
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
                                 <TextBlock Text="Harmonogram nocny (Tryb nocny)"
                                            Style="{StaticResource BodyStrongTextBlockStyle}" />
                                 <TextBlock Text="Automatycznie obniża jasność i ociepla punkt bieli LED w godzinach nocnych."

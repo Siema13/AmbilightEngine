@@ -134,5 +134,80 @@ namespace AmbilightEngine.Core.Tests
             Assert.Equal(1, normalCount);
             Assert.Equal(0, resumeCount);
         }
+
+        [Fact]
+        public async Task DisplayPowerOffAndOn_EntersAmbientAndRestoresWithHardwareRecovery()
+        {
+            var settings = new AmbilightSettings { ReactToDisplayPowerOff = true };
+            using var watcher = new SystemStateWatcher(settings, IntPtr.Zero)
+            {
+                ResumeRecoveryDelay = TimeSpan.FromMilliseconds(40),
+                UnlockRecoveryDelay = TimeSpan.FromMilliseconds(40)
+            };
+
+            var ambientEvents = new List<SystemAmbientTrigger>();
+            int normalCount = 0;
+            int resumeCount = 0;
+
+            watcher.AmbientModeRequested += t => ambientEvents.Add(t);
+            watcher.NormalModeRequested += () => normalCount++;
+            watcher.SystemResumeRequested += () => resumeCount++;
+
+            // Początkowe powiadomienie "włączony" przy rejestracji — ignorowane
+            watcher.HandleDisplayStateChanged(1);
+            await Task.Delay(80);
+            Assert.Empty(ambientEvents);
+            Assert.Equal(0, resumeCount);
+
+            // Windows wyłącza monitor
+            watcher.HandleDisplayStateChanged(0);
+            Assert.Single(ambientEvents);
+            Assert.Equal(SystemAmbientTrigger.LockOrSleep, ambientEvents[0]);
+
+            // Monitor wraca (bez blokady ekranu)
+            watcher.HandleDisplayStateChanged(1);
+            await Task.Delay(120);
+
+            Assert.Equal(0, normalCount);
+            Assert.Equal(1, resumeCount);
+        }
+
+        [Fact]
+        public async Task DisplayPowerOnWhileLocked_WaitsForSessionUnlock()
+        {
+            var settings = new AmbilightSettings { ReactToDisplayPowerOff = true };
+            using var watcher = new SystemStateWatcher(settings, IntPtr.Zero)
+            {
+                ResumeRecoveryDelay = TimeSpan.FromMilliseconds(40),
+                UnlockRecoveryDelay = TimeSpan.FromMilliseconds(40)
+            };
+
+            int resumeCount = 0;
+            watcher.SystemResumeRequested += () => resumeCount++;
+
+            watcher.HandleDisplayStateChanged(0);
+            watcher.HandleSessionLock();
+            watcher.HandleDisplayStateChanged(1);
+
+            await Task.Delay(120);
+            Assert.Equal(0, resumeCount);
+
+            watcher.HandleSessionUnlock();
+            await Task.Delay(120);
+            Assert.Equal(1, resumeCount);
+        }
+
+        [Fact]
+        public void DisplayPowerOff_WhenDisabledInSettings_IsIgnored()
+        {
+            var settings = new AmbilightSettings { ReactToDisplayPowerOff = false };
+            using var watcher = new SystemStateWatcher(settings, IntPtr.Zero);
+
+            int ambientCount = 0;
+            watcher.AmbientModeRequested += _ => ambientCount++;
+
+            watcher.HandleDisplayStateChanged(0);
+            Assert.Equal(0, ambientCount);
+        }
     }
 }

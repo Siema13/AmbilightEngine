@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AmbilightEngine.Core.SystemState;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -21,6 +22,8 @@ namespace AmbilightEngine.Pages
         private MainWindow? mainWindow;
         private bool isInitializing;
         private ThemeColorSlot currentColorSlot;
+        private readonly AppUpdateService updateService = new();
+        private string? pendingUpdateUrl;
 
         public SettingsGeneralPage()
         {
@@ -105,6 +108,12 @@ namespace AmbilightEngine.Pages
             WebControlLanSwitch.IsOn = mainWindow.Settings.WebControlAllowLan;
             WebControlPortBox.Value = mainWindow.Settings.WebControlPort;
             UpdateWebControlUrlsText();
+            AppVersionText.Text = $"v{AppVersion.Current}";
+            CheckUpdatesOnStartupSwitch.IsOn = mainWindow.Settings.CheckForUpdatesOnStartup;
+            if (mainWindow.LatestAvailableUpdate is { IsUpdateAvailable: true } cachedUpdate)
+            {
+                ApplyUpdateResultToUi(cachedUpdate);
+            }
             isInitializing = false;
         }
 
@@ -293,6 +302,75 @@ namespace AmbilightEngine.Pages
             if (mainWindow is null) return;
             string url = $"http://localhost:{mainWindow.Settings.WebControlPort}";
             await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
+        }
+
+        private void CheckUpdatesOnStartupSwitch_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (mainWindow is null || isInitializing) return;
+            mainWindow.Settings.CheckForUpdatesOnStartup = CheckUpdatesOnStartupSwitch.IsOn;
+            mainWindow.SettingsService.Save(mainWindow.Settings);
+        }
+
+        private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+        {
+            CheckUpdatesButton.IsEnabled = false;
+            DownloadUpdateButton.Visibility = Visibility.Collapsed;
+            pendingUpdateUrl = null;
+            UpdateStatusText.Text = "Sprawdzanie dostępności aktualizacji na GitHub...";
+
+            try
+            {
+                AppUpdateCheckResult result = await updateService.CheckForUpdatesAsync(AppVersion.Current);
+                if (mainWindow is not null && result.IsSuccess)
+                {
+                    mainWindow.LatestAvailableUpdate = result.IsUpdateAvailable ? result : null;
+                }
+                ApplyUpdateResultToUi(result);
+            }
+            finally
+            {
+                CheckUpdatesButton.IsEnabled = true;
+            }
+        }
+
+        private void ApplyUpdateResultToUi(AppUpdateCheckResult result)
+        {
+            if (!result.IsSuccess)
+            {
+                DownloadUpdateButton.Visibility = Visibility.Collapsed;
+                pendingUpdateUrl = null;
+                UpdateStatusText.Text = $"Nie udało się sprawdzić aktualizacji: {result.ErrorMessage}";
+                return;
+            }
+
+            if (result.IsUpdateAvailable)
+            {
+                pendingUpdateUrl = string.IsNullOrWhiteSpace(result.DownloadUrl)
+                    ? result.ReleaseUrl
+                    : result.DownloadUrl;
+                DownloadUpdateButton.Visibility = Visibility.Visible;
+                DownloadUpdateButton.Content = $"Pobierz v{result.LatestVersion}";
+                UpdateStatusText.Text = $"Dostępna nowa wersja: v{result.LatestVersion} (zainstalowana: v{result.CurrentVersion}).";
+            }
+            else
+            {
+                DownloadUpdateButton.Visibility = Visibility.Collapsed;
+                pendingUpdateUrl = null;
+                UpdateStatusText.Text = $"Masz najnowszą wersję (v{result.CurrentVersion}).";
+            }
+        }
+
+        private async void DownloadUpdateButton_Click(object sender, RoutedEventArgs e)
+        {
+            string url = string.IsNullOrWhiteSpace(pendingUpdateUrl)
+                ? AppUpdateService.ReleasesPageUrl
+                : pendingUpdateUrl;
+            await Windows.System.Launcher.LaunchUriAsync(new Uri(url));
+        }
+
+        private async void OpenReleasesButton_Click(object sender, RoutedEventArgs e)
+        {
+            await Windows.System.Launcher.LaunchUriAsync(new Uri(AppUpdateService.ReleasesPageUrl));
         }
         private DispatcherTimer? glassOpacityDebounceTimer;
 

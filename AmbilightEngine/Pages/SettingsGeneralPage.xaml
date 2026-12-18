@@ -523,30 +523,75 @@
                     </Border>
 
                     <Border x:Name="AboutCard" Style="{StaticResource CardStyle}">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="Ambilight Engine" Style="{StaticResource SectionHeaderTextStyle}" />
-                                <TextBlock Text="Silnik synchronizacji oświetlenia LED z obrazem i dźwiękiem (WinUI 3 / Fluent 2026)."
-                                           Style="{StaticResource SectionSubTextStyle}" />
+                        <StackPanel Spacing="12">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Ambilight Engine" Style="{StaticResource SectionHeaderTextStyle}" />
+                                    <TextBlock Text="Silnik synchronizacji oświetlenia LED z obrazem i dźwiękiem (WinUI 3 / Fluent 2026)."
+                                               Style="{StaticResource SectionSubTextStyle}" />
+                                </StackPanel>
+                                <Border Grid.Column="1"
+                                        CornerRadius="6"
+                                        Padding="10,4"
+                                        Background="{ThemeResource M3InnerTileBrush}"
+                                        BorderBrush="{ThemeResource M3CardBorderBrush}"
+                                        BorderThickness="1"
+                                        VerticalAlignment="Center">
+                                    <TextBlock x:Name="AppVersionText"
+                                               Text="v2.22.0"
+                                               FontSize="11"
+                                               FontFamily="Consolas"
+                                               FontWeight="SemiBold"
+                                               Foreground="{ThemeResource M3OnSurfaceVariantBrush}" />
+                                </Border>
+                            </Grid>
+
+                            <Border Height="1" Background="{ThemeResource M3CardBorderBrush}" />
+
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Sprawdzaj aktualizacje przy starcie"
+                                               Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="Po cichu sprawdza najnowsze wydanie na GitHub Releases raz przy uruchomieniu programu."
+                                               Style="{StaticResource SectionSubTextStyle}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="CheckUpdatesOnStartupSwitch"
+                                              Grid.Column="1"
+                                              OnContent="Włączone"
+                                              OffContent="Wyłączone"
+                                              MinWidth="0"
+                                              Toggled="CheckUpdatesOnStartupSwitch_Toggled" />
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button x:Name="CheckUpdatesButton"
+                                        Content="Sprawdź aktualizacje"
+                                        Style="{StaticResource MaterialTonalButtonStyle}"
+                                        Click="CheckUpdatesButton_Click" />
+                                <Button x:Name="DownloadUpdateButton"
+                                        Content="Pobierz aktualizację"
+                                        Style="{StaticResource MaterialPrimaryButtonStyle}"
+                                        Visibility="Collapsed"
+                                        Click="DownloadUpdateButton_Click" />
+                                <Button x:Name="OpenReleasesButton"
+                                        Content="GitHub Releases"
+                                        Style="{StaticResource MaterialTonalButtonStyle}"
+                                        Click="OpenReleasesButton_Click" />
                             </StackPanel>
-                            <Border Grid.Column="1"
-                                    CornerRadius="6"
-                                    Padding="10,4"
-                                    Background="{ThemeResource M3InnerTileBrush}"
-                                    BorderBrush="{ThemeResource M3CardBorderBrush}"
-                                    BorderThickness="1"
-                                    VerticalAlignment="Center">
-                                <TextBlock Text="v1.21"
-                                           FontSize="11"
-                                           FontFamily="Consolas"
-                                           FontWeight="SemiBold"
-                                           Foreground="{ThemeResource M3OnSurfaceVariantBrush}" />
-                            </Border>
-                        </Grid>
+
+                            <TextBlock x:Name="UpdateStatusText"
+                                       Style="{StaticResource SectionSubTextStyle}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
                     </Border>
 
                 </StackPanel>

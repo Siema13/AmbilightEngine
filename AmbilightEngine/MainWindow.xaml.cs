@@ -31,6 +31,7 @@ namespace AmbilightEngine
         private EngineRunState? lastTrayBadgeState;
         public GlobalHotkeyService? GlobalHotkeyService { get; private set; }
         public OsdNotificationService? OsdService { get; private set; }
+        public AppUpdateCheckResult? LatestAvailableUpdate { get; set; }
         private DesktopAcrylicController? acrylicController;
         private SystemBackdropConfiguration? backdropConfiguration;
         private bool isExitRequested;
@@ -119,6 +120,7 @@ namespace AmbilightEngine
             InitializeMqttIntegration();
             InitializeWebControlIntegration();
             _ = InitializeWledConnectionOnStartupAsync(hwnd);
+            _ = CheckForUpdatesOnStartupAsync();
 
             // NOWOŚĆ: przy pierwszym uruchomieniu aplikacji (flaga HasCompletedCalibrationOnboarding
             // == false) automatycznie otwiera wizard kalibracji, żeby nowy użytkownik od razu
@@ -170,6 +172,30 @@ namespace AmbilightEngine
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[DIAG] Nie udało się zainicjalizować OsdNotificationService: {ex.Message}");
+            }
+        }
+
+        private async System.Threading.Tasks.Task CheckForUpdatesOnStartupAsync()
+        {
+            if (!Settings.CheckForUpdatesOnStartup)
+            {
+                return;
+            }
+
+            try
+            {
+                await System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                var service = new AppUpdateService();
+                AppUpdateCheckResult result = await service.CheckForUpdatesAsync(AppVersion.Current).ConfigureAwait(false);
+                if (result.IsSuccess && result.IsUpdateAvailable)
+                {
+                    LatestAvailableUpdate = result;
+                    OsdService?.Show("\uE896", "Dostępna aktualizacja", $"Ambilight Engine v{result.LatestVersion}");
+                }
+            }
+            catch
+            {
+                // Ciche sprawdzenie w tle nie może zakłócać pracy aplikacji.
             }
         }
         private async System.Threading.Tasks.Task InitializeWledConnectionOnStartupAsync(IntPtr hwnd)

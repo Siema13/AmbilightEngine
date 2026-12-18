@@ -113,6 +113,7 @@ namespace AmbilightEngine.Pages
 
             IdleTimeoutSlider.Value = settings.IdleTimeoutMinutes;
             IdleTimeoutValueText.Text = settings.IdleTimeoutMinutes.ToString();
+            ReactToDisplayPowerOffToggle.IsOn = settings.ReactToDisplayPowerOff;
 
             NightScheduleToggle.IsOn = settings.EnableNightSchedule;
             NightStartTimePicker.Time = new TimeSpan(
@@ -233,6 +234,14 @@ namespace AmbilightEngine.Pages
         {
             NightSchedulePanel.Opacity = enabled ? 1.0 : 0.45;
             NightSchedulePanel.IsHitTestVisible = enabled;
+        }
+
+        private void ReactToDisplayPowerOffToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (isLoadingUi || mainWindow is null) return;
+
+            mainWindow.Settings.ReactToDisplayPowerOff = ReactToDisplayPowerOffToggle.IsOn;
+            mainWindow.SettingsService.Save(mainWindow.Settings);
         }
 
         private void NightScheduleToggle_Toggled(object sender, RoutedEventArgs e)

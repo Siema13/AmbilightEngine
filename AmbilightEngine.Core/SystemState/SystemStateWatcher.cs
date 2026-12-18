@@ -44,6 +44,7 @@ namespace AmbilightEngine.Core.SystemState
         private readonly WtsSessionMessageMonitor? messageMonitor;
         private bool isSessionLocked;
         private bool isSystemSuspended;
+        private bool isDisplayOff;
         private bool isIdleTriggered;
         private bool needsHardwareRecoveryOnWake;
         private SystemAmbientTrigger activeAmbientTrigger = SystemAmbientTrigger.None;
@@ -117,6 +118,11 @@ namespace AmbilightEngine.Core.SystemState
                 {
                     WriteDiagLog("WtsSessionMessageMonitor: SystemResumed (WM_POWERBROADCAST).");
                     HandleSystemResume();
+                };
+                messageMonitor.DisplayStateChanged += state =>
+                {
+                    WriteDiagLog($"WtsSessionMessageMonitor: DisplayStateChanged={state} (GUID_CONSOLE_DISPLAY_STATE).");
+                    HandleDisplayStateChanged(state);
                 };
             }
             else
@@ -257,6 +263,60 @@ namespace AmbilightEngine.Core.SystemState
             }
         }
 
+        internal void HandleDisplayStateChanged(int displayState)
+        {
+            bool shouldInvokeAmbient = false;
+
+            lock (disposeLock)
+            {
+                if (isDisposed || isShuttingDown) return;
+
+                if (displayState == 0)
+                {
+                    if (!settings.ReactToDisplayPowerOff)
+                    {
+                        return;
+                    }
+
+                    isDisplayOff = true;
+                    needsHardwareRecoveryOnWake = true;
+                    CancelWakeDelayInternal();
+
+                    if (activeAmbientTrigger != SystemAmbientTrigger.LockOrSleep)
+                    {
+                        activeAmbientTrigger = SystemAmbientTrigger.LockOrSleep;
+                        shouldInvokeAmbient = true;
+                        WriteDiagLog($"HandleDisplayStateChanged: monitor wygaszony o {DateTime.Now:HH:mm:ss.fff} — wchodzę w LockOrSleep.");
+                    }
+                }
+                else if (displayState == 1)
+                {
+                    if (!isDisplayOff)
+                    {
+                        // Windows wysyła początkowy stan "włączony" zaraz po rejestracji powiadomienia.
+                        return;
+                    }
+
+                    isDisplayOff = false;
+                    needsHardwareRecoveryOnWake = true;
+
+                    if (isSessionLocked || isSystemSuspended)
+                    {
+                        WriteDiagLog($"HandleDisplayStateChanged: monitor włączony o {DateTime.Now:HH:mm:ss.fff}, ale sesja jest zablokowana/uśpiona — czekam.");
+                        return;
+                    }
+
+                    WriteDiagLog($"HandleDisplayStateChanged: monitor włączony o {DateTime.Now:HH:mm:ss.fff} — planuję odtworzenie.");
+                    ScheduleDelayedRecoveryInternal(isHardwareResume: true);
+                }
+            }
+
+            if (shouldInvokeAmbient)
+            {
+                AmbientModeRequested?.Invoke(SystemAmbientTrigger.LockOrSleep);
+            }
+        }
+
         internal void HandleSessionUnlock()
         {
             lock (disposeLock)
@@ -265,6 +325,7 @@ namespace AmbilightEngine.Core.SystemState
 
                 isSessionLocked = false;
                 isSystemSuspended = false;
+                isDisplayOff = false;
                 isIdleTriggered = false;
 
                 if (activeAmbientTrigger == SystemAmbientTrigger.None && !needsHardwareRecoveryOnWake)
@@ -309,7 +370,7 @@ namespace AmbilightEngine.Core.SystemState
                     bool invokeSystemResume;
                     lock (disposeLock)
                     {
-                        if (isDisposed || isShuttingDown || token.IsCancellationRequested || isSessionLocked || isSystemSuspended)
+                        if (isDisposed || isShuttingDown || token.IsCancellationRequested || isSessionLocked || isSystemSuspended || isDisplayOff)
                         {
                             return;
                         }
@@ -354,8 +415,8 @@ namespace AmbilightEngine.Core.SystemState
                 // i nie odpala żadnych zdarzeń w kierunku już zdysponowanego/gaszonego pipeline'u.
                 if (isDisposed || isShuttingDown) return;
 
-                // Blokada ekranu i uśpienie mają priorytet i są wykrywane zdarzeniowo.
-                if (isSessionLocked || isSystemSuspended) return;
+                // Blokada ekranu, uśpienie i wygaszenie monitora mają priorytet i są wykrywane zdarzeniowo.
+                if (isSessionLocked || isSystemSuspended || isDisplayOff) return;
 
                 _ = RefreshMediaPlaybackStateAsync();
 

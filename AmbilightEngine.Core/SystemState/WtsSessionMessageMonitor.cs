@@ -20,8 +20,18 @@ namespace AmbilightEngine.Core.SystemState
         private const int PBT_APMSUSPEND = 0x0004;
         private const int PBT_APMRESUMESUSPEND = 0x0007;
         private const int PBT_APMRESUMEAUTOMATIC = 0x0012;
+        private const int PBT_POWERSETTINGCHANGE = 0x8013;
+        private const uint DEVICE_NOTIFY_WINDOW_HANDLE = 0x00000000;
         private const int NOTIFY_FOR_THIS_SESSION = 0;
+        private static readonly Guid GuidConsoleDisplayState = new("6FE69556-704A-47A0-8F24-C28D936F471A");
         private static readonly IntPtr SubclassId = new IntPtr(0x414D4249); // unikalny identyfikator ("AMBI").
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        private struct PowerBroadcastSettingHeader
+        {
+            public Guid PowerSetting;
+            public uint DataLength;
+        }
 
         private delegate IntPtr SubclassProcDelegate(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam, IntPtr uIdSubclass, IntPtr dwRefData);
 
@@ -40,10 +50,17 @@ namespace AmbilightEngine.Core.SystemState
         [DllImport("wtsapi32.dll", SetLastError = true)]
         private static extern bool WTSUnRegisterSessionNotification(IntPtr hWnd);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr RegisterPowerSettingNotification(IntPtr hRecipient, ref Guid powerSettingGuid, uint flags);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool UnregisterPowerSettingNotification(IntPtr handle);
+
         private readonly IntPtr hwnd;
         // Ważne: delegat musi być przechowany jako pole, inaczej GC może go zwolnić,
         // podczas gdy natywny kod Win32 wciąż będzie próbował go wywołać (crash).
         private readonly SubclassProcDelegate subclassProcDelegate;
+        private IntPtr displayStateNotificationHandle;
         private bool isRegistered;
         private bool isDisposed;
 
@@ -51,6 +68,8 @@ namespace AmbilightEngine.Core.SystemState
         public event Action? SessionUnlocked;
         public event Action? SystemSuspending;
         public event Action? SystemResumed;
+        /// <summary>0 = monitor wyłączony, 1 = włączony, 2 = przyciemniony.</summary>
+        public event Action<int>? DisplayStateChanged;
 
         public WtsSessionMessageMonitor(IntPtr hwnd)
         {
@@ -59,10 +78,12 @@ namespace AmbilightEngine.Core.SystemState
 
             bool subclassOk = SetWindowSubclass(hwnd, subclassProcDelegate, SubclassId, IntPtr.Zero);
             bool notifyOk = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
+            Guid displayGuid = GuidConsoleDisplayState;
+            displayStateNotificationHandle = RegisterPowerSettingNotification(hwnd, ref displayGuid, DEVICE_NOTIFY_WINDOW_HANDLE);
             isRegistered = subclassOk && notifyOk;
 
             System.Diagnostics.Debug.WriteLine(
-                $"[DIAG] WtsSessionMessageMonitor: subclassOk={subclassOk}, notifyOk={notifyOk}");
+                $"[DIAG] WtsSessionMessageMonitor: subclassOk={subclassOk}, notifyOk={notifyOk}, displayNotify={displayStateNotificationHandle != IntPtr.Zero}");
         }
 
         private IntPtr SubclassWndProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam, IntPtr uIdSubclass, IntPtr dwRefData)
@@ -92,6 +113,15 @@ namespace AmbilightEngine.Core.SystemState
                 {
                     SystemResumed?.Invoke();
                 }
+                else if (code == PBT_POWERSETTINGCHANGE && lParam != IntPtr.Zero)
+                {
+                    var header = Marshal.PtrToStructure<PowerBroadcastSettingHeader>(lParam);
+                    if (header.PowerSetting == GuidConsoleDisplayState && header.DataLength >= 4)
+                    {
+                        int state = Marshal.ReadInt32(lParam, Marshal.SizeOf<PowerBroadcastSettingHeader>());
+                        DisplayStateChanged?.Invoke(state);
+                    }
+                }
             }
 
             return DefSubclassProc(hWnd, uMsg, wParam, lParam);
@@ -101,6 +131,12 @@ namespace AmbilightEngine.Core.SystemState
         {
             if (isDisposed) return;
             isDisposed = true;
+
+            if (displayStateNotificationHandle != IntPtr.Zero)
+            {
+                UnregisterPowerSettingNotification(displayStateNotificationHandle);
+                displayStateNotificationHandle = IntPtr.Zero;
+            }
 
             if (isRegistered)
             {

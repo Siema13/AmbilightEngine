@@ -32,8 +32,9 @@ namespace AmbilightEngine.Pages
             var header = new TextBlock { Text = "Kopia zapasowa konfiguracji" };
             var description = new TextBlock
             {
-                Text = "Zapisz całą konfigurację (profile, skróty, motyw, układ kart, ustawienia obrazu i audio, MQTT) " +
-                       "do jednego pliku albo wczytaj ją z pliku. Po imporcie zalecane jest ponowne uruchomienie aplikacji.",
+                Text = "Zapisz całą konfigurację (Mapa Pokoju 2D, kalibracja 6-osiowa, sceny, profile, skróty, motyw, " +
+                       "układ kart, ustawienia obrazu i audio, MQTT) do jednego pliku albo wczytaj ją z pliku. Po imporcie " +
+                       "zalecane jest ponowne uruchomienie aplikacji.",
                 TextWrapping = TextWrapping.Wrap
             };
 

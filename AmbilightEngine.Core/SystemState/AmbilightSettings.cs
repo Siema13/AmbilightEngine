@@ -149,6 +149,7 @@ namespace AmbilightEngine.Core.SystemState
         // --- Tryb ambientowy ---
         public AmbientEffectConfig LockScreenAmbient { get; set; } = new();
         public AmbientEffectConfig IdleAmbient { get; set; } = new();
+        public bool ReactToDisplayPowerOff { get; set; } = true;
 
         private int idleTimeoutMinutes = 5;
 
@@ -353,6 +354,9 @@ namespace AmbilightEngine.Core.SystemState
         public ShutdownWledBehavior ShutdownWledBehavior { get; set; } = ShutdownWledBehavior.RestoreLastWledEffect;
         public int ShutdownWledPresetId { get; set; } = 1;
         public int ShutdownWledEffectId { get; set; } = 0;
+
+        // --- Aktualizacje ---
+        public bool CheckForUpdatesOnStartup { get; set; } = true;
 
         // --- Shortcuts ---
         public HotkeySettings Hotkeys { get; set; } = HotkeySettings.CreateDefault();
