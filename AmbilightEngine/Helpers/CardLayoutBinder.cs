@@ -9,8 +9,7 @@ namespace AmbilightEngine.Helpers
 {
     // Łączy RearrangeableCardHost strony z zapisem układu w AmbilightSettings.CardLayout:
     // rejestruje karty, wczytuje zapisaną kolejność i rozmiary dla danej strony (po kluczu
-    // strony) i zapisuje każdą zmianę układu. Dzięki temu każda strona potrzebuje tylko jednego
-    // wywołania Attach, zamiast powielać kod z Dashboardu.
+    // strony) i zapisuje każdą zmianę układu.
     public static class CardLayoutBinder
     {
         public static void Attach(
@@ -19,12 +18,23 @@ namespace AmbilightEngine.Helpers
             MainWindow window,
             params (string Id, Border Card)[] cards)
         {
+            var withSpans = cards.Select(c => (c.Id, c.Card, DefaultColumnSpan: 1)).ToArray();
+            AttachWithSpans(host, pageKey, window, withSpans);
+        }
+
+        public static void AttachWithSpans(
+            RearrangeableCardHost host,
+            string pageKey,
+            MainWindow window,
+            params (string Id, Border Card, int DefaultColumnSpan)[] cards)
+        {
             // Odstęp między kartami zapewnia siatka, więc domyślny dolny margines stylu karty
-            // (CardStyle) zerujemy - inaczej odstęp w pionie byłby większy niż w poziomie.
-            foreach ((string id, Border card) in cards)
+            // (CardStyle) zerujemy i ustawiamy Stretch, aby karty w tym samym wierszu miały równą wysokość.
+            foreach ((string id, Border card, int defaultSpan) in cards)
             {
                 card.Margin = new Thickness(0);
-                host.RegisterCard(id, card);
+                card.VerticalAlignment = VerticalAlignment.Stretch;
+                host.RegisterCard(id, card, defaultSpan);
             }
 
             DashboardLayoutSettings layout = window.Settings.CardLayout;

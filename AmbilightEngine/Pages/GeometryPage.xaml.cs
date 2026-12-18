@@ -49,13 +49,13 @@ namespace AmbilightEngine.Pages
 
             cardLayoutAttached = true;
 
-            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+            AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
                 CardHost,
                 "Geometry",
                 window,
-                (nameof(PodgladRozkladuDiodCard), PodgladRozkladuDiodCard),
-                (nameof(TrybMapowaniaCard), TrybMapowaniaCard),
-                (nameof(UkladNiestandardowyCard), UkladNiestandardowyCard));
+                (nameof(PodgladRozkladuDiodCard), PodgladRozkladuDiodCard, 1),
+                (nameof(TrybMapowaniaCard), TrybMapowaniaCard, 1),
+                (nameof(UkladNiestandardowyCard), UkladNiestandardowyCard, 2));
         }
 
         private void GeometryPage_Loaded(object sender, RoutedEventArgs e)

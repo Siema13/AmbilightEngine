@@ -44,14 +44,14 @@ public sealed partial class SettingsImagePage : Page
 
         cardLayoutAttached = true;
 
-        AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+        AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
             CardHost,
             "SettingsImage",
             window,
-            (nameof(ParametryPrzechwytywaniaCard), ParametryPrzechwytywaniaCard),
-            (nameof(KalibracjaObrazuCard), KalibracjaObrazuCard),
-            (nameof(SmoothingAndBlackCard), SmoothingAndBlackCard),
-            (nameof(ImageProfileActionsCard), ImageProfileActionsCard));
+            (nameof(ParametryPrzechwytywaniaCard), ParametryPrzechwytywaniaCard, 1),
+            (nameof(SmoothingAndBlackCard), SmoothingAndBlackCard, 1),
+            (nameof(KalibracjaObrazuCard), KalibracjaObrazuCard, 2),
+            (nameof(ImageProfileActionsCard), ImageProfileActionsCard, 2));
     }
 
     private void OpenCalibrationWizardButton_Click(object sender, RoutedEventArgs e)

@@ -73,6 +73,8 @@ namespace AmbilightEngine.Controls
             // Liczba zajmowanych kolumn (1..3) i wysokość w jednostkach siatki (0 = automatyczna).
             public int ColumnSpan { get; set; } = 1;
 
+            public int DefaultColumnSpan { get; set; } = 1;
+
             public int HeightUnits { get; set; }
         }
 
@@ -137,7 +139,7 @@ namespace AmbilightEngine.Controls
 
         // Rejestruje kartę w kontenerze. Musi być wywołane dla WSZYSTKICH kart PRZED wywołaniem
         // ApplyInitialLayout - kolejność rejestracji jest używana jako układ domyślny.
-        public void RegisterCard(string cardId, Border cardBorder)
+        public void RegisterCard(string cardId, Border cardBorder, int defaultColumnSpan = 1)
         {
             if (string.IsNullOrWhiteSpace(cardId))
             {
@@ -145,10 +147,12 @@ namespace AmbilightEngine.Controls
             }
 
             ArgumentNullException.ThrowIfNull(cardBorder);
+            int clampedDefaultSpan = Math.Clamp(defaultColumnSpan, 1, 3);
 
             if (registeredCards.TryGetValue(cardId, out CardEntry? existing)
                 && ReferenceEquals(existing.CardBorder, cardBorder))
             {
+                existing.DefaultColumnSpan = clampedDefaultSpan;
                 if (!pendingCards.Contains(existing))
                 {
                     pendingCards.Add(existing);
@@ -202,7 +206,9 @@ namespace AmbilightEngine.Controls
                 ScrollHost = scrollHost,
                 DragHandle = dragHandle,
                 ResizeGrip = resizeGrip,
-                Content = originalContent
+                Content = originalContent,
+                DefaultColumnSpan = clampedDefaultSpan,
+                ColumnSpan = clampedDefaultSpan
             };
 
             AttachGestureHandlers(entry);
@@ -276,11 +282,11 @@ namespace AmbilightEngine.Controls
             return orderedCards.Select(card => card.CardId).ToList();
         }
 
-        // Zwraca rozmiary kart inne niż domyślny (1 kolumna, wysokość automatyczna).
+        // Zwraca rozmiary kart inne niż domyślny dla danej karty.
         public IReadOnlyDictionary<string, string> GetCurrentSizes()
         {
             return orderedCards
-                .Where(card => card.ColumnSpan != 1 || card.HeightUnits != 0)
+                .Where(card => card.ColumnSpan != card.DefaultColumnSpan || card.HeightUnits != 0)
                 .ToDictionary(card => card.CardId, card => FormatSize(card.ColumnSpan, card.HeightUnits));
         }
 
@@ -362,7 +368,7 @@ namespace AmbilightEngine.Controls
 
         private static void ApplySavedSize(CardEntry entry, IReadOnlyDictionary<string, string>? savedSizes)
         {
-            entry.ColumnSpan = 1;
+            entry.ColumnSpan = entry.DefaultColumnSpan;
             entry.HeightUnits = 0;
 
             if (savedSizes is not null
@@ -455,7 +461,7 @@ namespace AmbilightEngine.Controls
 
             foreach (CardEntry entry in orderedCards)
             {
-                entry.ColumnSpan = 1;
+                entry.ColumnSpan = entry.DefaultColumnSpan;
                 entry.HeightUnits = 0;
             }
 

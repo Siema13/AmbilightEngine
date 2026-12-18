@@ -7,20 +7,12 @@ using Windows.Foundation;
 
 namespace AmbilightEngine.Controls
 {
-    // Panel układający karty w siatce typu "masonry" z obsługą rozmiarów jak w widgetach:
-    // - liczba kolumn zależy od szerokości (wąskie okno: 1, średnie: 2, szerokie: 3), z górnym
-    //   limitem MaxColumns (np. lista profili używa maksymalnie 2 kolumn),
-    // - karta może zajmować kilka kolumn (ColumnSpan) i mieć stałą wysokość wyrażoną
-    //   w jednostkach (HeightUnits; 0 = wysokość dopasowana do zawartości),
-    // - kolejność układu wynika z OrderIndex, a nie z pozycji w Children - dzięki temu
-    //   przestawianie kart w trakcie przeciągania nie usuwa elementów z drzewa wizualnego
-    //   (usunięcie przerwałoby przechwycenie wskaźnika myszy).
-    //
-    // Algorytm: karty są układane po kolei; każda trafia w miejsce (kolumnę lub zestaw sąsiednich
-    // kolumn), gdzie dotychczasowa zawartość kończy się najwyżej. Remis wygrywa lewa kolumna.
-    //
-    // Spacing i MaxColumns są właściwościami zależności, więc można je ustawiać w XAML, także
-    // w ItemsPanelTemplate (np. lista profili).
+    // Panel układający karty w równej, responsywnej siatce wierszowej:
+    // - liczba kolumn zależy od szerokości (wąskie okno: 1, średnie: 2, szerokie: 3), z limitem MaxColumns,
+    // - karty w tym samym wierszu mają identyczną wysokość (górne i dolne krawędzie równe co do piksela),
+    // - osamotniona karta w wierszu (np. nieparzysta liczba kart) automatycznie rozciąga się na całą szerokość,
+    //   dzięki czemu nie powstają puste dziury ani "schodki" między kafelkami,
+    // - kolejność układu wynika z OrderIndex, a nie z pozycji w Children (drag&drop nie zrywa capture myszy).
     public sealed class CardGridPanel : Panel
     {
         public const double RowUnitHeight = 80.0;
@@ -56,7 +48,7 @@ namespace AmbilightEngine.Controls
                 nameof(Spacing),
                 typeof(double),
                 typeof(CardGridPanel),
-                new PropertyMetadata(24.0, OnPanelLayoutPropertyChanged));
+                new PropertyMetadata(16.0, OnPanelLayoutPropertyChanged));
 
         public static readonly DependencyProperty MaxColumnsProperty =
             DependencyProperty.Register(
@@ -66,15 +58,12 @@ namespace AmbilightEngine.Controls
                 new PropertyMetadata(3, OnPanelLayoutPropertyChanged));
 
         public static int GetColumnSpan(DependencyObject element) => (int)element.GetValue(ColumnSpanProperty);
-
         public static void SetColumnSpan(DependencyObject element, int value) => element.SetValue(ColumnSpanProperty, value);
 
         public static int GetHeightUnits(DependencyObject element) => (int)element.GetValue(HeightUnitsProperty);
-
         public static void SetHeightUnits(DependencyObject element, int value) => element.SetValue(HeightUnitsProperty, value);
 
         public static int GetOrderIndex(DependencyObject element) => (int)element.GetValue(OrderIndexProperty);
-
         public static void SetOrderIndex(DependencyObject element, int value) => element.SetValue(OrderIndexProperty, value);
 
         private static void OnChildLayoutPropertyChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
@@ -95,27 +84,21 @@ namespace AmbilightEngine.Controls
 
         private readonly Dictionary<UIElement, Rect> placements = new();
 
-        // Odstęp między kartami (w poziomie i w pionie).
         public double Spacing
         {
             get => (double)GetValue(SpacingProperty);
             set => SetValue(SpacingProperty, value);
         }
 
-        // Górny limit liczby kolumn (1..3), niezależnie od szerokości okna.
         public int MaxColumns
         {
             get => (int)GetValue(MaxColumnsProperty);
             set => SetValue(MaxColumnsProperty, value);
         }
 
-        // Aktualna liczba kolumn - wyliczana z szerokości podczas pomiaru.
         public int ColumnCount { get; private set; } = 2;
-
-        // Aktualna szerokość pojedynczej kolumny w pikselach.
         public double ColumnWidth { get; private set; }
 
-        // Zwraca położenie karty (we współrzędnych panelu) wyliczone w ostatnim pomiarze.
         public bool TryGetPlacement(UIElement child, out Rect placement)
         {
             return placements.TryGetValue(child, out placement);
@@ -126,7 +109,6 @@ namespace AmbilightEngine.Controls
             placements.Clear();
 
             double spacing = Math.Max(0, Spacing);
-
             double width = double.IsInfinity(availableSize.Width) || availableSize.Width <= 0
                 ? FallbackWidth
                 : availableSize.Width;
@@ -139,65 +121,103 @@ namespace AmbilightEngine.Controls
             ColumnCount = columns;
             ColumnWidth = columnWidth;
 
-            var columnBottoms = new double[columns];
-            bool anyChild = false;
-
             List<UIElement> orderedChildren = Children
                 .Where(child => child.Visibility == Visibility.Visible)
                 .OrderBy(child => GetOrderIndex(child))
                 .ToList();
 
+            if (orderedChildren.Count == 0)
+            {
+                return new Size(width, 0);
+            }
+
+            // 1. Podziel karty na równe wiersze poziome z poszanowaniem ColumnSpan.
+            var rows = new List<List<(UIElement Child, int Span)>>();
+            var currentRow = new List<(UIElement Child, int Span)>();
+            int currentRowSpan = 0;
+
             foreach (UIElement child in orderedChildren)
             {
                 int span = Math.Clamp(GetColumnSpan(child), 1, columns);
-                int units = Math.Clamp(GetHeightUnits(child), 0, MaxHeightUnits);
 
-                double childWidth = Math.Max(0, (span * columnWidth) + ((span - 1) * spacing));
-                double fixedHeight = units > 0
-                    ? (units * RowUnitHeight) + ((units - 1) * spacing)
-                    : 0;
-
-                child.Measure(new Size(childWidth, double.PositiveInfinity));
-
-                double childHeight = units > 0
-                    ? Math.Max(fixedHeight, child.DesiredSize.Height)
-                    : child.DesiredSize.Height;
-
-                int bestColumn = 0;
-                double bestTop = double.MaxValue;
-
-                for (int startColumn = 0; startColumn <= columns - span; startColumn++)
+                if (currentRow.Count > 0 && currentRowSpan + span > columns)
                 {
-                    double top = 0;
-
-                    for (int column = startColumn; column < startColumn + span; column++)
-                    {
-                        top = Math.Max(top, columnBottoms[column]);
-                    }
-
-                    if (top < bestTop - 0.5)
-                    {
-                        bestTop = top;
-                        bestColumn = startColumn;
-                    }
+                    rows.Add(currentRow);
+                    currentRow = new List<(UIElement Child, int Span)>();
+                    currentRowSpan = 0;
                 }
 
-                for (int column = bestColumn; column < bestColumn + span; column++)
-                {
-                    columnBottoms[column] = bestTop + childHeight + spacing;
-                }
-
-                placements[child] = new Rect(
-                    bestColumn * (columnWidth + spacing),
-                    bestTop,
-                    childWidth,
-                    childHeight);
-
-                anyChild = true;
+                currentRow.Add((child, span));
+                currentRowSpan += span;
             }
 
-            double totalHeight = anyChild ? Math.Max(0, columnBottoms.Max() - spacing) : 0;
+            if (currentRow.Count > 0)
+            {
+                rows.Add(currentRow);
+            }
 
+            // 2. Dla każdego wiersza: jeśli karta jest sama, rozciągnij ją na pełną szerokość;
+            //    następnie wyrównaj wysokość wszystkich kart w wierszu do najwyższej z nich.
+            double y = 0;
+
+            foreach (var row in rows)
+            {
+                int totalSpan = row.Sum(item => item.Span);
+
+                // Rozciągnij ostatni element, jeśli wiersz nie wypełnia całej szerokości
+                // (eliminuje puste dziury po prawej stronie dla pojedynczej karty lub nieparzystej liczby kart).
+                int extraSpan = columns - totalSpan;
+                var measured = new List<(UIElement Child, int StartCol, int Span, double ChildWidth, double DesiredHeight)>(row.Count);
+
+                int colCursor = 0;
+                double rowHeight = 0;
+
+                for (int i = 0; i < row.Count; i++)
+                {
+                    UIElement child = row[i].Child;
+                    int span = row[i].Span;
+
+                    if (extraSpan > 0 && row.Count == 1)
+                    {
+                        span = columns;
+                    }
+                    else if (extraSpan > 0 && i == row.Count - 1)
+                    {
+                        span += extraSpan;
+                    }
+
+                    double childWidth = Math.Max(0, (span * columnWidth) + ((span - 1) * spacing));
+                    int units = Math.Clamp(GetHeightUnits(child), 0, MaxHeightUnits);
+                    double fixedHeight = units > 0
+                        ? (units * RowUnitHeight) + ((units - 1) * spacing)
+                        : 0;
+
+                    child.Measure(new Size(childWidth, double.PositiveInfinity));
+                    double desiredH = units > 0
+                        ? Math.Max(fixedHeight, child.DesiredSize.Height)
+                        : child.DesiredSize.Height;
+
+                    rowHeight = Math.Max(rowHeight, desiredH);
+                    measured.Add((child, colCursor, span, childWidth, desiredH));
+                    colCursor += span;
+                }
+
+                // Ułóż wszystkie karty w wierszu na dokładnie tej samej wysokości i linii bazowej.
+                foreach (var item in measured)
+                {
+                    if (item.Child is FrameworkElement fe)
+                    {
+                        fe.VerticalAlignment = VerticalAlignment.Stretch;
+                    }
+
+                    double x = item.StartCol * (columnWidth + spacing);
+                    placements[item.Child] = new Rect(x, y, item.ChildWidth, rowHeight);
+                }
+
+                y += rowHeight + spacing;
+            }
+
+            double totalHeight = Math.Max(0, y - spacing);
             return new Size(width, totalHeight);
         }
 

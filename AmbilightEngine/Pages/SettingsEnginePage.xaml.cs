@@ -31,13 +31,13 @@ namespace AmbilightEngine.Pages
 
             cardLayoutAttached = true;
 
-            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+            AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
                 CardHost,
                 "SettingsEngine",
                 window,
-                (nameof(PrzechwytywanieSilnikaCard), PrzechwytywanieSilnikaCard),
-                (nameof(HdrCard), HdrCard),
-                (nameof(WatchdogCard), WatchdogCard));
+                (nameof(PrzechwytywanieSilnikaCard), PrzechwytywanieSilnikaCard, 2),
+                (nameof(HdrCard), HdrCard, 1),
+                (nameof(WatchdogCard), WatchdogCard, 1));
         }
 
         private void SettingsEnginePage_Loaded(object sender, RoutedEventArgs e)

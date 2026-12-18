@@ -53,13 +53,13 @@ namespace AmbilightEngine.Pages
 
             cardLayoutAttached = true;
 
-            AmbilightEngine.Helpers.CardLayoutBinder.Attach(
+            AmbilightEngine.Helpers.CardLayoutBinder.AttachWithSpans(
                 CardHost,
                 "Profiles",
                 window,
-                (nameof(ZarzadzanieProfilamiCard), ZarzadzanieProfilamiCard),
-                (nameof(ProfilDomyslnyCard), ProfilDomyslnyCard),
-                (nameof(ListaProfiliCard), ListaProfiliCard));
+                (nameof(ZarzadzanieProfilamiCard), ZarzadzanieProfilamiCard, 2),
+                (nameof(ProfilDomyslnyCard), ProfilDomyslnyCard, 2),
+                (nameof(ListaProfiliCard), ListaProfiliCard, 2));
 
             CardHost.EditModeChanged += isEdit => UpdateProfileEditHandlesVisibility(isEdit);
         }

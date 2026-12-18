@@ -2,7 +2,8 @@
     x:Class="AmbilightEngine.Controls.RoomCanvasEditorControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:Microsoft.UI.Xaml.Controls">
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:local="using:AmbilightEngine.Controls">
 
     <StackPanel Spacing="16">
         <!-- Pasek aktywacji i narzędzi -->
@@ -29,7 +30,7 @@
                 </Grid>
 
                 <!-- Przyciski dodawania obiektów na płótno -->
-                <StackPanel Orientation="Horizontal" Spacing="8">
+                <local:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
                     <Button Content="+ Monitor" Click="AddMonitorButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
                     <Button Content="+ Ramka / Prostokąt" Click="AddRectShapeButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
                     <Button Content="+ Linia" Click="AddLineShapeButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
@@ -37,77 +38,68 @@
                     <Button Content="+ Koło" Click="AddCircleShapeButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
                     <Button Content="+ Punkt" Click="AddPointShapeButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
                     <Button Content="Importuj obecny układ" Click="ImportLegacyButton_Click" />
-                </StackPanel>
+                </local:WrapPanel>
             </StackPanel>
         </Border>
 
-        <!-- Główny obszar: Płótno 2D po lewej + Inspektor po prawej -->
-        <Grid ColumnSpacing="16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="340" />
-            </Grid.ColumnDefinitions>
+        <!-- Płótno 2D na pełną szerokość okna (bez ściśniętego panelu bocznego) -->
+        <Border Style="{StaticResource CardStyle}" Padding="14">
+            <StackPanel Spacing="10">
+                <local:WrapPanel HorizontalSpacing="12" VerticalSpacing="8">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="Płótno pokoju (widok od frontu — przeciągaj monitory, kształty i wierzchołki)"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="CanvasStatusText"
+                                   Style="{StaticResource SectionSubTextStyle}"
+                                   Text="Gotowe"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button Content="−" Width="36" ToolTipService.ToolTip="Oddal (Zoom Out)" Click="ZoomOutButton_Click" />
+                        <TextBlock x:Name="ZoomPercentText" Text="60%" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" FontWeight="SemiBold" />
+                        <Button Content="+" Width="36" ToolTipService.ToolTip="Przybliż (Zoom In)" Click="ZoomInButton_Click" />
+                        <Button Content="Dopasuj" ToolTipService.ToolTip="Dopasuj całą ścianę do okna" Click="ZoomResetButton_Click" />
+                    </StackPanel>
+                </local:WrapPanel>
 
-            <!-- Płótno 2D -->
-            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="14">
-                <StackPanel Spacing="10">
-                    <Grid ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="Płótno pokoju (widok od frontu — przeciągaj monitory, kształty i wierzchołki)"
-                                       FontWeight="SemiBold" />
-                            <TextBlock x:Name="CanvasStatusText"
-                                       Style="{StaticResource SectionSubTextStyle}"
-                                       Text="Gotowe" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <Button Content="−" Width="36" ToolTipService.ToolTip="Oddal (Zoom Out)" Click="ZoomOutButton_Click" />
-                            <TextBlock x:Name="ZoomPercentText" Text="60%" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" FontWeight="SemiBold" />
-                            <Button Content="+" Width="36" ToolTipService.ToolTip="Przybliż (Zoom In)" Click="ZoomInButton_Click" />
-                            <Button Content="Dopasuj" ToolTipService.ToolTip="Dopasuj całą ścianę do okna" Click="ZoomResetButton_Click" />
-                        </StackPanel>
-                    </Grid>
+                <Border Background="#0B0E14"
+                        BorderBrush="#2A3347"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        HorizontalAlignment="Stretch"
+                        Height="500">
+                    <ScrollViewer x:Name="CanvasScrollViewer"
+                                  ZoomMode="Enabled"
+                                  MinZoomFactor="0.25"
+                                  MaxZoomFactor="3.0"
+                                  HorizontalScrollMode="Auto"
+                                  VerticalScrollMode="Auto"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Auto"
+                                  ViewChanged="CanvasScrollViewer_ViewChanged">
+                        <Canvas x:Name="RoomCanvas"
+                                Width="1600"
+                                Height="900"
+                                Background="#0B0E14"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                PointerPressed="RoomCanvas_PointerPressed"
+                                PointerMoved="RoomCanvas_PointerMoved"
+                                PointerReleased="RoomCanvas_PointerReleased" />
+                    </ScrollViewer>
+                </Border>
 
-                    <Border Background="#0B0E14"
-                            BorderBrush="#2A3347"
-                            BorderThickness="1"
-                            CornerRadius="12"
-                            HorizontalAlignment="Stretch"
-                            Height="560">
-                        <ScrollViewer x:Name="CanvasScrollViewer"
-                                      ZoomMode="Enabled"
-                                      MinZoomFactor="0.25"
-                                      MaxZoomFactor="3.0"
-                                      HorizontalScrollMode="Auto"
-                                      VerticalScrollMode="Auto"
-                                      HorizontalScrollBarVisibility="Auto"
-                                      VerticalScrollBarVisibility="Auto"
-                                      ViewChanged="CanvasScrollViewer_ViewChanged">
-                            <Canvas x:Name="RoomCanvas"
-                                    Width="1600"
-                                    Height="900"
-                                    Background="#0B0E14"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    PointerPressed="RoomCanvas_PointerPressed"
-                                    PointerMoved="RoomCanvas_PointerMoved"
-                                    PointerReleased="RoomCanvas_PointerReleased" />
-                        </ScrollViewer>
-                    </Border>
+                <TextBlock Text="Wskazówka: Użyj przycisków − / + lub Ctrl + kółko myszy, aby przybliżać i oddalać płótno. Białe kwadraciki w rogach zmieniają rozmiar, a kółeczka na linii/łamanej przesuwają wierzchołki."
+                           Style="{StaticResource SectionSubTextStyle}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
 
-                    <TextBlock Text="Wskazówka: Użyj przycisków − / + lub Ctrl + kółko myszy, aby przybliżać i oddalać płótno. Białe kwadraciki w rogach zmieniają rozmiar, a kółeczka na linii/łamanej przesuwają wierzchołki."
-                               Style="{StaticResource SectionSubTextStyle}"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
-
-            <!-- Panel prawy: Kontrolery WLED + Inspektor zaznaczonego elementu -->
-            <StackPanel Grid.Column="1" Spacing="14">
-                <!-- Kontrolery WLED -->
-                <Border Style="{StaticResource CardStyle}">
+        <!-- Responsywna 2-kolumnowa sekcja: Kontrolery WLED + Inspektor zaznaczonego elementu -->
+        <local:CardGridPanel x:Name="InspectorGrid" MaxColumns="2" Spacing="16">
+            <!-- Kontrolery WLED -->
+            <Border Style="{StaticResource CardStyle}" Margin="0" VerticalAlignment="Stretch">
                     <StackPanel Spacing="10">
                         <TextBlock Text="Kontrolery WLED / ESP"
                                    Style="{StaticResource SectionHeaderTextStyle}" />
@@ -122,10 +114,10 @@
                             <Button Grid.Column="1" Content="+" Width="40" ToolTipService.ToolTip="Dodaj kontroler WLED" Click="AddControllerButton_Click" />
                         </Grid>
 
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <local:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
                             <Button x:Name="ScanMdnsButton" Content="Szukaj mDNS" Click="ScanMdnsButton_Click" Style="{StaticResource MaterialTonalButtonStyle}" />
                             <Button Content="Usuń kontroler" Click="DeleteControllerButton_Click" />
-                        </StackPanel>
+                        </local:WrapPanel>
                         <TextBlock x:Name="MdnsStatusText" Style="{StaticResource SectionSubTextStyle}" Visibility="Collapsed" TextWrapping="Wrap" />
 
                         <StackPanel x:Name="ControllerEditorPanel" Spacing="8">
@@ -190,7 +182,7 @@
                 </Border>
 
                 <!-- Inspektor zaznaczonego Monitora -->
-                <Border x:Name="MonitorInspectorCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                <Border x:Name="MonitorInspectorCard" Style="{StaticResource CardStyle}" Margin="0" VerticalAlignment="Stretch" Visibility="Collapsed">
                     <StackPanel Spacing="10">
                         <TextBlock Text="Wybrany Monitor" Style="{StaticResource SectionHeaderTextStyle}" />
                         <TextBox x:Name="MonLabelBox" Header="Etykieta na mapie" TextChanged="MonField_Changed" />
@@ -239,7 +231,7 @@
                 </Border>
 
                 <!-- Inspektor zaznaczonego Kształtu LED -->
-                <Border x:Name="ShapeInspectorCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                <Border x:Name="ShapeInspectorCard" Style="{StaticResource CardStyle}" Margin="0" VerticalAlignment="Stretch" Visibility="Collapsed">
                     <StackPanel Spacing="10">
                         <TextBlock Text="Wybrany kształt LED" Style="{StaticResource SectionHeaderTextStyle}" />
                         <TextBox x:Name="ShapeNameBox" Header="Nazwa taśmy / lampy" TextChanged="ShapeField_Changed" />
@@ -293,7 +285,6 @@
                         <Button Content="Usuń kształt" Click="DeleteSelectedItemButton_Click" />
                     </StackPanel>
                 </Border>
-            </StackPanel>
-        </Grid>
+        </local:CardGridPanel>
     </StackPanel>
 </UserControl>
