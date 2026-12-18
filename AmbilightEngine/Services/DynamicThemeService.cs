@@ -435,6 +435,34 @@ namespace AmbilightEngine.Services
             };
 
             SetBrushColor(resources, "M3SurfaceContainerHighBrush", effectiveTint, effectiveOpacity, null, gaussianBlurAmount);
+
+            // Synchronizacja wbudowanych pędzli SettingsCard / Expander (CommunityToolkit) z żywym szkłem aplikacji
+            byte hoverAlpha = (byte)Math.Clamp((effectiveOpacity + 0.08) * 255.0, 22, 235);
+            byte pressedAlpha = (byte)Math.Clamp((effectiveOpacity - 0.04) * 255.0, 12, 210);
+            byte contentAlpha = (byte)Math.Clamp(effectiveOpacity * 0.65 * 255.0, 16, 180);
+            Color baseGlassColor = Color.FromArgb((byte)Math.Clamp(effectiveOpacity * 255.0, 16, 220), effectiveTint.R, effectiveTint.G, effectiveTint.B);
+            Color hoverGlassColor = Color.FromArgb(hoverAlpha, Lighten(effectiveTint, isDarkMode ? 0.12 : 0.04).R, Lighten(effectiveTint, isDarkMode ? 0.12 : 0.04).G, Lighten(effectiveTint, isDarkMode ? 0.12 : 0.04).B);
+            Color pressedGlassColor = Color.FromArgb(pressedAlpha, Darken(effectiveTint, 0.06).R, Darken(effectiveTint, 0.06).G, Darken(effectiveTint, 0.06).B);
+            Color contentGlassColor = Color.FromArgb(contentAlpha, Darken(effectiveTint, isDarkMode ? 0.10 : 0.02).R, Darken(effectiveTint, isDarkMode ? 0.10 : 0.02).G, Darken(effectiveTint, isDarkMode ? 0.10 : 0.02).B);
+            Color subtleBorder = isDarkMode
+                ? Color.FromArgb((byte)Math.Clamp(34 * edgeScale, 14, 96), 255, 255, 255)
+                : Color.FromArgb((byte)Math.Clamp(26 * edgeScale, 12, 72), 15, 23, 42);
+
+            SetBrushColor(resources, "SettingsCardBackground", effectiveTint, effectiveOpacity, null, gaussianBlurAmount);
+            SetOrCreateBrush(resources, "SettingsCardBackgroundPointerOver", hoverGlassColor);
+            SetOrCreateBrush(resources, "SettingsCardBackgroundPressed", pressedGlassColor);
+            SetOrCreateBrush(resources, "SettingsCardBorderBrush", subtleBorder);
+
+            SetOrCreateBrush(resources, "CardBackgroundFillColorDefaultBrush", baseGlassColor);
+            SetOrCreateBrush(resources, "CardBackgroundFillColorSecondaryBrush", contentGlassColor);
+            SetOrCreateBrush(resources, "CardStrokeColorDefaultBrush", subtleBorder);
+
+            SetBrushColor(resources, "ExpanderHeaderBackground", effectiveTint, effectiveOpacity, null, gaussianBlurAmount);
+            SetOrCreateBrush(resources, "ExpanderHeaderBackgroundPointerOver", hoverGlassColor);
+            SetOrCreateBrush(resources, "ExpanderHeaderBackgroundPressed", pressedGlassColor);
+            SetOrCreateBrush(resources, "ExpanderContentBackground", contentGlassColor);
+            SetOrCreateBrush(resources, "ExpanderHeaderBorderBrush", subtleBorder);
+            SetOrCreateBrush(resources, "ExpanderContentBorderBrush", subtleBorder);
         }
 
         private static void ApplySystemAccentColors(Color accentColor, bool isDarkMode)
