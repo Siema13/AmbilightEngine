@@ -42,8 +42,16 @@ namespace AmbilightEngine.Core.SystemState
         private readonly AmbilightSettings settings;
         private readonly Timer idleCheckTimer;
         private readonly WtsSessionMessageMonitor? messageMonitor;
-        private bool isLockedOrAsleep;
+        private bool isSessionLocked;
+        private bool isSystemSuspended;
         private bool isIdleTriggered;
+        private bool needsHardwareRecoveryOnWake;
+        private SystemAmbientTrigger activeAmbientTrigger = SystemAmbientTrigger.None;
+        private CancellationTokenSource? wakeDelayCts;
+
+        // Opóźnienia wybudzenia (konfigurowalne wewnętrznie dla testów jednostkowych).
+        internal TimeSpan ResumeRecoveryDelay { get; set; } = TimeSpan.FromSeconds(2.5);
+        internal TimeSpan UnlockRecoveryDelay { get; set; } = TimeSpan.FromSeconds(1.5);
 
         // Kluczowe zabezpieczenie: cała logika wewnętrzna (CheckIdleState, TriggerLockMode,
         // TriggerUnlockMode, OnSessionEnding) jest chroniona tym samym lockiem co Dispose().
@@ -93,12 +101,22 @@ namespace AmbilightEngine.Core.SystemState
                 messageMonitor.SessionLocked += () =>
                 {
                     WriteDiagLog("WtsSessionMessageMonitor: SessionLocked (WM_WTSSESSION_CHANGE).");
-                    TriggerLockMode();
+                    HandleSessionLock();
                 };
                 messageMonitor.SessionUnlocked += () =>
                 {
                     WriteDiagLog("WtsSessionMessageMonitor: SessionUnlocked (WM_WTSSESSION_CHANGE).");
-                    TriggerUnlockMode();
+                    HandleSessionUnlock();
+                };
+                messageMonitor.SystemSuspending += () =>
+                {
+                    WriteDiagLog("WtsSessionMessageMonitor: SystemSuspending (WM_POWERBROADCAST).");
+                    HandleSystemSuspend();
+                };
+                messageMonitor.SystemResumed += () =>
+                {
+                    WriteDiagLog("WtsSessionMessageMonitor: SystemResumed (WM_POWERBROADCAST).");
+                    HandleSystemResume();
                 };
             }
             else
@@ -119,11 +137,11 @@ namespace AmbilightEngine.Core.SystemState
             WriteDiagLog($"OnSessionSwitch wywołane, powód: {e.Reason}");
             if (e.Reason == SessionSwitchReason.SessionLock)
             {
-                TriggerLockMode();
+                HandleSessionLock();
             }
             else if (e.Reason == SessionSwitchReason.SessionUnlock)
             {
-                TriggerUnlockMode();
+                HandleSessionUnlock();
             }
         }
 
@@ -135,13 +153,13 @@ namespace AmbilightEngine.Core.SystemState
 
             if (e.Mode == PowerModes.Suspend)
             {
-                TriggerLockMode();
+                HandleSystemSuspend();
                 return;
             }
 
             if (e.Mode == PowerModes.Resume)
             {
-                TriggerUnlockMode();
+                HandleSystemResume();
             }
         }
 
@@ -157,6 +175,7 @@ namespace AmbilightEngine.Core.SystemState
 
                 WriteDiagLog($"OnSessionEnding wywołane, powód: {e.Reason}");
                 isShuttingDown = true;
+                CancelWakeDelayInternal();
             }
 
             // Wywołanie poza lockiem - handler w AppEngineHost wykonuje operacje I/O (wysyłka
@@ -164,104 +183,170 @@ namespace AmbilightEngine.Core.SystemState
             // watchera na czas trwania tej operacji.
             SystemShutdownRequested?.Invoke();
         }
-        private void TriggerSystemResume()
+
+        internal void HandleSessionLock()
         {
-            isLockedOrAsleep = false;
+            bool shouldInvokeAmbient = false;
 
-            WriteDiagLog(
-                $"TriggerSystemResume: wykryto wybudzenie systemu o {DateTime.Now:HH:mm:ss.fff}. " +
-                "Oczekuję 3 s na gotowość monitora, sieci i WLED.");
-
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(3));
-
-                    if (isLockedOrAsleep)
-                    {
-                        WriteDiagLog(
-                            "TriggerSystemResume: system ponownie wszedł w blokadę/uśpienie; recovery anulowane.");
-
-                        return;
-                    }
-
-                    WriteDiagLog(
-                        "TriggerSystemResume: zgłaszam dedykowane odtworzenie po wybudzeniu.");
-
-                    SystemResumeRequested?.Invoke();
-                }
-                catch (Exception ex)
-                {
-                    WriteDiagLog(
-                        $"TriggerSystemResume: błąd opóźnionego recovery: {ex.Message}");
-                }
-            });
-        }
-        private void TriggerLockMode()
-        {
             lock (disposeLock)
             {
                 if (isDisposed || isShuttingDown) return;
-                if (isLockedOrAsleep) return;
 
-                isLockedOrAsleep = true;
-                WriteDiagLog($"TriggerLockMode: wchodzę w tryb ambientowy o {DateTime.Now:HH:mm:ss.fff}");
+                isSessionLocked = true;
+                CancelWakeDelayInternal();
+
+                if (activeAmbientTrigger != SystemAmbientTrigger.LockOrSleep)
+                {
+                    activeAmbientTrigger = SystemAmbientTrigger.LockOrSleep;
+                    shouldInvokeAmbient = true;
+                    WriteDiagLog($"HandleSessionLock: wchodzę w tryb ambientowy LockOrSleep o {DateTime.Now:HH:mm:ss.fff}");
+                }
+            }
+
+            if (shouldInvokeAmbient)
+            {
                 AmbientModeRequested?.Invoke(SystemAmbientTrigger.LockOrSleep);
             }
         }
 
-        private void TriggerUnlockMode()
+        internal void HandleSystemSuspend()
+        {
+            bool shouldInvokeAmbient = false;
+
+            lock (disposeLock)
+            {
+                if (isDisposed || isShuttingDown) return;
+
+                isSystemSuspended = true;
+                needsHardwareRecoveryOnWake = true;
+                CancelWakeDelayInternal();
+
+                if (activeAmbientTrigger != SystemAmbientTrigger.LockOrSleep)
+                {
+                    activeAmbientTrigger = SystemAmbientTrigger.LockOrSleep;
+                    shouldInvokeAmbient = true;
+                    WriteDiagLog($"HandleSystemSuspend: wchodzę w tryb ambientowy LockOrSleep o {DateTime.Now:HH:mm:ss.fff}");
+                }
+            }
+
+            if (shouldInvokeAmbient)
+            {
+                AmbientModeRequested?.Invoke(SystemAmbientTrigger.LockOrSleep);
+            }
+        }
+
+        internal void HandleSystemResume()
         {
             lock (disposeLock)
             {
                 if (isDisposed || isShuttingDown) return;
-                if (!isLockedOrAsleep) return;
 
-                TriggerUnlockModeInternal();
+                isSystemSuspended = false;
+                needsHardwareRecoveryOnWake = true;
+
+                if (isSessionLocked)
+                {
+                    // Komputer wybudził się na ekran blokady (PIN/hasło) — NIE przywracamy jeszcze
+                    // normalnego trybu, czekamy na zdarzenie WTS_SESSION_UNLOCK po zalogowaniu.
+                    WriteDiagLog($"HandleSystemResume: wykryto wybudzenie o {DateTime.Now:HH:mm:ss.fff}, ale ekran blokady jest aktywny — oczekuję na SessionUnlock.");
+                    return;
+                }
+
+                WriteDiagLog($"HandleSystemResume: wykryto wybudzenie bez aktywnej blokady o {DateTime.Now:HH:mm:ss.fff}. Planuję opóźnione odtworzenie.");
+                ScheduleDelayedRecoveryInternal(isHardwareResume: true);
             }
         }
 
-        // Musi być wywoływane wewnątrz disposeLock - wyodrębnione, by TriggerUnlockMode mógł sam
-        // sprawdzić warunek isLockedOrAsleep przed wejściem w logikę opóźnionego powrotu.
-        private void TriggerUnlockModeInternal()
+        internal void HandleSessionUnlock()
         {
-            isLockedOrAsleep = false;
-            WriteDiagLog(
-                $"TriggerUnlockMode: wykryto wybudzenie/odblokowanie o {DateTime.Now:HH:mm:ss.fff}. " +
-                "Oczekuję 3 s na gotowość sieci i WLED.");
-
-            if (isIdleTriggered)
+            lock (disposeLock)
             {
-                return;
+                if (isDisposed || isShuttingDown) return;
+
+                isSessionLocked = false;
+                isSystemSuspended = false;
+                isIdleTriggered = false;
+
+                if (activeAmbientTrigger == SystemAmbientTrigger.None && !needsHardwareRecoveryOnWake)
+                {
+                    return;
+                }
+
+                bool hardwareResume = needsHardwareRecoveryOnWake;
+                WriteDiagLog($"HandleSessionUnlock: wykryto odblokowanie o {DateTime.Now:HH:mm:ss.fff} (hardwareResume={hardwareResume}). Planuję powrót.");
+                ScheduleDelayedRecoveryInternal(isHardwareResume: hardwareResume);
             }
+        }
+
+        private void CancelWakeDelayInternal()
+        {
+            try
+            {
+                wakeDelayCts?.Cancel();
+            }
+            catch { }
+            wakeDelayCts?.Dispose();
+            wakeDelayCts = null;
+        }
+
+        private void ScheduleDelayedRecoveryInternal(bool isHardwareResume)
+        {
+            CancelWakeDelayInternal();
+            var cts = new CancellationTokenSource();
+            wakeDelayCts = cts;
+            CancellationToken token = cts.Token;
+            TimeSpan delay = isHardwareResume ? ResumeRecoveryDelay : UnlockRecoveryDelay;
 
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(3));
+                    if (delay > TimeSpan.Zero)
+                    {
+                        await Task.Delay(delay, token).ConfigureAwait(false);
+                    }
 
+                    bool invokeSystemResume;
                     lock (disposeLock)
                     {
-                        if (isDisposed || isShuttingDown || isLockedOrAsleep || isIdleTriggered)
+                        if (isDisposed || isShuttingDown || token.IsCancellationRequested || isSessionLocked || isSystemSuspended)
                         {
                             return;
                         }
 
-                        WriteDiagLog("TriggerUnlockMode: zgłaszam powrót do normalnego trybu.");
+                        invokeSystemResume = isHardwareResume || needsHardwareRecoveryOnWake;
+                        needsHardwareRecoveryOnWake = false;
+                        activeAmbientTrigger = SystemAmbientTrigger.None;
+                        isIdleTriggered = false;
+                    }
+
+                    if (invokeSystemResume)
+                    {
+                        WriteDiagLog("ScheduleDelayedRecovery: zgłaszam pełne odtworzenie po wybudzeniu (SystemResumeRequested).");
+                        SystemResumeRequested?.Invoke();
+                    }
+                    else
+                    {
+                        WriteDiagLog("ScheduleDelayedRecovery: zgłaszam powrót do normalnego trybu (NormalModeRequested).");
                         NormalModeRequested?.Invoke();
                     }
                 }
+                catch (OperationCanceledException)
+                {
+                    // Anulowane np. przez ponowną blokadę ekranu lub kolejne zdarzenie wybudzenia.
+                }
                 catch (Exception ex)
                 {
-                    WriteDiagLog($"TriggerUnlockMode: błąd opóźnionego powrotu: {ex.Message}");
+                    WriteDiagLog($"ScheduleDelayedRecovery: błąd opóźnionego powrotu: {ex.Message}");
                 }
             });
         }
 
         private void CheckIdleState(object? state)
         {
+            SystemAmbientTrigger? triggerToInvoke = null;
+            bool invokeNormal = false;
+
             lock (disposeLock)
             {
                 // Kluczowe zabezpieczenie: jeśli Dispose() już się rozpoczął (lub zakończył),
@@ -269,20 +354,11 @@ namespace AmbilightEngine.Core.SystemState
                 // i nie odpala żadnych zdarzeń w kierunku już zdysponowanego/gaszonego pipeline'u.
                 if (isDisposed || isShuttingDown) return;
 
-                // Blokada ekranu ma priorytet i jest teraz wykrywana zdarzeniowo (WM_WTSSESSION_CHANGE) -
-                // ten timer obsługuje wyłącznie logikę bezczynności.
-                if (isLockedOrAsleep) return;
+                // Blokada ekranu i uśpienie mają priorytet i są wykrywane zdarzeniowo.
+                if (isSessionLocked || isSystemSuspended) return;
 
-                // NOWOŚĆ: odpytujemy stan odtwarzania multimediów w tle (fire-and-forget) -
-                // wynik trafia do isMediaCurrentlyPlaying i jest używany w TEJ konkretnej
-                // iteracji (może być o jeden cykl "spóźniony", co jest akceptowalne przy 2s
-                // interwale). Nie blokujemy wątku Timera oczekiwaniem na wolne WinRT API.
                 _ = RefreshMediaPlaybackStateAsync();
 
-                // FIX: watcher wcześniej ignorował flagę IsEnabled trybu bezczynności - nawet z wyłączonym
-                // przełącznikiem "Bezczynność" w Ustawieniach, po przekroczeniu IdleTimeoutMinutes i tak
-                // wywoływał AmbientModeRequested, co skutkowało cyklicznym, krótkim mrugnięciem efektu WLED
-                // (przez wysyłaną wcześniej czarną ramkę DDP - patrz poprawka w PipelineManager.EnterAmbientMode).
                 bool isIdleAmbientEnabled = settings.IdleAmbient?.IsEnabled ?? false;
 
                 if (!isIdleAmbientEnabled)
@@ -290,41 +366,61 @@ namespace AmbilightEngine.Core.SystemState
                     if (isIdleTriggered)
                     {
                         isIdleTriggered = false;
-                        NormalModeRequested?.Invoke();
+                        if (activeAmbientTrigger == SystemAmbientTrigger.Idle)
+                        {
+                            activeAmbientTrigger = SystemAmbientTrigger.None;
+                            invokeNormal = true;
+                        }
                     }
-                    return;
                 }
-
-                // NOWOŚĆ: jeśli jakakolwiek aplikacja w systemie aktywnie odtwarza multimedia
-                // (film, muzyka), NIE przechodzimy w tryb bezczynności niezależnie od tego, jak
-                // długo użytkownik nie rusza myszką/klawiaturą - typowa sytuacja przy oglądaniu
-                // filmu na fullscreenie. Jeśli byliśmy już w trybie Idle, wychodzimy z niego.
-                if (isMediaCurrentlyPlaying)
+                else if (isMediaCurrentlyPlaying)
                 {
                     if (isIdleTriggered)
                     {
                         isIdleTriggered = false;
-                        WriteDiagLog("CheckIdleState: wychodzę z trybu Idle (wykryto aktywne odtwarzanie multimediów).");
-                        NormalModeRequested?.Invoke();
+                        if (activeAmbientTrigger == SystemAmbientTrigger.Idle)
+                        {
+                            activeAmbientTrigger = SystemAmbientTrigger.None;
+                            WriteDiagLog("CheckIdleState: wychodzę z trybu Idle (wykryto aktywne odtwarzanie multimediów).");
+                            invokeNormal = true;
+                        }
                     }
-                    return;
                 }
-
-                TimeSpan idleDuration = IdleDetector.GetIdleDuration();
-                bool shouldBeIdle = idleDuration.TotalMinutes >= settings.IdleTimeoutMinutes;
-
-                if (shouldBeIdle && !isIdleTriggered)
+                else
                 {
-                    isIdleTriggered = true;
-                    WriteDiagLog($"CheckIdleState: wyzwalam tryb Idle po {idleDuration.TotalSeconds:F1}s bezczynności (próg: {settings.IdleTimeoutMinutes} min).");
-                    AmbientModeRequested?.Invoke(SystemAmbientTrigger.Idle);
+                    TimeSpan idleDuration = IdleDetector.GetIdleDuration();
+                    bool shouldBeIdle = idleDuration.TotalMinutes >= settings.IdleTimeoutMinutes;
+
+                    if (shouldBeIdle && !isIdleTriggered)
+                    {
+                        isIdleTriggered = true;
+                        if (activeAmbientTrigger == SystemAmbientTrigger.None)
+                        {
+                            activeAmbientTrigger = SystemAmbientTrigger.Idle;
+                            WriteDiagLog($"CheckIdleState: wyzwalam tryb Idle po {idleDuration.TotalSeconds:F1}s bezczynności (próg: {settings.IdleTimeoutMinutes} min).");
+                            triggerToInvoke = SystemAmbientTrigger.Idle;
+                        }
+                    }
+                    else if (!shouldBeIdle && isIdleTriggered)
+                    {
+                        isIdleTriggered = false;
+                        if (activeAmbientTrigger == SystemAmbientTrigger.Idle)
+                        {
+                            activeAmbientTrigger = SystemAmbientTrigger.None;
+                            WriteDiagLog("CheckIdleState: wychodzę z trybu Idle (wykryto aktywność).");
+                            invokeNormal = true;
+                        }
+                    }
                 }
-                else if (!shouldBeIdle && isIdleTriggered)
-                {
-                    isIdleTriggered = false;
-                    WriteDiagLog("CheckIdleState: wychodzę z trybu Idle (wykryto aktywność).");
-                    NormalModeRequested?.Invoke();
-                }
+            }
+
+            if (triggerToInvoke.HasValue)
+            {
+                AmbientModeRequested?.Invoke(triggerToInvoke.Value);
+            }
+            else if (invokeNormal)
+            {
+                NormalModeRequested?.Invoke();
             }
         }
 
@@ -339,6 +435,7 @@ namespace AmbilightEngine.Core.SystemState
             {
                 if (isDisposed) return;
                 isDisposed = true;
+                CancelWakeDelayInternal();
 
                 SystemEvents.SessionSwitch -= OnSessionSwitch;
                 SystemEvents.PowerModeChanged -= OnPowerModeChanged;

@@ -347,43 +347,55 @@ namespace AmbilightEngine.Core.Pipeline
                     $"[DIAG] PipelineManager: błąd odświeżenia Master Brightness: {ex.Message}");
             }
         }
-        // Wchodzi w tryb ambientowy: zapisuje snapshot aktualnego stanu wyświetlania,
-        // a następnie jednorazowo wywołuje skonfigurowany efekt WLED (JSON API) - bez
-        // ciągłego wysyłania DDP. Jeśli config.IsEnabled == false, diody są gaszone.
+        // Wchodzi w tryb ambientowy: zapisuje snapshot aktualnego stanu wyświetlania (przy pierwszym wejściu),
+        // zatrzymuje wszystkie strumienie DDP (WGC, Audio Reactive, Custom Effects), zwalnia sesję live WLED,
+        // a następnie aktywuje surowy efekt (gdy UsePreset == false). Gdy UsePreset == true, preset uruchamia
+        // AppEngineHost sekwencyjnie po zwolnieniu sesji live — bez wyścigu z SetEffectAsync.
         public void EnterAmbientMode(AmbientEffectConfig config)
         {
-            if (isAmbientModeActive) return;
+            bool wasAlreadyAmbient = isAmbientModeActive;
             isAmbientModeActive = true;
 
-            // NOWOŚĆ: tryb ambientowy nie korzysta z ciągłego DDP, więc zwalniamy sesję "live".
-            UpdateRealtimeSession(false);
+            // Zatrzymujemy ewentualne pętle Audio Reactive / Custom Effects, żeby nie nadpisywały
+            // presetu/efektu uśpienia ciągłymi ramkami DDP.
+            ExitAudioReactiveMode();
+            ExitCustomEffectsMode();
 
-            preAmbientSnapshot = new DisplayStateSnapshot(
-                settings.ActiveDisplayMode,
-                settings.LastWledEffectId, settings.LastWledPaletteId,
-                settings.LastWledSpeed, settings.LastWledIntensity, settings.LastWledBrightness,
-                (settings.LastWledPrimaryColorR, settings.LastWledPrimaryColorG, settings.LastWledPrimaryColorB),
-                (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB));
+            if (!wasAlreadyAmbient)
+            {
+                preAmbientSnapshot = new DisplayStateSnapshot(
+                    settings.ActiveDisplayMode,
+                    settings.LastWledEffectId, settings.LastWledPaletteId,
+                    settings.LastWledSpeed, settings.LastWledIntensity, settings.LastWledBrightness,
+                    (settings.LastWledPrimaryColorR, settings.LastWledPrimaryColorG, settings.LastWledPrimaryColorB),
+                    (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB));
+            }
 
             ambientEffectCts?.Cancel();
             ambientEffectCts?.Dispose();
             ambientEffectCts = new CancellationTokenSource();
             var token = ambientEffectCts.Token;
 
+            // Zwalniamy sesję "live" WLED synchronicznie (z krótkim limitem), zanim WLED otrzyma
+            // komendę presetu lub efektu — eliminuje to wyścig HTTP przy wejściu w uśpienie/blokadę.
+            UpdateRealtimeSession(false, waitForCompletion: true);
+
             if (config == null || !config.IsEnabled)
             {
-                // FIX: nie wysyłamy czarnej ramki DDP, jeśli aktualnie aktywny jest tryb WledEffects -
-                // DDP w tym trybie nie jest w ogóle używane do renderowania, a jednorazowy pakiet
-                // przełącza WLED w tryb realtime na czas "realtime timeout" firmware, przerywając
-                // lokalnie renderowany efekt (obserwowane jako okresowe mrugnięcie/długa przerwa,
-                // proporcjonalna do skonfigurowanego timeoutu realtime w WLED).
                 if (settings.ActiveDisplayMode != DisplayMode.WledEffects)
                 {
                     SendBlackFrame();
                 }
 
-                isAmbientModeActive = false;
-                preAmbientSnapshot = null;
+                // UWAGA: NIE resetujemy isAmbientModeActive = false — musi pozostać true,
+                // żeby kolejne klatki WGC nie zapaliły ponownie diod w trakcie blokady/uśpienia.
+                return;
+            }
+
+            // Gdy skonfigurowano Preset/Playlistę WLED, AppEngineHost uruchamia go przez JSON API
+            // zaraz po EnterAmbientMode — nie wysyłamy tu równoległego SetEffectAsync, żeby go nie nadpisać.
+            if (config.UsePreset && config.PresetId > 0)
+            {
                 return;
             }
 

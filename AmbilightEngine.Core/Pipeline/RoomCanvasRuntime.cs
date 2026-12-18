@@ -34,9 +34,11 @@ namespace AmbilightEngine.Core.Pipeline
         private readonly Dictionary<string, (float[] R, float[] G, float[] B)> temporalSmoothState = new(StringComparer.Ordinal);
         private CancellationTokenSource? loopCts;
         private Task? loopTask;
+        private volatile bool isPausedForAmbient;
         private bool disposed;
 
         public bool IsRunning => loopCts is not null && !loopCts.IsCancellationRequested;
+        public bool IsPausedForAmbient => isPausedForAmbient;
 
         public RoomCanvasRuntime(
             AmbilightSettings settings,
@@ -78,7 +80,61 @@ namespace AmbilightEngine.Core.Pipeline
         {
             lock (stateLock)
             {
+                isPausedForAmbient = false;
                 StopInternal();
+            }
+        }
+
+        /// <summary>
+        /// Wstrzymuje wysyłkę ramek DDP na czas uśpienia/blokady/bezczynności i zwalnia tryb realtime
+        /// na wszystkich dodatkowych sterownikach WLED, aby przeszły na swoje własne presety WLED.
+        /// </summary>
+        public void PauseForAmbient()
+        {
+            isPausedForAmbient = true;
+            _ = ddpManager.ReleaseRealtimeAllAsync();
+        }
+
+        /// <summary>
+        /// Wznawia pracę Mapy Pokoju 2D po wybudzeniu/odblokowaniu. Gdy <paramref name="restartCaptures"/>
+        /// ma wartość true (po uśpieniu systemu), odtwarza sesje WGC wszystkich monitorów.
+        /// </summary>
+        public void ResumeFromAmbient(bool canDisableCaptureBorder, bool restartCaptures = false)
+        {
+            lock (stateLock)
+            {
+                if (disposed) return;
+
+                isPausedForAmbient = false;
+
+                RoomCanvasConfig cfg = settings.RoomCanvas ?? new RoomCanvasConfig();
+                if (!cfg.Enabled)
+                {
+                    StopInternal();
+                    return;
+                }
+
+                if (restartCaptures)
+                {
+                    foreach (WgcCaptureEngine eng in monitorCaptures.Values)
+                    {
+                        try { eng.Dispose(); } catch { }
+                    }
+                    monitorCaptures.Clear();
+                    monitorGrids.Clear();
+                    temporalSmoothState.Clear();
+                }
+
+                cachedPoints = RoomLedLayoutGenerator.GeneratePoints(cfg);
+                ddpManager.SyncControllers(cfg.Controllers);
+                SyncMonitorCapturesInternal(cfg.Monitors, canDisableCaptureBorder);
+
+                if (loopCts is null || loopCts.IsCancellationRequested)
+                {
+                    loopCts = new CancellationTokenSource();
+                    CancellationToken ct = loopCts.Token;
+                    loopTask = Task.Run(() => RenderLoopAsync(ct), ct);
+                }
             }
         }
 
@@ -183,6 +239,11 @@ namespace AmbilightEngine.Core.Pipeline
 
         private void StepFrame()
         {
+            if (isPausedForAmbient)
+            {
+                return;
+            }
+
             RoomCanvasConfig cfg;
             List<ResolvedLedPoint> points;
 

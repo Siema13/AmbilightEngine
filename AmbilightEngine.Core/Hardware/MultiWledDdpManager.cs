@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
 using AmbilightEngine.Core.Models;
 using AmbilightEngine.Core.Processing;
 
@@ -182,6 +184,57 @@ namespace AmbilightEngine.Core.Hardware
                         entry.Sender.SendFrame(entry.RgbBuffer);
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Zwalnia tryb realtime ({"live":false}) na wszystkich aktywnych dodatkowych sterownikach WLED,
+        /// aby mogły natychmiast przejść na własny preset/efekt WLED (np. przy uśpieniu lub blokadzie ekranu).
+        /// </summary>
+        public async Task ReleaseRealtimeAllAsync(CancellationToken cancellationToken = default)
+        {
+            List<WledDdpNetworkSender> senders = new();
+            lock (syncLock)
+            {
+                if (disposed) return;
+                foreach (ControllerEntry entry in entries.Values)
+                {
+                    if (entry.IsEnabled && entry.Sender is not null)
+                    {
+                        senders.Add(entry.Sender);
+                    }
+                }
+            }
+
+            if (senders.Count == 0) return;
+
+            var tasks = new List<Task>(senders.Count);
+            foreach (WledDdpNetworkSender sender in senders)
+            {
+                tasks.Add(ReleaseSingleSafeAsync(sender, cancellationToken));
+            }
+
+            try
+            {
+                await Task.WhenAll(tasks).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Best-effort.
+            }
+        }
+
+        private static async Task ReleaseSingleSafeAsync(WledDdpNetworkSender sender, CancellationToken ct)
+        {
+            try
+            {
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeoutCts.CancelAfter(TimeSpan.FromSeconds(2));
+                await sender.SetLiveOverrideAsync(false, timeoutCts.Token).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Best-effort: niedostępny kontroler nie może blokować pozostałych.
             }
         }
 

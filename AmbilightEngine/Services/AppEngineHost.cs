@@ -23,15 +23,20 @@ namespace AmbilightEngine
         {
             public AmbientDisplaySnapshot(
                 DisplayMode mode,
+                bool wasCapturing,
                 int wledEffectId,
                 int wledPaletteId,
                 int wledSpeed,
                 int wledIntensity,
                 int wledBrightness,
                 (byte R, byte G, byte B) wledPrimaryColor,
-                (byte R, byte G, byte B) wledSecondaryColor)
+                (byte R, byte G, byte B) wledSecondaryColor,
+                (byte R, byte G, byte B) staticColor,
+                AudioReactiveMode audioReactiveMode,
+                AudioReactiveSettings audioReactiveSettings)
             {
                 Mode = mode;
+                WasCapturing = wasCapturing;
                 WledEffectId = wledEffectId;
                 WledPaletteId = wledPaletteId;
                 WledSpeed = wledSpeed;
@@ -39,23 +44,23 @@ namespace AmbilightEngine
                 WledBrightness = wledBrightness;
                 WledPrimaryColor = wledPrimaryColor;
                 WledSecondaryColor = wledSecondaryColor;
+                StaticColor = staticColor;
+                AudioReactiveMode = audioReactiveMode;
+                AudioReactiveSettings = audioReactiveSettings;
             }
 
             public DisplayMode Mode { get; }
-
+            public bool WasCapturing { get; }
             public int WledEffectId { get; }
-
             public int WledPaletteId { get; }
-
             public int WledSpeed { get; }
-
             public int WledIntensity { get; }
-
             public int WledBrightness { get; }
-
             public (byte R, byte G, byte B) WledPrimaryColor { get; }
-
             public (byte R, byte G, byte B) WledSecondaryColor { get; }
+            public (byte R, byte G, byte B) StaticColor { get; }
+            public AudioReactiveMode AudioReactiveMode { get; }
+            public AudioReactiveSettings AudioReactiveSettings { get; }
         }
 
         private readonly AmbilightSettings settings;
@@ -95,6 +100,8 @@ namespace AmbilightEngine
         // w trybie ambientowym - po powrocie z idle użytkownik widział losowy profil
         // zamiast tego, który był aktywny przed wejściem w ambient.
         private volatile bool isAmbientModeActive;
+        private long ambientEpoch;
+        private readonly SemaphoreSlim wakeRestoreGate = new(1, 1);
         private AmbientDisplaySnapshot? preAmbientSnapshot;
         // Preset/playlista WLED aktywny przed wejściem w tryb ambient lub uśpienie - snapshot
         // zawiera tylko parametry surowego efektu, więc preset zapamiętujemy osobno.
@@ -200,37 +207,53 @@ namespace AmbilightEngine
                 stateWatcher = new SystemStateWatcher(settings, windowHandle);
                 stateWatcher.AmbientModeRequested += trigger =>
                 {
+                    long epoch = Interlocked.Increment(ref ambientEpoch);
                     isAmbientModeActive = true;
                     SaveAmbientDisplaySnapshot();
+
+                    // Natychmiast wstrzymujemy strumień DDP na dodatkowych kontrolerach Mapy Pokoju 2D
+                    // i zwalniamy ich sesję realtime, żeby każdy sterownik WLED przeszedł na swój preset.
+                    roomCanvasRuntime?.PauseForAmbient();
 
                     var config = trigger == SystemAmbientTrigger.LockOrSleep
                         ? settings.LockScreenAmbient
                         : settings.IdleAmbient;
 
-                    // NOWOŚĆ: jeśli konfiguracja ambient wskazuje na preset/playlistę WLED
-                    // (UsePreset == true), aktywujemy go bezpośrednio przez JSON API zamiast
-                    // wysyłać surowy efekt przez PipelineManager.EnterAmbientMode. EnterAmbientMode
-                    // jest wywoływane w obu przypadkach, bo blokuje wysyłanie ramek Video Sync -
-                    // realny wygląd LED nadpisuje zaraz potem aktywowany preset z WLED.
-                    if (config.UsePreset && config.PresetId > 0)
+                    // PipelineManager zatrzymuje WGC/Audio/CustomEffects i zwalnia sesję live ({"live":false}).
+                    // Jeśli UsePreset == true, PipelineManager NIE wysyła SetEffectAsync — nie ma wyścigu HTTP.
+                    if (pipelineManager is not null)
                     {
-                        pipelineManager?.EnterAmbientMode(config);
-                        _ = wledPresetService.ActivatePresetAsync(settings.EspIpAddress, config.PresetId);
+                        pipelineManager.EnterAmbientMode(config);
+                    }
+                    else if (ledSender is not null)
+                    {
+                        try
+                        {
+                            ledSender.SetLiveOverrideAsync(false).Wait(TimeSpan.FromMilliseconds(800));
+                        }
+                        catch { }
+                    }
+
+                    if (config.IsEnabled && config.UsePreset && config.PresetId > 0)
+                    {
+                        _ = ActivateAmbientPresetWithRetryAsync(config.PresetId, epoch);
 
                         SetStatus(EngineStatusInfo.Ambient(
                             $"Tryb ambientowy ({trigger}), preset WLED nr {config.PresetId}, włączony={config.IsEnabled}"));
                     }
                     else
                     {
-                        pipelineManager?.EnterAmbientMode(config);
-
                         SetStatus(EngineStatusInfo.Ambient(
                             $"Tryb ambientowy ({trigger}), efekt WLED {config.EffectId}, włączony={config.IsEnabled}"));
                     }
                 };
                 stateWatcher.NormalModeRequested += () =>
                 {
-                    _ = RestoreAfterSystemWakeAsync();
+                    _ = RestoreAfterSystemWakeAsync(forceCaptureRestart: false);
+                };
+                stateWatcher.SystemResumeRequested += () =>
+                {
+                    _ = RestoreAfterSystemWakeAsync(forceCaptureRestart: true);
                 };
                 stateWatcher.SystemShutdownRequested += OnSystemShutdownRequested;
 
@@ -949,17 +972,168 @@ namespace AmbilightEngine
         }
         private void SaveAmbientDisplaySnapshot()
         {
+            // Zapisujemy snapshot tylko przy pierwszym wejściu w stan ambientowy (np. Idle).
+            // Późniejsze przejście Idle -> LockOrSleep nie może nadpisać pierwotnego trybu sprzed bezczynności.
+            if (preAmbientSnapshot.HasValue)
+            {
+                return;
+            }
+
             preAmbientPresetId = settings.ActiveWledPresetId;
 
             preAmbientSnapshot = new AmbientDisplaySnapshot(
                 settings.ActiveDisplayMode,
+                IsCapturing,
                 settings.LastWledEffectId,
                 settings.LastWledPaletteId,
                 settings.LastWledSpeed,
                 settings.LastWledIntensity,
                 settings.LastWledBrightness,
                 (settings.LastWledPrimaryColorR, settings.LastWledPrimaryColorG, settings.LastWledPrimaryColorB),
-                (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB));
+                (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB),
+                (settings.StaticColorR, settings.StaticColorG, settings.StaticColorB),
+                settings.AudioReactiveMode,
+                CloneAudioReactiveSettings(settings.AudioReactiveSettings ?? new AudioReactiveSettings()));
+        }
+
+        private async Task ActivateAmbientPresetWithRetryAsync(int presetId, long epoch)
+        {
+            const int maxAttempts = 2;
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                if (!isAmbientModeActive || Interlocked.Read(ref ambientEpoch) != epoch)
+                {
+                    return;
+                }
+
+                try
+                {
+                    bool ok = await wledPresetService.ActivatePresetAsync(settings.EspIpAddress, presetId);
+                    if (ok)
+                    {
+                        Debug.WriteLine($"[DIAG] Ambient: aktywowano preset WLED nr {presetId} (próba {attempt}/{maxAttempts}).");
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[DIAG] Ambient: błąd aktywacji presetu WLED nr {presetId} (próba {attempt}/{maxAttempts}): {ex.Message}");
+                }
+
+                if (attempt < maxAttempts)
+                {
+                    await Task.Delay(250);
+                }
+            }
+        }
+
+        private async Task<bool> RestartCaptureAfterWakeAsync(long expectedEpoch)
+        {
+            if (ledSender is null || !IsRunning)
+            {
+                return false;
+            }
+
+            const int maxAttempts = 4;
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                if (Interlocked.Read(ref ambientEpoch) != expectedEpoch)
+                {
+                    return false;
+                }
+
+                try
+                {
+                    IntPtr hmonitor = IntPtr.Zero;
+                    if (!string.IsNullOrWhiteSpace(settings.SelectedMonitorDeviceId))
+                    {
+                        hmonitor = MonitorCaptureHelper.FindMonitorHandleByDeviceName(settings.SelectedMonitorDeviceId);
+                    }
+
+                    if (hmonitor == IntPtr.Zero)
+                    {
+                        hmonitor = MonitorCaptureHelper.GetPrimaryMonitorHandle(lastWindowHandle);
+                    }
+
+                    if (hmonitor == IntPtr.Zero)
+                    {
+                        Debug.WriteLine($"[DIAG] Resume: brak dostępnego uchwytu monitora (próba {attempt}/{maxAttempts}).");
+                        if (attempt < maxAttempts) await Task.Delay(1000);
+                        continue;
+                    }
+
+                    GraphicsCaptureItem item = MonitorCaptureHelper.CreateItemForMonitor(hmonitor);
+
+                    lastCapturedWidth = item.Size.Width;
+                    lastCapturedHeight = item.Size.Height;
+
+                    var zones = BuildZones(lastCapturedWidth, lastCapturedHeight);
+                    currentZones = zones;
+
+                    var newProcessor = new ImageProcessor(zones);
+                    newProcessor.SetSourceDimensions(lastCapturedWidth, lastCapturedHeight);
+                    ConfigureProcessorDynamics(newProcessor);
+                    ApplyProfileOrCalibration(newProcessor);
+                    imageProcessor = newProcessor;
+
+                    if (zones.Length != ledSender.LedCount)
+                    {
+                        ledSender.Reconfigure(zones.Length);
+                    }
+
+                    pipelineManager?.Dispose();
+                    pipelineManager = null;
+
+                    captureEngine?.Dispose();
+                    captureEngine = null;
+
+                    bool enableHdr = settings.HdrToneMappingMode switch
+                    {
+                        HdrToneMappingMode.ForceHdr => true,
+                        HdrToneMappingMode.Off => false,
+                        _ => HdrDisplayDetector.IsMonitorHdr(hmonitor)
+                    };
+
+                    (bool dsEnabled, int dsW, int dsH) = WgcCaptureEngine.GetDownscaleBounds(settings.GpuDownscaleQuality);
+                    if (!settings.EnableGpuDownscaling)
+                    {
+                        dsEnabled = false;
+                    }
+
+                    captureEngine = new WgcCaptureEngine
+                    {
+                        IsBorderRequired = !lastCanDisableCaptureBorder,
+                        EnableGpuDownscaling = dsEnabled,
+                        DownscaleMaxWidth = dsW > 0 ? dsW : 640,
+                        DownscaleMaxHeight = dsH > 0 ? dsH : 360,
+                        MaxCaptureFps = settings.CaptureMaxFps,
+                        EnableHdrCapture = enableHdr,
+                        HdrAlgorithm = settings.HdrToneMappingAlgorithm,
+                        HdrExposure = (float)Math.Clamp(settings.HdrExposure, 0.2, 4.0)
+                    };
+
+                    pipelineManager = new PipelineManager(captureEngine, imageProcessor, ledSender, settings, zones.Length);
+                    pipelineManager.SetBlackBarDetectionEnabled(settings.EnableBlackBarDetection);
+                    pipelineManager.BlackBarInsetsChanged += OnBlackBarInsetsChanged;
+                    pipelineManager.Start();
+
+                    captureEngine.Start(item);
+                    IsCapturing = true;
+
+                    Debug.WriteLine($"[DIAG] Resume: pomyślnie odtworzono sesję WGC ({item.DisplayName}, {lastCapturedWidth}x{lastCapturedHeight}) w próbie {attempt}/{maxAttempts}.");
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[DIAG] Resume: błąd odtwarzania WGC (próba {attempt}/{maxAttempts}): {ex.Message}");
+                    if (attempt < maxAttempts)
+                    {
+                        await Task.Delay(1000);
+                    }
+                }
+            }
+
+            return false;
         }
 
         public async Task<bool> RestorePreviousDisplayModeAsync()
@@ -977,10 +1151,22 @@ namespace AmbilightEngine
                 switch (snapshot.Mode)
                 {
                     case DisplayMode.StaticColor:
-                        await ActivateStaticColorAsync(
-                            snapshot.WledPrimaryColor.R,
-                            snapshot.WledPrimaryColor.G,
-                            snapshot.WledPrimaryColor.B);
+                        await SetStaticColorWithTransitionAsync(
+                            snapshot.StaticColor.R,
+                            snapshot.StaticColor.G,
+                            snapshot.StaticColor.B);
+
+                        break;
+
+                    case DisplayMode.AudioReactive:
+                        await ApplyAudioReactiveModeAsync(
+                            snapshot.AudioReactiveMode,
+                            snapshot.AudioReactiveSettings);
+
+                        break;
+
+                    case DisplayMode.CustomEffects:
+                        await ApplyCustomEffectsModeAsync();
 
                         break;
 
@@ -1015,6 +1201,7 @@ namespace AmbilightEngine
                         }
 
                         bool restored = await RestoreVideoSyncAfterWakeWithRetryAsync();
+                        pipelineManager?.NotifyDisplayModeChanged();
 
                         if (!restored)
                         {
@@ -1042,25 +1229,55 @@ namespace AmbilightEngine
                 preAmbientPresetId = null;
             }
         }
-        private async Task RestoreAfterSystemWakeAsync()
+
+        private async Task RestoreAfterSystemWakeAsync(bool forceCaptureRestart = false)
         {
+            await wakeRestoreGate.WaitAsync();
+            long startEpoch = Interlocked.Read(ref ambientEpoch);
+
             try
             {
+                if (!IsRunning)
+                {
+                    return;
+                }
+
+                bool shouldRestartCapture = forceCaptureRestart &&
+                    (IsCapturing || (preAmbientSnapshot?.WasCapturing ?? false));
+
+                if (shouldRestartCapture)
+                {
+                    await RestartCaptureAfterWakeAsync(startEpoch);
+                }
+
+                if (Interlocked.Read(ref ambientEpoch) != startEpoch)
+                {
+                    Debug.WriteLine("[DIAG] AppEngineHost: przerwano powrót po wybudzeniu — wykryto nową blokadę/uśpienie.");
+                    return;
+                }
+
                 // 1. Odblokowuje przetwarzanie ramek WGC, ale nie steruje WLED.
                 pipelineManager?.ExitAmbientMode();
 
-                // 2. To jedyna ścieżka przywracająca stan WLED i tryb.
+                // 2. Wznawia Mapę Pokoju 2D (z restartem sesji WGC monitorów po uśpieniu).
+                roomCanvasRuntime?.ResumeFromAmbient(lastCanDisableCaptureBorder, restartCaptures: forceCaptureRestart);
+
+                // 3. Przywraca tryb sprzed uśpienia/blokady (VideoSync / StaticColor / Audio / CustomFX / WLED).
                 bool restored = await RestorePreviousDisplayModeAsync();
+
+                if (Interlocked.Read(ref ambientEpoch) != startEpoch)
+                {
+                    return;
+                }
 
                 if (!restored)
                 {
                     Debug.WriteLine(
-                        "[DIAG] AppEngineHost: nie przywrócono trybu po wybudzeniu/odblokowaniu.");
-
-                    return;
+                        "[DIAG] AppEngineHost: nie przywrócono trybu po wybudzeniu/odblokowaniu (odblokowuję stan ambient).");
                 }
 
-                // 3. Dopiero po końcu restore dopuszczamy watcher profili.
+                // 4. Zawsze odblokowujemy flagę ambientu, jeśli nie nadeszła nowa blokada —
+                // zapobiega to trwałemu zacięciu w trybie ambientowym po chwilowym timeoucie Wi-Fi.
                 isAmbientModeActive = false;
 
                 if (IsCapturing && settings.ActiveDisplayMode == DisplayMode.VideoSync)
@@ -1073,12 +1290,21 @@ namespace AmbilightEngine
                     : EngineStatusInfo.Running("Połączono z WLED, przechwytywanie wyłączone."));
 
                 Debug.WriteLine(
-                    "[DIAG] AppEngineHost: zakończono przywracanie po wybudzeniu/odblokowaniu.");
+                    $"[DIAG] AppEngineHost: zakończono przywracanie po wybudzeniu/odblokowaniu (forceCaptureRestart={forceCaptureRestart}).");
             }
             catch (Exception ex)
             {
                 Debug.WriteLine(
                     $"[DIAG] AppEngineHost: błąd odtwarzania po wybudzeniu/odblokowaniu: {ex}");
+
+                if (Interlocked.Read(ref ambientEpoch) == startEpoch)
+                {
+                    isAmbientModeActive = false;
+                }
+            }
+            finally
+            {
+                wakeRestoreGate.Release();
             }
         }
         public async Task<bool> ActivateWledEffectAsync(
@@ -2111,13 +2337,17 @@ namespace AmbilightEngine
 
                 preBlackoutSnapshot = new AmbientDisplaySnapshot(
                     settings.ActiveDisplayMode,
+                    IsCapturing,
                     settings.LastWledEffectId,
                     settings.LastWledPaletteId,
                     settings.LastWledSpeed,
                     settings.LastWledIntensity,
                     settings.LastWledBrightness,
                     (settings.LastWledPrimaryColorR, settings.LastWledPrimaryColorG, settings.LastWledPrimaryColorB),
-                    (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB));
+                    (settings.LastWledSecondaryColorR, settings.LastWledSecondaryColorG, settings.LastWledSecondaryColorB),
+                    (settings.StaticColorR, settings.StaticColorG, settings.StaticColorB),
+                    settings.AudioReactiveMode,
+                    CloneAudioReactiveSettings(settings.AudioReactiveSettings ?? new AudioReactiveSettings()));
 
                 if (pipelineManager is not null && IsCapturing)
                 {

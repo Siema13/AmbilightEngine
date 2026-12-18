@@ -16,6 +16,10 @@ namespace AmbilightEngine.Core.SystemState
         private const int WM_WTSSESSION_CHANGE = 0x02B1;
         private const int WTS_SESSION_LOCK = 0x7;
         private const int WTS_SESSION_UNLOCK = 0x8;
+        private const int WM_POWERBROADCAST = 0x0218;
+        private const int PBT_APMSUSPEND = 0x0004;
+        private const int PBT_APMRESUMESUSPEND = 0x0007;
+        private const int PBT_APMRESUMEAUTOMATIC = 0x0012;
         private const int NOTIFY_FOR_THIS_SESSION = 0;
         private static readonly IntPtr SubclassId = new IntPtr(0x414D4249); // unikalny identyfikator ("AMBI").
 
@@ -45,6 +49,8 @@ namespace AmbilightEngine.Core.SystemState
 
         public event Action? SessionLocked;
         public event Action? SessionUnlocked;
+        public event Action? SystemSuspending;
+        public event Action? SystemResumed;
 
         public WtsSessionMessageMonitor(IntPtr hwnd)
         {
@@ -72,6 +78,19 @@ namespace AmbilightEngine.Core.SystemState
                 else if (code == WTS_SESSION_UNLOCK)
                 {
                     SessionUnlocked?.Invoke();
+                }
+            }
+            else if (uMsg == WM_POWERBROADCAST)
+            {
+                int code = wParam.ToInt32();
+
+                if (code == PBT_APMSUSPEND)
+                {
+                    SystemSuspending?.Invoke();
+                }
+                else if (code == PBT_APMRESUMEAUTOMATIC || code == PBT_APMRESUMESUSPEND)
+                {
+                    SystemResumed?.Invoke();
                 }
             }
 
