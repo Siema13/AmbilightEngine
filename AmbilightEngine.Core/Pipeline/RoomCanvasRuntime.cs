@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using AmbilightEngine.Core.Audio;
 using AmbilightEngine.Core.Capture;
 using AmbilightEngine.Core.Hardware;
 using AmbilightEngine.Core.Models;
@@ -23,6 +24,7 @@ namespace AmbilightEngine.Core.Pipeline
         private readonly AmbilightSettings settings;
         private readonly Func<RgbColor[]> getPrimaryStripSnapshot;
         private readonly Func<bool> getIsBlackout;
+        private readonly Func<AudioSpectrumFrame?>? getLatestAudioFrame;
         private readonly MultiWledDdpManager ddpManager = new();
 
         private readonly object stateLock = new();
@@ -32,6 +34,7 @@ namespace AmbilightEngine.Core.Pipeline
         private List<ResolvedLedPoint> cachedPoints = new();
         private Dictionary<string, RgbColor[]> latestSnapshot = new(StringComparer.Ordinal);
         private readonly Dictionary<string, (float[] R, float[] G, float[] B)> temporalSmoothState = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, (int LedCount, AudioReactiveEffectGenerator Generator)> audioShapeGenerators = new(StringComparer.Ordinal);
         private CancellationTokenSource? loopCts;
         private Task? loopTask;
         private volatile bool isPausedForAmbient;
@@ -44,10 +47,20 @@ namespace AmbilightEngine.Core.Pipeline
             AmbilightSettings settings,
             Func<RgbColor[]> getPrimaryStripSnapshot,
             Func<bool> getIsBlackout)
+            : this(settings, getPrimaryStripSnapshot, getIsBlackout, null)
+        {
+        }
+
+        public RoomCanvasRuntime(
+            AmbilightSettings settings,
+            Func<RgbColor[]> getPrimaryStripSnapshot,
+            Func<bool> getIsBlackout,
+            Func<AudioSpectrumFrame?>? getLatestAudioFrame)
         {
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
             this.getPrimaryStripSnapshot = getPrimaryStripSnapshot ?? throw new ArgumentNullException(nameof(getPrimaryStripSnapshot));
             this.getIsBlackout = getIsBlackout ?? throw new ArgumentNullException(nameof(getIsBlackout));
+            this.getLatestAudioFrame = getLatestAudioFrame;
         }
 
         public void StartOrRefresh(bool canDisableCaptureBorder)
@@ -277,7 +290,20 @@ namespace AmbilightEngine.Core.Pipeline
                     (byte)Math.Round(settings.StaticColorB * bScale));
                 frames = RoomColorMapper.MapStaticColor(cfg, col);
             }
-            else if (mode == DisplayMode.AudioReactive || mode == DisplayMode.CustomEffects)
+            else if (mode == DisplayMode.AudioReactive)
+            {
+                AudioSpectrumFrame? audioFrame = getLatestAudioFrame?.Invoke();
+                if (audioFrame.HasValue)
+                {
+                    frames = MapAudioReactivePerShape(cfg, audioFrame.Value);
+                }
+                else
+                {
+                    RgbColor[] strip = getPrimaryStripSnapshot();
+                    frames = RoomColorMapper.MapSpatial2DEffectColors(cfg, points, strip);
+                }
+            }
+            else if (mode == DisplayMode.CustomEffects)
             {
                 RgbColor[] strip = getPrimaryStripSnapshot();
                 frames = RoomColorMapper.MapSpatial2DEffectColors(cfg, points, strip);
@@ -325,6 +351,83 @@ namespace AmbilightEngine.Core.Pipeline
             {
                 latestSnapshot = frames;
             }
+        }
+
+        /// <summary>
+        /// Generuje niezależny, poprawnie wyskalowany efekt Audio Reactive dla każdego kształtu/lampy LED
+        /// (np. pionowej lampy WS2814 obok monitora), zamiast próbkować jedną kolumnę X z obwodowej taśmy monitora.
+        /// </summary>
+        internal Dictionary<string, RgbColor[]> MapAudioReactivePerShape(
+            RoomCanvasConfig cfg,
+            AudioSpectrumFrame audioFrame)
+        {
+            var buffers = RoomColorMapper.AllocateControllerBuffers(cfg);
+            AudioReactiveMode audioMode = settings.AudioReactiveMode;
+            AudioReactiveSettings audioSettings = settings.AudioReactiveSettings ?? new AudioReactiveSettings();
+
+            NightScheduleFactors night = NightScheduleEvaluator.Evaluate(settings, TimeOnly.FromDateTime(DateTime.Now));
+            double masterScale = Math.Clamp(settings.MasterBrightnessPercent, 0, 100) / 100.0;
+            double brightnessScale = masterScale * (night.IsActive ? night.BrightnessScale : 1.0);
+            double rScale = brightnessScale * (night.IsActive ? night.RedScale : 1.0);
+            double gScale = brightnessScale * (night.IsActive ? night.GreenScale : 1.0);
+            double bScale = brightnessScale * (night.IsActive ? night.BlueScale : 1.0);
+
+            var activeShapeIds = new HashSet<string>(StringComparer.Ordinal);
+            AudioReactiveSettings linearSettings = CloneAudioSettingsWithoutWrapOffset(audioSettings);
+
+            foreach (LedShapeItem shape in cfg.Shapes)
+            {
+                if (!shape.IsEnabled || shape.LedCount <= 0) continue;
+                if (!buffers.TryGetValue(shape.ControllerId ?? string.Empty, out RgbColor[]? target)) continue;
+
+                activeShapeIds.Add(shape.Id);
+
+                if (!audioShapeGenerators.TryGetValue(shape.Id, out var entry) || entry.LedCount != shape.LedCount)
+                {
+                    entry = (shape.LedCount, new AudioReactiveEffectGenerator(shape.LedCount));
+                    audioShapeGenerators[shape.Id] = entry;
+                }
+
+                // Na kształtach liniowych (np. pionowa lampa boczna WS2814) nie zawijamy początku paska
+                // o bazowy offset monitora (+16%), żeby VU meter / pasek nie dzielił się w połowie lampy.
+                AudioReactiveSettings effectiveSettings = shape.ShapeType == LedShapeType.Rectangle
+                    ? audioSettings
+                    : linearSettings;
+
+                RgbColor[] generated = entry.Generator.GenerateFrame(audioFrame, audioMode, effectiveSettings);
+                int startIdx = Math.Max(0, shape.StartLedIndex);
+                int count = Math.Min(generated.Length, Math.Max(0, target.Length - startIdx));
+
+                for (int i = 0; i < count; i++)
+                {
+                    int srcIdx = shape.ReverseDirection ? (count - 1 - i) : i;
+                    RgbColor c = generated[srcIdx];
+                    target[startIdx + i] = new RgbColor(
+                        (byte)Math.Clamp((int)Math.Round(c.R * rScale), 0, 255),
+                        (byte)Math.Clamp((int)Math.Round(c.G * gScale), 0, 255),
+                        (byte)Math.Clamp((int)Math.Round(c.B * bScale), 0, 255));
+                }
+            }
+
+            // Usuń generatory dla skasowanych/wyłączonych kształtów
+            var stale = audioShapeGenerators.Keys.Where(id => !activeShapeIds.Contains(id)).ToList();
+            foreach (string id in stale)
+            {
+                audioShapeGenerators.Remove(id);
+            }
+
+            return buffers;
+        }
+
+        private static AudioReactiveSettings CloneAudioSettingsWithoutWrapOffset(AudioReactiveSettings source)
+        {
+            // Anuluje bazowe przesunięcie 16% z AudioReactiveEffectGenerator.PostProcessFrame,
+            // przeznaczone wyłącznie dla obwodowej taśmy monitora (środek dołu).
+            const int DefaultBaseOffsetPercent = 16;
+
+            AudioReactiveSettings copy = source.Clone();
+            copy.StripOffsetPercent = -DefaultBaseOffsetPercent;
+            return copy;
         }
 
         private void ApplyRoomSmoothing(Dictionary<string, RgbColor[]> frames)

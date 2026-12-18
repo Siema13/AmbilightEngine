@@ -218,5 +218,55 @@ namespace AmbilightEngine.Core.Tests
 
             Assert.True(darker.R < 80);
         }
+
+        [Fact]
+        public void RoomCanvasRuntime_MapAudioReactivePerShape_RendersFullGradientOnVerticalSideLamp()
+        {
+            var ctrl = new WledControllerItem { Id = "side", IpAddress = "192.168.1.99", LedCount = 20, IsEnabled = true };
+            var verticalLamp = new LedShapeItem
+            {
+                Id = "lamp",
+                ControllerId = "side",
+                ShapeType = LedShapeType.Line,
+                LedCount = 20,
+                StartLedIndex = 0,
+                IsEnabled = true,
+                Points = new List<CanvasPoint2D> { new(0.14, 0.8), new(0.14, 0.2) }
+            };
+
+            var settings = new AmbilightSettings
+            {
+                MasterBrightnessPercent = 100,
+                AudioReactiveMode = Core.Audio.AudioReactiveMode.Bar,
+                AudioReactiveSettings = new Core.Audio.AudioReactiveSettings
+                {
+                    Sensitivity = 1.0f,
+                    LevelGain = 1.0f,
+                    AttackMs = 0,
+                    ReleaseMs = 0
+                },
+                RoomCanvas = new RoomCanvasConfig
+                {
+                    Enabled = true,
+                    Controllers = new List<WledControllerItem> { ctrl },
+                    Shapes = new List<LedShapeItem> { verticalLamp }
+                }
+            };
+
+            using var runtime = new Core.Pipeline.RoomCanvasRuntime(settings, Array.Empty<RgbColor>, () => false);
+            var spectrum = new float[16];
+            Array.Fill(spectrum, 0.35f);
+            var audioFrame = new Core.Audio.AudioSpectrumFrame(0.25f, 0.3f, 0.2f, 0.1f, spectrum, false);
+
+            var frames = runtime.MapAudioReactivePerShape(settings.RoomCanvas, audioFrame);
+            RgbColor[] lampFrame = frames["side"];
+
+            Assert.Equal(20, lampFrame.Length);
+            // Dolna część lampy powinna świecić, górna powinna być ciemniejsza/zgaszona — nie płaski 1 kolor!
+            int firstLum = lampFrame[0].R + lampFrame[0].G + lampFrame[0].B;
+            int lastLum = lampFrame[^1].R + lampFrame[^1].G + lampFrame[^1].B;
+            Assert.True(firstLum > 0);
+            Assert.True(firstLum > lastLum);
+        }
     }
 }

@@ -2792,7 +2792,10 @@ namespace AmbilightEngine
             roomCanvasRuntime ??= new RoomCanvasRuntime(
                 settings,
                 GetLatestLedColorsSnapshot,
-                () => IsBlackoutActive);
+                () => IsBlackoutActive,
+                () => pipelineManager is not null && pipelineManager.IsAudioReactiveModeActive
+                    ? pipelineManager.GetLatestAudioTelemetrySnapshot().Frame
+                    : null);
 
             roomCanvasRuntime.StartOrRefresh(lastCanDisableCaptureBorder);
         }
